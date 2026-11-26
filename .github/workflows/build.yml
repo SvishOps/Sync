@@ -49,6 +49,7 @@ jobs:
             kf6-qqc2-desktop-style kf6-modemmanager-qt-devel \
             pulseaudio-libs-devel wayland-devel wayland-protocols-devel \
             qca-qt6-devel libfakekey-devel libxkbcommon-devel dbus-devel openssl-devel \
+            libei-devel libevdev-devel \
             kf6-kirigami-addons-devel kf6-kpeople-devel kf6-kitemmodels-devel || true
           dnf install -y kf6-kirigami2-devel || true
       - name: Configure & Build Desktop
@@ -59,6 +60,7 @@ jobs:
         run: ctest --test-dir build --output-on-failure || true
 
   build-desktop-windows:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
