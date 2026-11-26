@@ -40,7 +40,7 @@ jobs:
         run: |
           dnf install -y \
             cmake ninja-build gcc-c++ extra-cmake-modules pkgconf-pkg-config \
-            qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtmultimedia-devel \
+            qt6-qtbase-devel qt6-qtbase-private-devel qt6-qtdeclarative-devel qt6-qtmultimedia-devel \
             qt6-qtconnectivity-devel qt6-qtwayland-devel \
             kf6-kconfig-devel kf6-kconfigwidgets-devel kf6-kcoreaddons-devel kf6-kdbusaddons-devel \
             kf6-ki18n-devel kf6-kiconthemes-devel kf6-kio-devel kf6-knotifications-devel \
@@ -83,19 +83,19 @@ jobs:
           Settings = General/Branch=master
           "@
           Set-Content -Path C:\craftmaster\CraftMaster.ini -Value $ini
-          python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c -i kde/kdeconnect-kde
+          python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c --install-deps kde/applications/kdeconnect-kde
       - name: Build & Package Sync Desktop
         shell: pwsh
         timeout-minutes: 25
         run: |
-          python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c --no-cache --src-dir "$PWD\desktop" kde/kdeconnect-kde
-          python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c --package --src-dir "$PWD\desktop" kde/kdeconnect-kde
+          python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c --no-cache --src-dir "$PWD\desktop" kde/applications/kdeconnect-kde
+          python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c --package --src-dir "$PWD\desktop" kde/applications/kdeconnect-kde
       - name: Upload Windows Installer
         uses: actions/upload-artifact@v4
         if: always()
         with:
           name: sync-desktop-windows
           path: |
-            C:\CraftRoot\tmp\*.exe
-            C:\CraftRoot\tmp\*.zip
+            C:\CraftRoot\**\tmp\*.exe
+            C:\CraftRoot\**\tmp\*.zip
           if-no-files-found: warn
