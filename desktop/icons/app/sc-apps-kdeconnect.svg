@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Warm cream halo -->
+  <circle cx="64" cy="64" r="50" fill="#F9DF9F"/>
+  <!-- Playful accent dots -->
+  <circle cx="105" cy="24" r="4.5" fill="#F4B41A"/>
+  <circle cx="97" cy="21" r="1.8" fill="#F4B41A"/>
+  <circle cx="111" cy="34" r="2.6" fill="#E63946"/>
+  <circle cx="18" cy="38" r="2.6" fill="#E63946"/>
+  <circle cx="23" cy="83" r="4.5" fill="#F4B41A"/>
+  <circle cx="29" cy="89" r="1.8" fill="#F4B41A"/>
+  <circle cx="34" cy="108" r="2.6" fill="#E63946"/>
+  <circle cx="102" cy="100" r="2.2" fill="#F4B41A"/>
+  <circle cx="27" cy="70" r="3.2" fill="#FFFFFF"/>
+  <circle cx="100" cy="40" r="1.6" fill="#FFFFFF"/>
+  <!-- Mint-teal main disc -->
+  <circle cx="64" cy="64" r="33" fill="#49B694" stroke="#2D2D2D" stroke-width="3.2"/>
+  <!-- Subtle inner dashed ring -->
+  <circle cx="64" cy="64" r="27.5" fill="none" stroke="#2D2D2D" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="14 5 2 5 22 6"/>
+  <!-- Top-right curved sync arrow -->
+  <path d="M 48 59 A 17 17 0 0 1 75 49 L 75 44.5 A 2 2 0 0 1 79 44.5 L 79 53.5 A 2.5 2.5 0 0 1 76.5 56 L 67.5 56 A 2 2 0 0 1 67.5 52 L 71.8 52 A 12.5 12.5 0 0 0 52.2 61 A 2.2 2.2 0 0 1 48 59 Z"
+        fill="#FFFFFF" stroke="#2D2D2D" stroke-width="2.4" stroke-linejoin="round"/>
+  <!-- Bottom-left curved sync arrow -->
+  <path d="M 80 69 A 17 17 0 0 1 53 79 L 53 83.5 A 2 2 0 0 1 49 83.5 L 49 74.5 A 2.5 2.5 0 0 1 51.5 72 L 60.5 72 A 2 2 0 0 1 60.5 76 L 56.2 76 A 12.5 12.5 0 0 0 75.8 67 A 2.2 2.2 0 0 1 80 69 Z"
+        fill="#FFFFFF" stroke="#2D2D2D" stroke-width="2.4" stroke-linejoin="round"/>
+</svg>
