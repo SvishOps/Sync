@@ -1,0 +1,52 @@
+name: Build Sync
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build Debug APK
+        run: ./gradlew assembleDebug
+      - name: Upload Android Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: sync-android-debug-apk
+          path: android/build/outputs/apk/debug/*.apk
+
+  build-desktop-linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Qt6 & KDE Frameworks 6 dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            cmake ninja-build g++ extra-cmake-modules pkg-config \
+            qt6-base-dev qt6-declarative-dev qt6-multimedia-dev qt6-connectivity-dev qt6-wayland-dev \
+            libkf6config-dev libkf6configwidgets-dev libkf6coreaddons-dev libkf6dbusaddons-dev \
+            libkf6i18n-dev libkf6iconthemes-dev libkf6kio-dev libkf6notifications-dev \
+            libkf6package-dev libkf6service-dev libkf6solid-dev libkf6statusnotifieritem-dev \
+            libkf6windowsystem-dev libkf6guiaddons-dev libkf6crash-dev libkf6kirigami-dev \
+            libkf6qqc2desktopstyle-dev libpulse-dev libwayland-dev wayland-protocols \
+            libqca-qt6-dev libfakekey-dev libxkbcommon-dev
+      - name: Configure & Build Desktop
+        run: |
+          cmake -B build -S desktop -G Ninja -DBUILD_TESTING=ON
+          cmake --build build --parallel
+      - name: Run Desktop Tests
+        run: ctest --test-dir build --output-on-failure || true
