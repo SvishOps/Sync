@@ -48,10 +48,12 @@ jobs:
             kf6-kwindowsystem-devel kf6-kguiaddons-devel kf6-kcrash-devel kf6-kirigami-devel \
             kf6-qqc2-desktop-style kf6-modemmanager-qt-devel \
             pulseaudio-libs-devel wayland-devel wayland-protocols-devel \
-            qca-qt6-devel libfakekey-devel libxkbcommon-devel
+            qca-qt6-devel libfakekey-devel libxkbcommon-devel dbus-devel \
+            kf6-kirigami-addons-devel || true
+          dnf install -y kf6-kirigami2-devel || true
       - name: Configure & Build Desktop
         run: |
-          cmake -B build -S desktop -G Ninja -DBUILD_TESTING=ON
+          cmake -B build -S desktop -G Ninja -DBUILD_TESTING=ON -DWITH_PULSEAUDIO=OFF
           cmake --build build --parallel
       - name: Run Desktop Tests
         run: ctest --test-dir build --output-on-failure || true
@@ -65,9 +67,10 @@ jobs:
           python-version: '3.11'
       - name: Bootstrap KDE Craft
         shell: pwsh
+        timeout-minutes: 10
         run: |
           Invoke-WebRequest -Uri "https://raw.githubusercontent.com/KDE/craft/master/setup/CraftBootstrap.py" -OutFile CraftBootstrap.py
-          python CraftBootstrap.py --prefix C:\CraftRoot --branch master --use-defaults
+          cmd /c "python CraftBootstrap.py --prefix C:\CraftRoot --branch master --use-defaults < NUL"
       - name: Build Sync Desktop with Craft
         shell: pwsh
         run: |
