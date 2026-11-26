@@ -21,7 +21,9 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
       - name: Build Debug APK
-        run: ./gradlew assembleDebug
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
       - name: Upload Android Debug APK
         uses: actions/upload-artifact@v4
         with:
@@ -29,21 +31,24 @@ jobs:
           path: android/build/outputs/apk/debug/*.apk
 
   build-desktop-linux:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
+    container:
+      image: fedora:41
     steps:
       - uses: actions/checkout@v4
       - name: Install Qt6 & KDE Frameworks 6 dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            cmake ninja-build g++ extra-cmake-modules pkg-config \
-            qt6-base-dev qt6-declarative-dev qt6-multimedia-dev qt6-connectivity-dev qt6-wayland-dev \
-            libkf6config-dev libkf6configwidgets-dev libkf6coreaddons-dev libkf6dbusaddons-dev \
-            libkf6i18n-dev libkf6iconthemes-dev libkf6kio-dev libkf6notifications-dev \
-            libkf6package-dev libkf6service-dev libkf6solid-dev libkf6statusnotifieritem-dev \
-            libkf6windowsystem-dev libkf6guiaddons-dev libkf6crash-dev libkf6kirigami-dev \
-            libkf6qqc2desktopstyle-dev libpulse-dev libwayland-dev wayland-protocols \
-            libqca-qt6-dev libfakekey-dev libxkbcommon-dev
+          dnf install -y \
+            cmake ninja-build gcc-c++ extra-cmake-modules pkgconf-pkg-config \
+            qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtmultimedia-devel \
+            qt6-qtconnectivity-devel qt6-qtwayland-devel \
+            kf6-kconfig-devel kf6-kconfigwidgets-devel kf6-kcoreaddons-devel kf6-kdbusaddons-devel \
+            kf6-ki18n-devel kf6-kiconthemes-devel kf6-kio-devel kf6-knotifications-devel \
+            kf6-kpackage-devel kf6-kservice-devel kf6-ksolid-devel kf6-kstatusnotifieritem-devel \
+            kf6-kwindowsystem-devel kf6-kguiaddons-devel kf6-kcrash-devel kf6-kirigami-devel \
+            kf6-qqc2-desktop-style-devel kf6-modemmanager-qt-devel \
+            pulseaudio-libs-devel wayland-devel wayland-protocols-devel \
+            qca-qt6-devel libfakekey-devel libxkbcommon-devel
       - name: Configure & Build Desktop
         run: |
           cmake -B build -S desktop -G Ninja -DBUILD_TESTING=ON
@@ -58,19 +63,18 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Setup KDE Craft
+      - name: Bootstrap KDE Craft
         shell: pwsh
         run: |
-          git clone --depth 1 https://invent.kde.org/packaging/craft.git C:\CraftRoot\craft
-          C:\CraftRoot\craft\bin\craft.py --set ABI=windows-cl-msvc2022-x86_64
-          python -c "import os, urllib.request; print('Craft ready')"
+          Invoke-WebRequest -Uri "https://raw.githubusercontent.com/KDE/craft/master/setup/CraftBootstrap.py" -OutFile CraftBootstrap.py
+          python CraftBootstrap.py --prefix C:\CraftRoot --branch master --abi windows-cl-msvc2022-x86_64
       - name: Build Sync Desktop with Craft
         shell: pwsh
         run: |
-          $env:CRAFT_ROOT = "C:\CraftRoot"
-          python C:\CraftRoot\craft\bin\craft.py --no-cache --src-dir "$PWD\desktop" kde/kdeconnect-kde
-          python C:\CraftRoot\craft\bin\craft.py --package --src-dir "$PWD\desktop" kde/kdeconnect-kde
-      - name: Upload Windows Installer / Zip
+          . C:\CraftRoot\craft\craftenv.ps1
+          craft --no-cache --src-dir "$PWD\desktop" kde/kdeconnect-kde
+          craft --package --src-dir "$PWD\desktop" kde/kdeconnect-kde
+      - name: Upload Windows Installer
         uses: actions/upload-artifact@v4
         if: always()
         with:
