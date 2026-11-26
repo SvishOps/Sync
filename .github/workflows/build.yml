@@ -48,7 +48,7 @@ jobs:
             kf6-kwindowsystem-devel kf6-kguiaddons-devel kf6-kcrash-devel kf6-kirigami-devel \
             kf6-qqc2-desktop-style kf6-modemmanager-qt-devel \
             pulseaudio-libs-devel wayland-devel wayland-protocols-devel \
-            qca-qt6-devel libfakekey-devel libxkbcommon-devel dbus-devel \
+            qca-qt6-devel libfakekey-devel libxkbcommon-devel dbus-devel openssl-devel \
             kf6-kirigami-addons-devel kf6-kpeople-devel kf6-kitemmodels-devel || true
           dnf install -y kf6-kirigami2-devel || true
       - name: Configure & Build Desktop
@@ -67,7 +67,7 @@ jobs:
           python-version: '3.11'
       - name: Setup KDE Craft (craftmaster)
         shell: pwsh
-        timeout-minutes: 15
+        timeout-minutes: 35
         run: |
           git clone --depth 1 https://invent.kde.org/packaging/craftmaster.git C:\craftmaster
           $ini = @"
@@ -97,6 +97,6 @@ jobs:
         with:
           name: sync-desktop-windows
           path: |
-            C:\CraftRoot\**\tmp\*.exe
-            C:\CraftRoot\**\tmp\*.zip
+            C:\CraftRoot\windows-cl-msvc2022-x86_64\tmp\*.exe
+            C:\CraftRoot\windows-cl-msvc2022-x86_64\tmp\*.zip
           if-no-files-found: warn
