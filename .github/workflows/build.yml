@@ -50,3 +50,30 @@ jobs:
           cmake --build build --parallel
       - name: Run Desktop Tests
         run: ctest --test-dir build --output-on-failure || true
+
+  build-desktop-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Setup KDE Craft
+        shell: pwsh
+        run: |
+          git clone --depth 1 https://invent.kde.org/packaging/craft.git C:\CraftRoot\craft
+          C:\CraftRoot\craft\bin\craft.py --set ABI=windows-cl-msvc2022-x86_64
+          python -c "import os, urllib.request; print('Craft ready')"
+      - name: Build Sync Desktop with Craft
+        shell: pwsh
+        run: |
+          $env:CRAFT_ROOT = "C:\CraftRoot"
+          python C:\CraftRoot\craft\bin\craft.py --no-cache --src-dir "$PWD\desktop" kde/kdeconnect-kde
+          python C:\CraftRoot\craft\bin\craft.py --package --src-dir "$PWD\desktop" kde/kdeconnect-kde
+      - name: Upload Windows Installer / Zip
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sync-desktop-windows
+          path: C:\CraftRoot\tmp\*.exe
+          if-no-files-found: warn
