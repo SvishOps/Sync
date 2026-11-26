@@ -61,6 +61,7 @@ jobs:
 
   build-desktop-windows:
     runs-on: windows-latest
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -70,10 +71,12 @@ jobs:
         uses: actions/cache@v4
         with:
           path: C:\CraftRoot
-          key: craft-win-qt6-v1
+          key: craft-win-qt6-v2-${{ hashFiles('.github/workflows/build.yml') }}
+          restore-keys: |
+            craft-win-qt6-v2-
       - name: Setup KDE Craft (craftmaster)
         shell: pwsh
-        timeout-minutes: 55
+        timeout-minutes: 300
         run: |
           git clone --depth 1 https://invent.kde.org/packaging/craftmaster.git C:\craftmaster
           $ini = @"
@@ -97,10 +100,16 @@ jobs:
           python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c --install-deps kde/applications/kdeconnect-kde
       - name: Build & Package Sync Desktop
         shell: pwsh
-        timeout-minutes: 25
+        timeout-minutes: 50
         run: |
           python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c --no-cache --src-dir "$PWD\desktop" kde/applications/kdeconnect-kde
           python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c --package --src-dir "$PWD\desktop" kde/applications/kdeconnect-kde
+      - name: Clean Craft Temporary Artifacts
+        if: always()
+        shell: pwsh
+        run: |
+          Remove-Item -Recurse -Force C:\CraftRoot\build -ErrorAction SilentlyContinue
+          Remove-Item -Recurse -Force C:\CraftRoot\download -ErrorAction SilentlyContinue
       - name: Upload Windows Installer
         uses: actions/upload-artifact@v4
         if: always()
