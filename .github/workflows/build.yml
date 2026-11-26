@@ -33,7 +33,7 @@ jobs:
   build-desktop-linux:
     runs-on: ubuntu-latest
     container:
-      image: fedora:41
+      image: fedora:42
     steps:
       - uses: actions/checkout@v4
       - name: Install Qt6 & KDE Frameworks 6 dependencies
@@ -65,18 +65,31 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Bootstrap KDE Craft
+      - name: Setup KDE Craft (craftmaster)
         shell: pwsh
-        timeout-minutes: 10
+        timeout-minutes: 15
         run: |
-          Invoke-WebRequest -Uri "https://raw.githubusercontent.com/KDE/craft/master/setup/CraftBootstrap.py" -OutFile CraftBootstrap.py
-          cmd /c "python CraftBootstrap.py --prefix C:\CraftRoot --branch master --use-defaults < NUL"
-      - name: Build Sync Desktop with Craft
+          git clone --depth 1 https://invent.kde.org/packaging/craftmaster.git C:\craftmaster
+          $ini = @"
+          [Variables]
+          Root = C:/CraftRoot
+          CraftMaster_Branch = master
+
+          [General]
+          ShallowClone = True
+
+          [windows-cl-msvc2022-x86_64]
+          [windows-cl-msvc2022-x86_64/Blueprints]
+          Settings = General/Branch=master
+          "@
+          Set-Content -Path C:\craftmaster\CraftMaster.ini -Value $ini
+          python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c -i kde/kdeconnect-kde
+      - name: Build & Package Sync Desktop
         shell: pwsh
+        timeout-minutes: 25
         run: |
-          . C:\CraftRoot\craft\craftenv.ps1
-          craft --no-cache --src-dir "$PWD\desktop" kde/kdeconnect-kde
-          craft --package --src-dir "$PWD\desktop" kde/kdeconnect-kde
+          python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c --no-cache --src-dir "$PWD\desktop" kde/kdeconnect-kde
+          python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c --package --src-dir "$PWD\desktop" kde/kdeconnect-kde
       - name: Upload Windows Installer
         uses: actions/upload-artifact@v4
         if: always()
