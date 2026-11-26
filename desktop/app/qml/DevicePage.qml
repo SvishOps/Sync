@@ -137,11 +137,7 @@ Kirigami.ScrollablePage {
                             text: i18n("Mirror Screen")
                             icon.name: "video-display"
                             highlighted: true
-                            onClicked: {
-                                if (!scrcpyHelper.launch(root.currentDevice.name)) {
-                                    applicationWindow().showPassiveNotification(i18n("scrcpy not found in PATH"));
-                                }
-                            }
+                            onClicked: root.currentDevice.pluginCall("screenmirror", "startMirror")
                         }
                         QQC2.Button {
                             Layout.fillWidth: true

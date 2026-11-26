@@ -1,0 +1,161 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Sync Contributors
+ *
+ * SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
+ */
+package org.kde.kdeconnect.plugins.screenmirror
+
+import android.app.Activity
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.graphics.Bitmap
+import android.graphics.PixelFormat
+import android.hardware.display.DisplayManager
+import android.hardware.display.VirtualDisplay
+import android.media.ImageReader
+import android.media.projection.MediaProjection
+import android.media.projection.MediaProjectionManager
+import android.os.Build
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.IBinder
+import android.util.DisplayMetrics
+import android.view.WindowManager
+import androidx.core.app.NotificationCompat
+import org.kde.kdeconnect.KdeConnect
+import org.kde.kdeconnect.NetworkPacket
+import org.kde.kdeconnect.helpers.NotificationHelper
+import org.kde.kdeconnect_tp.R
+import java.io.ByteArrayOutputStream
+import java.util.concurrent.atomic.AtomicBoolean
+
+class ScreenMirrorService : Service() {
+    private var mediaProjection: MediaProjection? = null
+    private var virtualDisplay: VirtualDisplay? = null
+    private var imageReader: ImageReader? = null
+    private var handlerThread: HandlerThread? = null
+    private var bgHandler: Handler? = null
+    private var deviceId: String? = null
+    private val isSending = AtomicBoolean(false)
+    private var lastFrameMs = 0L
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val notification = NotificationCompat.Builder(this, NotificationHelper.Channels.DEFAULT)
+            .setContentTitle(getString(R.string.kde_connect))
+            .setContentText(getString(R.string.pref_plugin_screenmirror_desc))
+            .setSmallIcon(R.drawable.ic_notification)
+            .setOngoing(true)
+            .build()
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+        } else {
+            startForeground(NOTIFICATION_ID, notification)
+        }
+
+        val resultCode = intent?.getIntExtra(EXTRA_RESULT_CODE, Activity.RESULT_CANCELED) ?: Activity.RESULT_CANCELED
+        val data = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            intent?.getParcelableExtra(EXTRA_DATA, Intent::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            intent?.getParcelableExtra(EXTRA_DATA)
+        }
+        deviceId = intent?.getStringExtra(EXTRA_DEVICE_ID)
+
+        if (resultCode != Activity.RESULT_OK || data == null || deviceId.isNullOrEmpty()) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
+        startCapture(resultCode, data)
+        return START_NOT_STICKY
+    }
+
+    private fun startCapture(resultCode: Int, data: Intent) {
+        val metrics = DisplayMetrics()
+        val wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+        @Suppress("DEPRECATION")
+        wm.defaultDisplay.getRealMetrics(metrics)
+
+        val targetWidth = 720
+        val targetHeight = (metrics.heightPixels * (targetWidth.toFloat() / metrics.widthPixels)).toInt().coerceAtLeast(360)
+        val density = metrics.densityDpi
+
+        handlerThread = HandlerThread("SyncScreenMirror").apply { start() }
+        bgHandler = Handler(handlerThread!!.looper)
+
+        val projectionManager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+        mediaProjection = projectionManager.getMediaProjection(resultCode, data)
+
+        imageReader = ImageReader.newInstance(targetWidth, targetHeight, PixelFormat.RGBA_8888, 2)
+        imageReader?.setOnImageAvailableListener({ reader ->
+            val now = System.currentTimeMillis()
+            if (now - lastFrameMs < 50 || !isSending.compareAndSet(false, true)) {
+                reader.acquireLatestImage()?.close()
+                return@setOnImageAvailableListener
+            }
+            lastFrameMs = now
+            try {
+                val image = reader.acquireLatestImage() ?: return@setOnImageAvailableListener
+                image.use { img ->
+                    val plane = img.planes[0]
+                    val rowStride = plane.rowStride
+                    val pixelStride = plane.pixelStride
+                    val rowPadding = rowStride - pixelStride * targetWidth
+                    val bitmap = Bitmap.createBitmap(
+                        targetWidth + rowPadding / pixelStride,
+                        targetHeight,
+                        Bitmap.Config.ARGB_8888
+                    )
+                    bitmap.copyPixelsFromBuffer(plane.buffer)
+                    val cropped = if (rowPadding > 0) {
+                        Bitmap.createBitmap(bitmap, 0, 0, targetWidth, targetHeight).also { bitmap.recycle() }
+                    } else {
+                        bitmap
+                    }
+                    val baos = ByteArrayOutputStream()
+                    cropped.compress(Bitmap.CompressFormat.JPEG, 65, baos)
+                    cropped.recycle()
+                    val bytes = baos.toByteArray()
+                    val np = NetworkPacket(ScreenMirrorPlugin.PACKET_TYPE_SCREENMIRROR_FRAME)
+                    np.payload = NetworkPacket.Payload(bytes)
+                    deviceId?.let { id ->
+                        KdeConnect.getInstance().getDevice(id)?.sendPacket(np)
+                    }
+                }
+            } finally {
+                isSending.set(false)
+            }
+        }, bgHandler)
+
+        virtualDisplay = mediaProjection?.createVirtualDisplay(
+            "SyncScreenMirror",
+            targetWidth,
+            targetHeight,
+            density,
+            DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
+            imageReader?.surface,
+            null,
+            bgHandler
+        )
+    }
+
+    override fun onDestroy() {
+        virtualDisplay?.release()
+        imageReader?.close()
+        mediaProjection?.stop()
+        handlerThread?.quitSafely()
+        super.onDestroy()
+    }
+
+    companion object {
+        const val EXTRA_RESULT_CODE = "result_code"
+        const val EXTRA_DATA = "data"
+        const val EXTRA_DEVICE_ID = "device_id"
+        private const val NOTIFICATION_ID = 9482
+    }
+}

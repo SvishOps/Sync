@@ -1,0 +1,22 @@
+{
+    "$schema": "../kdeconnect.schema.json",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "staticsundial@gmail.com",
+                "Name": "Sync Contributors"
+            }
+        ],
+        "Description": "Mirror your Android screen to your desktop without Developer Options",
+        "EnabledByDefault": true,
+        "Icon": "video-display",
+        "License": "GPL",
+        "Name": "Screen Mirroring"
+    },
+    "X-KdeConnect-OutgoingPackageType": [
+        "kdeconnect.screenmirror.request"
+    ],
+    "X-KdeConnect-SupportedPackageType": [
+        "kdeconnect.screenmirror.frame"
+    ]
+}

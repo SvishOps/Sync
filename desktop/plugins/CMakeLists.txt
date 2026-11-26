@@ -21,6 +21,7 @@ add_subdirectory(telephony)
 add_subdirectory(mousepad)
 add_subdirectory(sms)
 add_subdirectory(screensaver-inhibit)
+add_subdirectory(screenmirror)
 add_subdirectory(virtualmonitor)
 
 if(${CMAKE_SYSTEM_NAME} STREQUAL "Linux")
