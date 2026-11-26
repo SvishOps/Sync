@@ -83,10 +83,14 @@ jobs:
 
           [General]
           ShallowClone = True
+          UseCache = True
+          CreateCache = False
 
           [windows-cl-msvc2022-x86_64]
           [windows-cl-msvc2022-x86_64/Blueprints]
           Settings = General/Branch=master
+          [windows-cl-msvc2022-x86_64/General]
+          UseCache = True
           "@
           Set-Content -Path C:\craftmaster\CraftMaster.ini -Value $ini
           python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c --add-blueprint-repository https://invent.kde.org/packaging/craft-blueprints-kde.git
