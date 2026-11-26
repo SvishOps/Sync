@@ -20,8 +20,30 @@
 #include <KDBusService>
 #include <KLocalizedQmlContext>
 #include <KLocalizedString>
+#include <QProcess>
+#include <QQmlContext>
+#include <QStandardPaths>
 
 #include "raisewindow.h"
+
+class ScrcpyHelper : public QObject
+{
+    Q_OBJECT
+public:
+    explicit ScrcpyHelper(QObject *parent = nullptr)
+        : QObject(parent)
+    {
+    }
+
+    Q_INVOKABLE bool launch(const QString &deviceName) const
+    {
+        const QString scrcpyExecutable = QStandardPaths::findExecutable(QStringLiteral("scrcpy"));
+        if (scrcpyExecutable.isEmpty()) {
+            return false;
+        }
+        return QProcess::startDetached(scrcpyExecutable, {QStringLiteral("--window-title"), QStringLiteral("Sync — ") + deviceName});
+    }
+};
 
 int main(int argc, char *argv[])
 {
@@ -106,6 +128,8 @@ int main(int argc, char *argv[])
     }
     KDBusService dbusService(flags);
     QQmlApplicationEngine engine;
+    ScrcpyHelper scrcpyHelper;
+    engine.rootContext()->setContextProperty(QStringLiteral("scrcpyHelper"), &scrcpyHelper);
     KLocalization::setupLocalizedContext(&engine);
     engine.loadFromModule("org.kde.kdeconnect.app", "Main");
 
@@ -124,3 +148,5 @@ int main(int argc, char *argv[])
     });
     return app.exec();
 }
+
+#include "main.moc"

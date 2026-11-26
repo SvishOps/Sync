@@ -75,6 +75,91 @@ Kirigami.ScrollablePage {
     ListView {
         id: pluginsListView
 
+        header: Item {
+            width: ListView.view.width
+            height: root.currentDevice && root.currentDevice.isPaired && root.currentDevice.isReachable ? glassCard.height + Kirigami.Units.largeSpacing * 2 : 0
+            visible: height > 0
+
+            Rectangle {
+                id: glassCard
+                anchors {
+                    left: parent.left
+                    right: parent.right
+                    top: parent.top
+                    margins: Kirigami.Units.largeSpacing
+                }
+                height: glassCol.implicitHeight + Kirigami.Units.largeSpacing * 2
+                radius: 20
+                color: Qt.rgba(Kirigami.Theme.backgroundColor.r, Kirigami.Theme.backgroundColor.g, Kirigami.Theme.backgroundColor.b, 0.72)
+                border.width: 1
+                border.color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.12)
+
+                ColumnLayout {
+                    id: glassCol
+                    anchors {
+                        left: parent.left
+                        right: parent.right
+                        top: parent.top
+                        margins: Kirigami.Units.largeSpacing
+                    }
+                    spacing: Kirigami.Units.mediumSpacing
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        QQC2.Label {
+                            text: root.currentDevice ? root.currentDevice.name : ""
+                            font.bold: true
+                            font.pixelSize: 18
+                            Layout.fillWidth: true
+                        }
+                        QQC2.Label {
+                            visible: batteryInfo.available && batteryInfo.charge >= 0
+                            text: batteryInfo.charge + "%"
+                            color: "#34C759"
+                            font.bold: true
+                        }
+                    }
+
+                    GridLayout {
+                        Layout.fillWidth: true
+                        columns: 2
+                        columnSpacing: Kirigami.Units.smallSpacing
+                        rowSpacing: Kirigami.Units.smallSpacing
+
+                        QQC2.Button {
+                            Layout.fillWidth: true
+                            text: i18n("Send File")
+                            icon.name: "document-share"
+                            onClicked: fileDialog.open()
+                        }
+                        QQC2.Button {
+                            Layout.fillWidth: true
+                            text: i18n("Mirror Screen")
+                            icon.name: "video-display"
+                            highlighted: true
+                            onClicked: {
+                                if (!scrcpyHelper.launch(root.currentDevice.name)) {
+                                    applicationWindow().showPassiveNotification(i18n("scrcpy not found in PATH"));
+                                }
+                            }
+                        }
+                        QQC2.Button {
+                            Layout.fillWidth: true
+                            text: i18n("Clipboard")
+                            icon.name: "klipper"
+                            onClicked: root.currentDevice.pluginCall("clipboard", "sendClipboard")
+                        }
+                        QQC2.Button {
+                            Layout.fillWidth: true
+                            text: i18n("Ring")
+                            icon.name: "irc-voice"
+                            onClicked: root.currentDevice.pluginCall("findmyphone", "ring")
+                        }
+                    }
+                }
+            }
+        }
+
         section.property: "section"
         section.delegate: Kirigami.ListSectionHeader {
             width: ListView.view.width
