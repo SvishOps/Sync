@@ -60,16 +60,20 @@ jobs:
         run: ctest --test-dir build --output-on-failure || true
 
   build-desktop-windows:
-    if: github.event_name == 'workflow_dispatch'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Cache KDE Craft Root
+        uses: actions/cache@v4
+        with:
+          path: C:\CraftRoot
+          key: craft-win-qt6-v1
       - name: Setup KDE Craft (craftmaster)
         shell: pwsh
-        timeout-minutes: 35
+        timeout-minutes: 55
         run: |
           git clone --depth 1 https://invent.kde.org/packaging/craftmaster.git C:\craftmaster
           $ini = @"
