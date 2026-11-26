@@ -33,7 +33,7 @@ jobs:
   build-desktop-linux:
     runs-on: ubuntu-latest
     container:
-      image: fedora:42
+      image: fedora:43
     steps:
       - uses: actions/checkout@v4
       - name: Install Qt6 & KDE Frameworks 6 dependencies
