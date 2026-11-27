@@ -115,11 +115,19 @@ void ScreenMirrorPlugin::receivePacket(const NetworkPacket &np)
     auto payload = np.payload();
     const qint64 expectedSize = np.payloadSize();
     auto buffer = std::make_shared<QByteArray>();
+    auto rendered = std::make_shared<bool>(false);
 
-    auto tryRender = [this, buffer, expectedSize]() {
-        if (!m_videoLabel || (expectedSize > 0 && buffer->size() < expectedSize)) {
+    auto tryRender = [this, buffer, expectedSize, rendered](bool isFinished) {
+        if (*rendered || !m_videoLabel) {
+            return true;
+        }
+        if (expectedSize > 0 && buffer->size() < expectedSize && !isFinished) {
             return false;
         }
+        if (expectedSize <= 0 && !isFinished) {
+            return false;
+        }
+        *rendered = true;
         QImage img;
         if (img.loadFromData(*buffer, "JPEG")) {
             m_videoLabel->setPixmap(QPixmap::fromImage(img).scaled(m_videoLabel->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
@@ -128,14 +136,14 @@ void ScreenMirrorPlugin::receivePacket(const NetworkPacket &np)
     };
 
     buffer->append(payload->readAll());
-    if (!tryRender()) {
+    if (!tryRender(false)) {
         connect(payload.get(), &QIODevice::readyRead, this, [payload, buffer, tryRender]() mutable {
             buffer->append(payload->readAll());
-            tryRender();
+            tryRender(false);
         });
         connect(payload.get(), &QIODevice::readChannelFinished, this, [payload, buffer, tryRender]() mutable {
             buffer->append(payload->readAll());
-            tryRender();
+            tryRender(true);
         });
     }
 }

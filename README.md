@@ -1,6 +1,41 @@
-# Sync
-Sync Android and Linux/Windows (based on KDE Connect).
+<p align="center">
+  <img src="desktop/icons/windows/256-apps-kdeconnect.png" width="110" alt="Sync Icon" />
+</p>
 
-## Structure
+<h1 align="center">Sync</h1>
+
+<p align="center">
+  Seamless wireless sync between your Android phone and Windows / Linux PC.<br/>
+  Built on KDE Connect with a clean, modern interface and native screen mirroring.
+</p>
+
+<p align="center">
+  <a href="https://svishops.github.io/Sync/">Website</a> •
+  <a href="https://github.com/SvishOps/Sync/releases/latest">Download</a> •
+  <a href="https://github.com/SvishOps/Sync/actions">Builds</a>
+</p>
+
+---
+
+### Features
+
+- **Unified Design:** Matching mint-teal & cream Sync icon and modern translucent UI across Android and Desktop.
+- **Native Screen Mirroring:** Mirror your Android screen straight to your PC with zero Developer Options or USB debugging required (plus optional `scrcpy` Pro Control when available).
+- **Instant Clipboard & File Sharing:** Copy on one device, paste on the other, and share files over local Wi-Fi.
+- **Notifications & Media Control:** Read/reply to notifications, check battery status, and control PC media playback from your phone.
+
+### Downloads
+
+Grab the latest installers from the [Releases page](https://github.com/SvishOps/Sync/releases/latest) or visit [svishops.github.io/Sync](https://svishops.github.io/Sync/):
+
+| Platform | Package |
+| :--- | :--- |
+| **Android** | `Sync-Android.apk` (`com.svishops.sync`) |
+| **Windows (x64)** | `Sync-Windows-Setup.exe` |
+| **Linux** | Build from `desktop/` with CMake & KF6 |
+
+### Project Structure
+
 - `android/` — Android app (`com.svishops.sync`)
-- `desktop/` — Linux / Windows / macOS desktop app, indicator, and plasmoid
+- `desktop/` — Windows & Linux desktop app, tray indicator, and plugins
+- `.github/workflows/build.yml` — Automated CI builds for Android, Linux, and Windows
