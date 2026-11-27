@@ -94,15 +94,13 @@ jobs:
           CreateCache = False
 
           [windows-cl-msvc2022-x86_64]
-          [windows-cl-msvc2022-x86_64/Blueprints]
-          Settings = General/Branch=master
-          [windows-cl-msvc2022-x86_64/General]
-          UseCache = True
-          [windows-cl-msvc2022-x86_64/ShortPath]
-          DriveLetter = R:
+          General/UseCache = True
+          ShortPath/DriveLetter = R:
+          ShortPath/JunctionDir = C:/_
+          Blueprints/Settings = General/Branch=master
           "@
           Set-Content -Path C:\craftmaster\CraftMaster.ini -Value $ini
-          python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c --add-blueprint-repository https://invent.kde.org/packaging/craft-blueprints-kde.git
+          python C:\craftmaster\CraftMaster.py --setup --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c --add-blueprint-repository https://invent.kde.org/packaging/craft-blueprints-kde.git
           $settingsFiles = Get-ChildItem -Path C:\CraftRoot -Recurse -Filter "CraftSettings.ini" -ErrorAction SilentlyContinue
           foreach ($f in $settingsFiles) {
               if (-not (Select-String -Path $f.FullName -Pattern "DriveLetter" -Quiet)) {
