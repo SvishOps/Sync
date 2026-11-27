@@ -71,14 +71,14 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: C:\CraftRoot
-          key: craft-win-qt6-v3-${{ github.run_id }}
+          key: craft-win-qt6-v4-${{ github.run_id }}
           restore-keys: |
-            craft-win-qt6-v3-
-            craft-win-qt6-v2-
+            craft-win-qt6-v4-
       - name: Setup KDE Craft (craftmaster)
         shell: pwsh
         timeout-minutes: 300
         run: |
+          $env:PATH = ($env:PATH -split ';' | Where-Object { $_ -notlike '*mingw*' }) -join ';'
           New-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" -Name "LongPathsEnabled" -Value 1 -PropertyType DWORD -Force -ErrorAction SilentlyContinue
           New-Item -ItemType Directory -Path C:\CraftRoot -Force
           if (-not (Test-Path R:\)) { subst R: C:\CraftRoot }
@@ -94,10 +94,10 @@ jobs:
           CreateCache = False
 
           [windows-cl-msvc2022-x86_64]
+          General/ABI = windows-cl-msvc2022-x86_64
           General/UseCache = True
           ShortPath/DriveLetter = R:
           ShortPath/JunctionDir = C:/_
-          Blueprints/Settings = General/Branch=master
           "@
           Set-Content -Path C:\craftmaster\CraftMaster.ini -Value $ini
           python C:\craftmaster\CraftMaster.py --setup --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c --add-blueprint-repository https://invent.kde.org/packaging/craft-blueprints-kde.git
@@ -112,6 +112,7 @@ jobs:
         shell: pwsh
         timeout-minutes: 50
         run: |
+          $env:PATH = ($env:PATH -split ';' | Where-Object { $_ -notlike '*mingw*' }) -join ';'
           if (-not (Test-Path R:\)) { subst R: C:\CraftRoot }
           python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c --no-cache --src-dir "$PWD\desktop" kde/applications/kdeconnect-kde
           python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c --package --src-dir "$PWD\desktop" kde/applications/kdeconnect-kde
@@ -126,7 +127,7 @@ jobs:
         if: always()
         with:
           path: C:\CraftRoot
-          key: craft-win-qt6-v3-${{ github.run_id }}
+          key: craft-win-qt6-v4-${{ github.run_id }}
       - name: Upload Windows Installer
         uses: actions/upload-artifact@v4
         if: always()
