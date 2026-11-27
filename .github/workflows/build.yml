@@ -115,6 +115,7 @@ jobs:
           $env:PATH = ($env:PATH -split ';' | Where-Object { $_ -notlike '*mingw*' }) -join ';'
           if (-not (Test-Path R:\)) { subst R: C:\CraftRoot }
           python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c --no-cache --src-dir "$PWD\desktop" kde/applications/kdeconnect-kde
+          python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c nsis
           python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c --package --src-dir "$PWD\desktop" kde/applications/kdeconnect-kde
       - name: Clean Craft Temporary Artifacts
         if: always()
@@ -136,4 +137,6 @@ jobs:
           path: |
             C:\CraftRoot\windows-cl-msvc2022-x86_64\tmp\*.exe
             C:\CraftRoot\windows-cl-msvc2022-x86_64\tmp\*.zip
+            C:\CraftRoot\tmp\*.exe
+            C:\CraftRoot\tmp\*.zip
           if-no-files-found: warn
