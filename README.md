@@ -39,3 +39,10 @@ Grab the latest installers from the [Releases page](https://github.com/SvishOps/
 - `android/` — Android app (`com.svishops.sync`)
 - `desktop/` — Windows & Linux desktop app, tray indicator, and plugins
 - `.github/workflows/build.yml` — Automated CI builds for Android, Linux, and Windows
+
+---
+
+### Credits
+
+- Built on [KDE Connect](https://kdeconnect.kde.org/)
+- App icon based on Sync icon by [Icons8](https://icons8.com)
