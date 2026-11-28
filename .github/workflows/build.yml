@@ -58,6 +58,15 @@ jobs:
           cmake --build build --parallel
       - name: Run Desktop Tests
         run: dbus-run-session -- env QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure || true
+      - name: Package Linux Build
+        run: |
+          DESTDIR="$PWD/pkg" cmake --install build
+          tar -czf sync-linux-x86_64.tar.gz -C pkg .
+      - name: Upload Linux Package
+        uses: actions/upload-artifact@v4
+        with:
+          name: sync-desktop-linux
+          path: sync-linux-x86_64.tar.gz
 
   build-desktop-windows:
     runs-on: windows-latest

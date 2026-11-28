@@ -6,8 +6,11 @@
 
 package org.kde.kdeconnect.ui.compose.screen.pairing
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,7 +22,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -273,51 +280,80 @@ private fun CardContent(
     device: DeviceUiModel,
     onClick: (String) -> Unit
 ) {
-    KdeCard(
-        modifier = Modifier.fillMaxWidth(),
-        content = {
-            PairingScreenCardContent(device = device)
-        },
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 5.dp),
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         onClick = { onClick(device.id) }
-    )
+    ) {
+        PairingScreenCardContent(device = device)
+    }
 }
 
 @Composable
 private fun PairingScreenCardContent(device: DeviceUiModel) {
     Row(
         modifier = Modifier
-            .wrapContentSize()
-            .defaultMinSize(minHeight = 48.dp)
-            .padding(all = 32.dp),
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 64.dp)
+            .padding(horizontal = 18.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (device.icon > 0) {
-            Image(
-                imageVector = ImageVector.vectorResource(id = device.icon),
-                contentDescription = null,
-                colorFilter = ColorFilter.tint(color = MaterialTheme.colorScheme.onSurfaceVariant),
+            Box(
                 modifier = Modifier
-                    .padding(start = 12.dp)
-                    .size(32.dp)
-                    .wrapContentHeight()
-            )
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (device.isReachable) MaterialTheme.colorScheme.primaryContainer
+                        else MaterialTheme.colorScheme.surfaceVariant
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    imageVector = ImageVector.vectorResource(id = device.icon),
+                    contentDescription = null,
+                    colorFilter = ColorFilter.tint(
+                        color = if (device.isReachable) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant
+                    ),
+                    modifier = Modifier.size(24.dp)
+                )
+            }
         }
         Column(
-            modifier = Modifier.padding(start = 8.dp)
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = 14.dp)
         ) {
             KdeBodyLargeText(
                 text = device.name,
-                fontSize = 18.sp,
+                fontSize = 17.sp,
             )
             if (device.summaryRes > 0) {
                 KdeBodySmallText(
                     text = stringResource(id = device.summaryRes),
-                    color = Color(0xFFCC2222),
-                    fontSize = 14.sp,
+                    color = Color(0xFFFF3B30),
+                    fontSize = 13.sp,
                     maxLines = 1,
                 )
             }
         }
+        Box(
+            modifier = Modifier
+                .size(10.dp)
+                .clip(CircleShape)
+                .background(
+                    when {
+                        device.isReachable && device.isPaired -> Color(0xFF34C759)
+                        device.isReachable -> Color(0xFF007AFF)
+                        else -> Color(0xFF8E8E93)
+                    }
+                )
+        )
     }
 }
 

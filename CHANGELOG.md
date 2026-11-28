@@ -2,6 +2,12 @@
 
 All notable changes to **Sync** are documented in this file.
 
+## [1.0.2] - 2026-11-28
+### Changed
+- **Desktop Sidebar & Device Pills (`Main.qml`):** Replaced stock Breeze toolbar/list rows with a translucent Sync header, rounded pill device cards, and green/grey live connection dots.
+- **Android Pairing & Control Center UI (`PairingScreen.kt`, `PluginsScreen.kt`, `nav_header.xml`):** Redesigned device discovery cards with circular tinted icon badges + connection status dots, upgraded plugin action tiles to iOS Control Center-style rounded glass cards with circular icon pills, and added the Sync logo to the navigation drawer header.
+- **Linux Release Artifact:** Added `cmake --install` + `sync-linux-x86_64.tar.gz` packaging and upload to `build-desktop-linux` in CI.
+
 ## [1.0.1] - 2026-11-28
 ### Fixed
 - **Windows Icons & Tray:** Embedded all Sync SVG icons (`kdeconnect.svg`, `kdeconnectindicator.svg`, `kdeconnectindicatordark.svg`) into `custom_icons.qrc` and loaded them directly in `app/main.cpp`, `indicator/main.cpp`, and `indicatorhelper_win.cpp` instead of falling back to Breeze's legacy KDE Connect icon.

@@ -102,19 +102,31 @@ Kirigami.ApplicationWindow {
 
         contentItem: ColumnLayout {
             spacing: 0
-            QQC2.ToolBar {
+            Rectangle {
                 Layout.fillWidth: true
-                Layout.preferredHeight: pageStack.globalToolBar.preferredHeight
+                Layout.preferredHeight: pageStack.globalToolBar.preferredHeight + 8
+                color: Qt.rgba(Kirigami.Theme.backgroundColor.r, Kirigami.Theme.backgroundColor.g, Kirigami.Theme.backgroundColor.b, 0.65)
 
-                contentItem: RowLayout {
-                    spacing: 0
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: Kirigami.Units.largeSpacing
+                    anchors.rightMargin: Kirigami.Units.smallSpacing
+                    spacing: Kirigami.Units.smallSpacing
+
+                    Image {
+                        source: "qrc:/icons/kdeconnect/kdeconnect.svg"
+                        sourceSize.width: 26
+                        sourceSize.height: 26
+                        width: 26
+                        height: 26
+                        fillMode: Image.PreserveAspectFit
+                    }
 
                     Kirigami.Heading {
-                        text: i18nd("kdeconnect-app", "Devices")
+                        text: i18nd("kdeconnect-app", "Sync")
+                        font.bold: true
                         elide: Qt.ElideRight
-
                         Layout.fillWidth: true
-                        Layout.leftMargin: Kirigami.Units.largeSpacing
                     }
 
                     QQC2.ToolButton {
@@ -129,14 +141,11 @@ Kirigami.ApplicationWindow {
 
                         Keys.onDownPressed: event => {
                             devices.currentIndex = 0;
-                            event.accepted = false // Pass to KeyNavigation.down
+                            event.accepted = false
                         }
                         KeyNavigation.down: devices
 
-                        onClicked: {
-                            //refresh
-                            DaemonDbusInterface.forceOnNetworkChange();
-                        }
+                        onClicked: DaemonDbusInterface.forceOnNetworkChange()
                     }
                 }
             }
@@ -147,21 +156,31 @@ Kirigami.ApplicationWindow {
                     id: devices
                     Layout.fillWidth: true
                     clip: true
+                    spacing: 6
+                    topMargin: 8
+                    leftMargin: 10
+                    rightMargin: 10
                     activeFocusOnTab: true
                     keyNavigationEnabled: true
                     Accessible.role: Accessible.List
 
                     section {
                         property: "status"
-                        delegate: Kirigami.ListSectionHeader {
-                            width: ListView.view.width
+                        delegate: QQC2.Label {
+                            width: ListView.view.width - 20
+                            leftPadding: 6
+                            topPadding: 8
+                            bottomPadding: 2
+                            font.pixelSize: 11
+                            font.bold: true
+                            opacity: 0.55
                             text: switch (parseInt(section)) {
                             case DevicesModel.Paired:
-                                return i18nd("kdeconnect-app", "Remembered");
+                                return i18nd("kdeconnect-app", "REMEMBERED");
                             case DevicesModel.Reachable:
-                                return i18nd("kdeconnect-app", "Available");
+                                return i18nd("kdeconnect-app", "AVAILABLE");
                             case (DevicesModel.Reachable | DevicesModel.Paired):
-                                return i18nd("kdeconnect-app", "Connected");
+                                return i18nd("kdeconnect-app", "CONNECTED");
                             }
                         }
                     }
@@ -185,8 +204,8 @@ Kirigami.ApplicationWindow {
                         id: delegate
                         icon.name: iconName
                         text: Kirigami.MnemonicData.richTextLabel
-                        Accessible.name: Kirigami.MnemonicData.plainTextLabel ?? model.name // fallback needed for KF < 6.12
-                        width: ListView.view.width
+                        Accessible.name: Kirigami.MnemonicData.plainTextLabel ?? model.name
+                        width: ListView.view.width - 20
                         highlighted: (pageStack.items[0] as DevicePage)?.currentDevice === device
                         Accessible.role: Accessible.PageTab
                         Accessible.description: toolTip
@@ -200,11 +219,49 @@ Kirigami.ApplicationWindow {
                             onActivated: clicked()
                         }
 
-                        contentItem: Kirigami.IconTitleSubtitle {
-                            title: delegate.text
-                            subtitle: toolTip
-                            selected: delegate.highlighted
-                            icon: icon.fromControlsIcon(delegate.icon)
+                        background: Rectangle {
+                            radius: 14
+                            color: delegate.highlighted
+                                   ? Qt.rgba(0, 0.48, 1.0, 0.16)
+                                   : (delegate.hovered
+                                      ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.06)
+                                      : Qt.rgba(Kirigami.Theme.backgroundColor.r, Kirigami.Theme.backgroundColor.g, Kirigami.Theme.backgroundColor.b, 0.55))
+                            border.width: 1
+                            border.color: delegate.highlighted
+                                          ? Qt.rgba(0, 0.48, 1.0, 0.45)
+                                          : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.08)
+                        }
+
+                        contentItem: RowLayout {
+                            spacing: 10
+                            Kirigami.Icon {
+                                source: delegate.icon.name
+                                implicitWidth: 24
+                                implicitHeight: 24
+                            }
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 1
+                                QQC2.Label {
+                                    text: delegate.text
+                                    font.bold: true
+                                    elide: Text.ElideRight
+                                    Layout.fillWidth: true
+                                }
+                                QQC2.Label {
+                                    text: toolTip
+                                    font.pixelSize: 11
+                                    opacity: 0.65
+                                    elide: Text.ElideRight
+                                    Layout.fillWidth: true
+                                }
+                            }
+                            Rectangle {
+                                width: 8
+                                height: 8
+                                radius: 4
+                                color: (parseInt(status) & DevicesModel.Reachable) ? "#34C759" : "#8E8E93"
+                            }
                         }
 
                         onClicked: {
