@@ -32,7 +32,7 @@ Grab the latest installers from the [Releases page](https://github.com/SvishOps/
 | :--- | :--- |
 | **Android** | `sync-android.apk` (`com.svishops.sync`) |
 | **Windows (x64)** | `sync-windows-setup.exe` |
-| **Linux** | Build from `desktop/` with CMake & KF6 |
+| **Linux (x64)** | `sync-linux-x86_64.tar.gz` |
 
 ### Project Structure
 
