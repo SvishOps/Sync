@@ -1,0 +1,18 @@
+# Changelog
+
+All notable changes to **Sync** are documented in this file.
+
+## [1.0.1] - 2026-11-28
+### Fixed
+- **Windows Icons & Tray:** Embedded all Sync SVG icons (`kdeconnect.svg`, `kdeconnectindicator.svg`, `kdeconnectindicatordark.svg`) into `custom_icons.qrc` and loaded them directly in `app/main.cpp`, `indicator/main.cpp`, and `indicatorhelper_win.cpp` instead of falling back to Breeze's legacy KDE Connect icon.
+- **Windows Launch UI:** Redesigned `WelcomePage.qml` with the Sync icon, translucent Liquid Glass card layout, and Sync branding.
+- **Android Material 3 Theme:** Replaced `DynamicColors` in `values/styles.xml` and `values-night/styles.xml` with Sync's `#007AFF` / `#49B694` / `#F2F2F7` / `#000000` palette so all XML Fragments (`MainActivity`, `PairingFragment`, `DeviceFragment`) use the Sync theme.
+- **Android Adaptive & Standardized Icons:** Updated `ic_launcher_foreground.xml` (dots inside the `72dp` safe zone), `ic_launcher_monochrome.xml` (standardized circular ring + arrows for Material You / OEM themed icons), and regenerated full-bleed `mipmap-*/ic_launcher.png` assets so OEM launchers don't wrap the icon in a grey squircle.
+- **Screen Mirroring Stability:** Registered `MediaProjection.Callback` in `ScreenMirrorService.kt` (required on Android 14+) and added a single-render guard in `screenmirrorplugin.cpp`.
+
+## [1.0.0] - 2026-11-27
+### Added
+- Initial combined Android (`com.svishops.sync`) and Desktop (Windows/Linux) release.
+- Automated GitHub Actions CI for Android `.apk`, Linux CMake/Ninja, and Windows MSVC 2022 + NSIS `.exe` installer.
+- Native `MediaProjection` screen mirroring plugin on Android and viewer window (with `scrcpy` Pro Control) on Desktop.
+- GitHub Pages landing site (`docs/index.html`) and `README.md`.
