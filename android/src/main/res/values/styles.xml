@@ -6,9 +6,20 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
 
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- NoActionBar because we use a Toolbar widget as ActionBar -->
-    <style name="KdeConnectThemeBase" parent="Theme.Material3.DynamicColors.DayNight.NoActionBar">
-        <!-- The main color attributes -->
-        <!-- Drawable definitions and overrides -->
+    <style name="KdeConnectThemeBase" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/sync_blue</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">#E5F1FF</item>
+        <item name="colorOnPrimaryContainer">#003B7A</item>
+        <item name="colorSecondary">@color/sync_mint</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorSecondaryContainer">#E0F4EE</item>
+        <item name="colorOnSecondaryContainer">#104032</item>
+        <item name="android:colorBackground">@color/sync_bg_light</item>
+        <item name="colorSurface">#FFFFFF</item>
+        <item name="colorSurfaceContainer">#FFFFFF</item>
+        <item name="colorSurfaceContainerLow">#F2F2F7</item>
+        <item name="colorOutlineVariant">#E5E5EA</item>
 
         <item name="materialCardViewStyle">@style/KdeConnectCardStyle</item>
 

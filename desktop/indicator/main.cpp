@@ -89,7 +89,9 @@ int main(int argc, char **argv)
                          i18n("© 2016–2025 KDE Connect Team"));
     aboutData.addAuthor(i18n("Aleix Pol Gonzalez"), {}, QStringLiteral("aleixpol@kde.org"));
     aboutData.addAuthor(i18n("Albert Vaca Cintora"), {}, QStringLiteral("albertvaka@kde.org"));
-    aboutData.setProgramLogo(QIcon::fromTheme(QStringLiteral("kdeconnect")));
+    const QIcon syncAppIcon(QStringLiteral(":/icons/kdeconnect/kdeconnect.svg"));
+    app.setWindowIcon(syncAppIcon);
+    aboutData.setProgramLogo(syncAppIcon);
     KAboutData::setApplicationData(aboutData);
 
 #if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
@@ -192,7 +194,7 @@ int main(int argc, char **argv)
     QSystemTrayIcon systray;
     helper.systrayIconHook(systray);
     systray.setVisible(true);
-    systray.setToolTip(QStringLiteral("KDE Connect"));
+    systray.setToolTip(QStringLiteral("Sync"));
     QObject::connect(&model, &DevicesModel::rowsChanged, &model, [&systray, &model]() {
         systray.setToolTip(i18np("%1 device connected", "%1 devices connected", model.rowCount()));
     });

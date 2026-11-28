@@ -49,7 +49,8 @@ int main(int argc, char *argv[])
 {
     QApplication app(argc, argv);
     KLocalizedString::setApplicationDomain("kdeconnect-app");
-    app.setWindowIcon(QIcon::fromTheme(QStringLiteral("kdeconnect")));
+    const QIcon syncAppIcon(QStringLiteral(":/icons/kdeconnect/kdeconnect.svg"));
+    app.setWindowIcon(syncAppIcon);
     KAboutData aboutData(QStringLiteral("kdeconnect.app"),
                          i18n("Sync"),
                          QStringLiteral(KDECONNECT_VERSION_STRING),
@@ -60,7 +61,7 @@ int main(int argc, char *argv[])
     aboutData.addAuthor(i18n("Albert Vaca Cintora"), {}, QStringLiteral("albertvaka@kde.org"));
     aboutData.setTranslator(i18nc("NAME OF TRANSLATORS", "Your names"), i18nc("EMAIL OF TRANSLATORS", "Your emails"));
     aboutData.setBugAddress("https://bugs.kde.org/enter_bug.cgi?product=kdeconnect&component=common");
-    aboutData.setProgramLogo(QIcon::fromTheme(QStringLiteral("kdeconnect")));
+    aboutData.setProgramLogo(syncAppIcon);
     KAboutData::setApplicationData(aboutData);
 
     KCrash::initialize();

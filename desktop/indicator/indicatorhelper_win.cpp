@@ -42,11 +42,9 @@ void onThemeChanged(QSystemTrayIcon &systray)
     QSettings registry(QStringLiteral("HKEY_CURRENT_USER\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize"), QSettings::Registry64Format);
     bool isLightTheme = registry.value(QStringLiteral("SystemUsesLightTheme")).toBool();
     if (isLightTheme) {
-        systray.setIcon(
-            QIcon(QStandardPaths::locate(QStandardPaths::AppLocalDataLocation, QStringLiteral("icons/hicolor/scalable/apps/kdeconnectindicator.svg"))));
+        systray.setIcon(QIcon(QStringLiteral(":/icons/kdeconnect/kdeconnectindicator.svg")));
     } else {
-        systray.setIcon(
-            QIcon(QStandardPaths::locate(QStandardPaths::AppLocalDataLocation, QStringLiteral("icons/hicolor/scalable/apps/kdeconnectindicatordark.svg"))));
+        systray.setIcon(QIcon(QStringLiteral(":/icons/kdeconnect/kdeconnectindicatordark.svg")));
     }
 }
 
