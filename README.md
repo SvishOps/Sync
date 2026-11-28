@@ -10,9 +10,9 @@
 </p>
 
 <p align="center">
-  <a href="https://svishops.github.io/sync/">Website</a> •
-  <a href="https://github.com/SvishOps/sync/releases/latest">Download</a> •
-  <a href="https://github.com/SvishOps/sync/actions">Builds</a>
+  <a href="https://svishops.github.io/Sync/">Website</a> •
+  <a href="https://github.com/SvishOps/Sync/releases/latest">Download</a> •
+  <a href="https://github.com/SvishOps/Sync/actions">Builds</a>
 </p>
 
 ---
@@ -26,7 +26,7 @@
 
 ### Downloads
 
-Grab the latest installers from the [Releases page](https://github.com/SvishOps/sync/releases/latest) or visit [svishops.github.io/sync](https://svishops.github.io/sync/):
+Grab the latest installers from the [Releases page](https://github.com/SvishOps/Sync/releases/latest) or visit [svishops.github.io/Sync](https://svishops.github.io/Sync/):
 
 | Platform | Package |
 | :--- | :--- |
