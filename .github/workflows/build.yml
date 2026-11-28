@@ -57,7 +57,7 @@ jobs:
           cmake -B build -S desktop -G Ninja -DBUILD_TESTING=ON -DWITH_PULSEAUDIO=OFF
           cmake --build build --parallel
       - name: Run Desktop Tests
-        run: ctest --test-dir build --output-on-failure || true
+        run: dbus-run-session -- env QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure || true
 
   build-desktop-windows:
     runs-on: windows-latest
