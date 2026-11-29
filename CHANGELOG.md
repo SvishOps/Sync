@@ -2,6 +2,12 @@
 
 All notable changes to **Sync** are documented in this file.
 
+## [1.0.3] - 2026-11-29
+### Fixed
+- **Android App Name & Adaptive Icon (`src/debug/res/`):** Fixed `src/debug/res/values*/strings.xml` overriding the app name to `"Debug KDE Connect"` and uncommented `<background android:drawable="@drawable/ic_launcher_background"/>` in `src/debug/res/mipmap-anydpi-v26/ic_launcher*.xml` so the cream squircle background renders properly on Android launchers.
+- **Android Navigation Drawer Icon (`MainActivity.kt`):** Kept `@mipmap/ic_launcher_round` in the drawer header instead of overwriting it with the legacy grey phone icon.
+- **Windows Liquid Glass UI (`WelcomePage.qml`, `Main.qml`):** Added a soft frosted backdrop gradient, elevated glass card styling, Apple-blue pill CTA button, and removed the floating sidebar spacer line above the device footer bar.
+
 ## [1.0.2] - 2026-11-28
 ### Changed
 - **Desktop Sidebar & Device Pills (`Main.qml`):** Replaced stock Breeze toolbar/list rows with a translucent Sync header, rounded pill device cards, and green/grey live connection dots.
