@@ -2,6 +2,12 @@
 
 All notable changes to **Sync** are documented in this file.
 
+## [1.0.4] - 2026-11-29
+### Changed
+- **Sandal Squircle Desktop Icon (`sc-apps-kdeconnect.svg`, `desktop/icons/windows/*.png`, `docs/icon.png`):** Replaced the circular halo with a full sandal (`#F9DF9F`) rounded squircle so Windows, Linux, and macOS never wrap the icon in a white square tile.
+- **Complete Sync Rebranding (`strings.xml`, `app/main.cpp`, `indicator/main.cpp`):** Replaced all remaining user-visible `"KDE Connect"` strings in Android `strings.xml`, desktop tray tooltips, and About dialogs with `"Sync"`.
+- **Android Apple-Style Home & Empty State (`PairingScreen.kt`):** Added a rounded Sync hero status banner, `#F2F2F7`/`#000000` surface backdrop, rounded permission/info cards, and a clean `"No Devices Connected"` empty-state card.
+
 ## [1.0.3] - 2026-11-29
 ### Fixed
 - **Android App Name & Adaptive Icon (`src/debug/res/`):** Fixed `src/debug/res/values*/strings.xml` overriding the app name to `"Debug KDE Connect"` and uncommented `<background android:drawable="@drawable/ic_launcher_background"/>` in `src/debug/res/mipmap-anydpi-v26/ic_launcher*.xml` so the cream squircle background renders properly on Android launchers.

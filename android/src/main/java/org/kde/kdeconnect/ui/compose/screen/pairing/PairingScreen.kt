@@ -94,82 +94,162 @@ private fun PairingScreenContent(
     onLocalNetworkPermissionClick: () -> Unit,
     onRefresh: () -> Unit = {}
 ) {
-    PullToRefreshBox(
-        isRefreshing = uiState.isRefreshing,
-        onRefresh = onRefresh,
-        state = pullRefreshState
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background
     ) {
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 12.dp),
-            contentPadding = safeDrawingBottomPadding(),
-            state = lazyListState
+        PullToRefreshBox(
+            isRefreshing = uiState.isRefreshing,
+            onRefresh = onRefresh,
+            state = pullRefreshState
         ) {
-            // Explanations
-            item {
-                PairingExplanations(
-                    uiState = uiState,
-                    onWifiSettingsClick = onWifiSettingsClick,
-                    onNotificationSettingsClick = onNotificationSettingsClick,
-                    onLocalNetworkPermissionClick = onLocalNetworkPermissionClick
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 16.dp),
+                contentPadding = safeDrawingBottomPadding(),
+                state = lazyListState
+            ) {
+                item {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    SyncHeaderBanner(
+                        connectedCount = uiState.connected.size,
+                        availableCount = uiState.available.size,
+                        isWifiAvailable = uiState.isWifiAvailable
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+
+                // Explanations
+                item {
+                    PairingExplanations(
+                        uiState = uiState,
+                        onWifiSettingsClick = onWifiSettingsClick,
+                        onNotificationSettingsClick = onNotificationSettingsClick,
+                        onLocalNetworkPermissionClick = onLocalNetworkPermissionClick
+                    )
+                }
+
+                // Connected devices
+                item {
+                    SectionHeader(title = stringResource(id = R.string.category_connected_devices))
+                }
+                if (uiState.connected.isEmpty()) {
+                    item {
+                        EmptyPlaceholder()
+                    }
+                } else {
+                    item {
+                        Spacer(modifier = Modifier.height(4.dp))
+                    }
+                    itemsIndexed(
+                        items = uiState.connected,
+                        key = { _, connectedDevice -> connectedDevice.id }) { _, connectedDevice ->
+                        CardContent(
+                            device = connectedDevice,
+                            onClick = onClick
+                        )
+                    }
+                }
+
+                // Available devices
+                if (uiState.available.isNotEmpty()) {
+                    item {
+                        SectionHeader(title = stringResource(id = R.string.category_not_paired_devices))
+                    }
+                    item {
+                        Spacer(modifier = Modifier.height(4.dp))
+                    }
+                    itemsIndexed(
+                        items = uiState.available,
+                        key = { _, availableDevice -> availableDevice.id }) { _, availableDevice ->
+                        CardContent(
+                            device = availableDevice,
+                            onClick = onClick
+                        )
+                    }
+                }
+
+                // Remembered devices
+                if (uiState.remembered.isNotEmpty()) {
+                    item {
+                        SectionHeader(title = stringResource(id = R.string.category_remembered_devices))
+                    }
+                    item {
+                        Spacer(modifier = Modifier.height(4.dp))
+                    }
+                    itemsIndexed(
+                        items = uiState.remembered,
+                        key = { _, rememberedDevice -> rememberedDevice.id }) { _, rememberedDevice ->
+                        CardContent(
+                            device = rememberedDevice,
+                            onClick = onClick
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SyncHeaderBanner(
+    connectedCount: Int,
+    availableCount: Int,
+    isWifiAvailable: Boolean
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 18.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Image(
+                painter = painterResource(id = R.mipmap.ic_launcher_round),
+                contentDescription = stringResource(id = R.string.kde_connect),
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(14.dp))
+            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 14.dp)
+            ) {
+                KdeBodyLargeText(
+                    text = stringResource(id = R.string.kde_connect),
+                    fontSize = 19.sp,
                 )
-            }
-
-            // Connected devices
-            item {
-                SectionHeader(title = stringResource(id = R.string.category_connected_devices))
-            }
-            if (uiState.connected.isEmpty()) {
-                item {
-                    EmptyPlaceholder()
-                }
-            } else {
-                item {
-                    Spacer(modifier = Modifier.height(4.dp))
-                }
-                itemsIndexed(
-                    items = uiState.connected,
-                    key = { _, connectedDevice -> connectedDevice.id }) { _, connectedDevice ->
-                    CardContent(
-                        device = connectedDevice,
-                        onClick = onClick
+                Spacer(modifier = Modifier.height(2.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(
+                                when {
+                                    connectedCount > 0 -> Color(0xFF34C759)
+                                    availableCount > 0 || isWifiAvailable -> Color(0xFF007AFF)
+                                    else -> Color(0xFF8E8E93)
+                                }
+                            )
                     )
-                }
-            }
-
-            // Available devices
-            if (uiState.available.isNotEmpty()) {
-                item {
-                    SectionHeader(title = stringResource(id = R.string.category_not_paired_devices))
-                }
-                item {
-                    Spacer(modifier = Modifier.height(4.dp))
-                }
-                itemsIndexed(
-                    items = uiState.available,
-                    key = { _, availableDevice -> availableDevice.id }) { _, availableDevice ->
-                    CardContent(
-                        device = availableDevice,
-                        onClick = onClick
-                    )
-                }
-            }
-
-            // Remembered devices
-            if (uiState.remembered.isNotEmpty()) {
-                item {
-                    SectionHeader(title = stringResource(id = R.string.category_remembered_devices))
-                }
-                item {
-                    Spacer(modifier = Modifier.height(4.dp))
-                }
-                itemsIndexed(
-                    items = uiState.remembered,
-                    key = { _, rememberedDevice -> rememberedDevice.id }) { _, rememberedDevice ->
-                    CardContent(
-                        device = rememberedDevice,
-                        onClick = onClick
+                    Spacer(modifier = Modifier.width(6.dp))
+                    KdeBodySmallText(
+                        text = when {
+                            connectedCount > 0 -> "$connectedCount connected • Pull to refresh"
+                            availableCount > 0 -> "$availableCount nearby • Tap to pair"
+                            isWifiAvailable -> "Searching on Wi-Fi • Pull to refresh"
+                            else -> "Connect to Wi-Fi to sync"
+                        },
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 13.sp,
                     )
                 }
             }
@@ -236,25 +316,44 @@ fun PairingExplanationRow(
     icon: Int? = null,
     onClick: (() -> Unit)? = null
 ) {
-    Row(
+    Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(vertical = 4.dp),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        onClick = { onClick?.invoke() },
+        enabled = onClick != null
     ) {
-        if (icon != null) {
-            Image(
-                painter = painterResource(id = icon),
-                contentDescription = null,
-                colorFilter = ColorFilter.tint(color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (icon != null) {
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        painter = painterResource(id = icon),
+                        contentDescription = null,
+                        colorFilter = ColorFilter.tint(color = MaterialTheme.colorScheme.primary),
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+            }
+            KdeBodyMediumText(
+                text = text,
+                onClick = { onClick?.invoke() }
             )
-            Spacer(modifier = Modifier.width(8.dp))
         }
-        KdeBodyMediumText(
-            text = text,
-            onClick = { onClick?.invoke() }
-        )
     }
 }
 
@@ -268,11 +367,47 @@ fun DuplicateNamesWarning() {
 
 @Composable
 fun EmptyPlaceholder() {
-    KdeBodySmallText(
-        text = stringResource(R.string.device_list_empty),
-        modifier = Modifier.padding(10.dp),
-        textAlign = TextAlign.Center,
-    )
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp),
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.ic_wifi),
+                    contentDescription = null,
+                    colorFilter = ColorFilter.tint(color = MaterialTheme.colorScheme.primary),
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            KdeBodyLargeText(
+                text = "No Devices Connected",
+                fontSize = 16.sp
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            KdeBodySmallText(
+                text = stringResource(R.string.device_list_empty),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
 }
 
 @Composable

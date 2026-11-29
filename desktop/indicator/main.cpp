@@ -86,7 +86,7 @@ int main(int argc, char **argv)
                          QStringLiteral(KDECONNECT_VERSION_STRING),
                          i18n("Sync Indicator tool"),
                          KAboutLicense::GPL,
-                         i18n("© 2016–2025 KDE Connect Team"));
+                         i18n("© 2026 Sync"));
     aboutData.addAuthor(i18n("Aleix Pol Gonzalez"), {}, QStringLiteral("aleixpol@kde.org"));
     aboutData.addAuthor(i18n("Albert Vaca Cintora"), {}, QStringLiteral("albertvaka@kde.org"));
     const QIcon syncAppIcon(QStringLiteral(":/icons/kdeconnect/kdeconnect.svg"));
@@ -209,7 +209,7 @@ int main(int argc, char **argv)
 #else
     KStatusNotifierItem systray;
     helper.systrayIconHook(systray);
-    systray.setToolTip(QStringLiteral("kdeconnect"), QStringLiteral("KDE Connect"), QStringLiteral("KDE Connect"));
+    systray.setToolTip(QStringLiteral("kdeconnect"), QStringLiteral("Sync"), QStringLiteral("Sync"));
     systray.setCategory(KStatusNotifierItem::Communications);
     systray.setStatus(KStatusNotifierItem::Passive);
     systray.setStandardActionsEnabled(false);
@@ -218,7 +218,7 @@ int main(int argc, char **argv)
 #ifndef Q_OS_MACOS // On MacOS, setting status to Active disables color theme syncing of the menu icon
         systray.setStatus(count == 0 ? KStatusNotifierItem::Passive : KStatusNotifierItem::Active);
 #endif
-        systray.setToolTip(QStringLiteral("kdeconnect"), QStringLiteral("KDE Connect"), i18np("%1 device connected", "%1 devices connected", count));
+        systray.setToolTip(QStringLiteral("kdeconnect"), QStringLiteral("Sync"), i18np("%1 device connected", "%1 devices connected", count));
     });
 
     systray.setContextMenu(menu);
