@@ -122,7 +122,7 @@ Kirigami.ScrollablePage {
 
                     GridLayout {
                         Layout.fillWidth: true
-                        columns: 2
+                        columns: 3
                         columnSpacing: Kirigami.Units.smallSpacing
                         rowSpacing: Kirigami.Units.smallSpacing
 
@@ -131,13 +131,6 @@ Kirigami.ScrollablePage {
                             text: i18n("Send File")
                             icon.name: "document-share"
                             onClicked: fileDialog.open()
-                        }
-                        QQC2.Button {
-                            Layout.fillWidth: true
-                            text: i18n("Mirror Screen")
-                            icon.name: "video-display"
-                            highlighted: true
-                            onClicked: root.currentDevice.pluginCall("screenmirror", "startMirror")
                         }
                         QQC2.Button {
                             Layout.fillWidth: true
@@ -150,6 +143,55 @@ Kirigami.ScrollablePage {
                             text: i18n("Ring")
                             icon.name: "irc-voice"
                             onClicked: root.currentDevice.pluginCall("findmyphone", "ring")
+                        }
+                    }
+
+                    // Screen Mirroring Segmented Control (Native Mirror | Pro Control scrcpy)
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: mirrorCol.implicitHeight + 16
+                        radius: 14
+                        color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.04)
+                        border.width: 1
+                        border.color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.08)
+
+                        ColumnLayout {
+                            id: mirrorCol
+                            anchors {
+                                left: parent.left
+                                right: parent.right
+                                top: parent.top
+                                margins: 8
+                            }
+                            spacing: 6
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 6
+
+                                QQC2.Button {
+                                    Layout.fillWidth: true
+                                    text: i18n("Native Mirror")
+                                    icon.name: "video-display"
+                                    highlighted: true
+                                    onClicked: root.currentDevice.pluginCall("screenmirror", "startMirror")
+                                }
+                                QQC2.Button {
+                                    Layout.fillWidth: true
+                                    text: i18n("Pro Control (scrcpy)")
+                                    icon.name: "input-mouse"
+                                    onClicked: scrcpyHelper.launch(root.currentDevice.name)
+                                }
+                            }
+
+                            QQC2.Label {
+                                Layout.fillWidth: true
+                                text: i18n("Native Mirror: zero-setup view-only stream • Pro Control: full mouse & keyboard via scrcpy")
+                                font.pixelSize: 11
+                                opacity: 0.68
+                                wrapMode: Text.WordWrap
+                                horizontalAlignment: Text.AlignHCenter
+                            }
                         }
                     }
                 }

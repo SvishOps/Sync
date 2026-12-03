@@ -20,6 +20,10 @@ endif()
 
 add_executable(kdeconnect-app
     main.cpp
+    qrcodegen.cpp
+    qrcodegen.hpp
+    qrcodeimageprovider.cpp
+    qrcodeimageprovider.h
     ${kdeconnect_SRCS}
     ${kdeconnect_custom_icons_SRCS}
 )
@@ -49,9 +53,11 @@ ecm_target_qml_sources(kdeconnect-app SOURCES
 )
 
 target_link_libraries(kdeconnect-app PRIVATE
+    kdeconnectcore
     Qt::Quick
     Qt::QuickControls2
     Qt::Widgets
+    Qt::Network
     KF6::CoreAddons
     KF6::I18n
     KF6::I18nQml
@@ -62,6 +68,14 @@ target_link_libraries(kdeconnect-app PRIVATE
     KF6::WindowSystem
 )
 
+if (BLUETOOTH_ENABLED)
+    find_package(Qt6 ${QT_MIN_VERSION} QUIET COMPONENTS Bluetooth)
+    if (Qt6Bluetooth_FOUND)
+        target_compile_definitions(kdeconnect-app PRIVATE -DSYNC_QT_BLUETOOTH)
+        target_link_libraries(kdeconnect-app PRIVATE Qt6::Bluetooth)
+    endif()
+endif()
+
 if (APPLE)
     target_link_libraries(kdeconnect-app PRIVATE "-framework AppKit")
 endif()
@@ -69,3 +83,6 @@ endif()
 set_target_properties(kdeconnect-app PROPERTIES MACOSX_BUNDLE FALSE)
 install(TARGETS kdeconnect-app ${KDECONNECT_INSTALL_TARGETS_DEFAULT_ARGS_BUNDLE})
 install(PROGRAMS org.kde.kdeconnect.app.desktop DESTINATION ${KDE_INSTALL_APPDIR})
+if (WIN32)
+    install(FILES ${CMAKE_SOURCE_DIR}/scripts/configure-windows-firewall.ps1 DESTINATION ${KDE_INSTALL_BINDIR})
+endif()

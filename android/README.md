@@ -1,37 +1,25 @@
-# KDE Connect - Android app
+# Sync — Android App (`com.svishops.sync`)
 
-KDE Connect is a multi-platform app that allows your devices to communicate (eg: your phone and your computer).
+Sync is a wireless companion app for Android, Windows, and Linux, built on KDE Connect with TLS-pinned QR pairing (Wi-Fi + Bluetooth fallback) and native MediaProjection screen mirroring.
 
-## (Some) Features
-- **Shared clipboard**: copy and paste between your phone and your computer (or any other device).
-- **Notification sync**: Read and reply to your Android notifications from the desktop.
-- **Share files and URLs** instantly from one device to another.
-- **Multimedia remote control**: Use your phone as a remote for Linux media players.
-- **Virtual touchpad**: Use your phone screen as your computer's touchpad and keyboard.
+## Features
+- **Scan QR to Pair**: Instant direct Wi-Fi TCP pairing with automatic Bluetooth RFCOMM fallback and TLS SHA-256 certificate verification.
+- **Native Screen Mirroring**: Share your Android screen to Sync Desktop with zero USB debugging required.
+- **Shared Clipboard & File Sharing**: Copy/paste and transfer files wirelessly over local Wi-Fi.
+- **Notification Sync & Media Control**: Read/reply to notifications and control desktop playback.
 
-All this without wires, over the already existing Wi-Fi network, and using TLS encryption.
+## Downloads & Companion App
+- **Website:** [svishops.github.io/Sync](https://svishops.github.io/Sync/)
+- **Releases (`sync-android.apk`):** [github.com/SvishOps/Sync/releases](https://github.com/SvishOps/Sync/releases/latest)
+- **Desktop Companion:** [desktop/README.md](../desktop/README.md)
 
-## About this app
+## Building from Source
+```bash
+./gradlew assembleDebug
+```
 
-This is a native Android port of the KDE Connect Qt app. You will find a more complete readme about KDE Connect [here](https://invent.kde.org/network/kdeconnect-kde/).
-
-## How to install this app
-
-You can install this app from the [Play Store](https://play.google.com/store/apps/details?id=org.kde.kdeconnect_tp) as well as [F-Droid](https://f-droid.org/repository/browse/?fdid=org.kde.kdeconnect_tp). Note you will also need to install the [desktop app](https://invent.kde.org/network/kdeconnect-kde) for it to work.
-
-## Contributing
-
-A lot of useful information, including how to get started working on KDE Connect and how to connect with the current developers, is on our [KDE Community Wiki page](https://community.kde.org/KDEConnect)
-
-For bug reporting, please use [KDE's Bugzilla](https://bugs.kde.org). Please do not use the issue tracker in GitLab since we want to keep everything in one place.
-
-To contribute patches, use [KDE Connect's Gitlab](https://invent.kde.org/network/kdeconnect-android/).
-On Gitlab (as well as on our [old Phabricator](https://phabricator.kde.org/tag/kde_connect/)) you can find a task list with stuff to do and links to other relevant resources.
-It is a good idea to also subscribe to the [KDE Connect mailing list](https://mail.kde.org/mailman/listinfo/kdeconnect).
-
-Please know that all translations for all KDE apps are handled by the [localization team](https://l10n.kde.org/). If you would like to submit a translation, that should be done by working with the proper team for that language.
+## Issues & Contributing
+Report bugs or open pull requests on [GitHub Issues](https://github.com/SvishOps/Sync/issues).
 
 ## License
-[GNU GPL v2](https://www.gnu.org/licenses/gpl-2.0.html) and [GNU GPL v3](https://www.gnu.org/licenses/gpl-3.0.html)
-
-If you are reading this from GitHub, you should know that this is just a mirror of the [KDE Project repo](https://invent.kde.org/network/kdeconnect-android/).
+Licensed under [GNU GPL v2.0 or later](../LICENSE) (built on [KDE Connect](https://kdeconnect.kde.org/)).

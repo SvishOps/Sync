@@ -73,11 +73,11 @@ int main(int argc, char *argv[])
 
     QApplication app(argc, argv);
     KAboutData aboutData(QStringLiteral("kdeconnect.daemon"),
-                         i18n("KDE Connect Daemon"),
+                         i18n("Sync Daemon"),
                          QStringLiteral(KDECONNECT_VERSION_STRING),
-                         i18n("KDE Connect Daemon"),
+                         i18n("Sync Daemon"),
                          KAboutLicense::GPL,
-                         i18n("© 2015–2025 KDE Connect Team"));
+                         i18n("© 2026 Sync"));
     KAboutData::setApplicationData(aboutData);
     app.setQuitOnLastWindowClosed(false);
 

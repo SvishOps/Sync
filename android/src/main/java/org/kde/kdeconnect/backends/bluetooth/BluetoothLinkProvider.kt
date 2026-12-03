@@ -6,6 +6,7 @@
  */
 package org.kde.kdeconnect.backends.bluetooth
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothClass
@@ -16,10 +17,13 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.net.Network
+import android.os.Build
 import android.os.Parcelable
 import android.util.Base64
 import android.util.Log
+import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import org.kde.kdeconnect.Device
@@ -30,6 +34,7 @@ import org.kde.kdeconnect.extensions.closeSafe
 import org.kde.kdeconnect.extensions.getParcelableArrayExtraCompat
 import org.kde.kdeconnect.extensions.getParcelableExtraCompat
 import org.kde.kdeconnect.helpers.DeviceHelper
+import org.kde.kdeconnect.helpers.QrPairingManager
 import org.kde.kdeconnect.helpers.ThreadHelper
 import org.kde.kdeconnect.helpers.TrustedDevices
 import org.kde.kdeconnect.helpers.security.SslHelper
@@ -63,6 +68,7 @@ class BluetoothLinkProvider(private val context: Context) : BaseLinkProvider() {
         onConnectionReceived(link)
         link.startListening()
         link.packetReceived(identityPacket)
+        QrPairingManager.onLinkEstablished(context, deviceId)
         if (oldLink != null) {
             Log.i("BluetoothLinkProvider", "Removing old connection to same device")
             oldLink.disconnect()
@@ -75,6 +81,16 @@ class BluetoothLinkProvider(private val context: Context) : BaseLinkProvider() {
         }
     }
 
+    private fun hasBluetoothConnectPermission(): Boolean {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
+    }
+
+    private fun hasBluetoothScanPermission(): Boolean {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_SCAN) == PackageManager.PERMISSION_GRANTED
+    }
+
     @Synchronized
     override fun onStart() {
         if (clientRunnable != null || serverRunnable != null) {
@@ -85,7 +101,17 @@ class BluetoothLinkProvider(private val context: Context) : BaseLinkProvider() {
         if (!preferences.getBoolean(SettingsFragment.KEY_BLUETOOTH_ENABLED, false)) {
             return
         }
-        if (bluetoothAdapter == null || !bluetoothAdapter.isEnabled) {
+        if (!hasBluetoothConnectPermission()) {
+            Log.w("BluetoothLinkProvider", "Missing BLUETOOTH_CONNECT permission; skipping BluetoothLinkProvider startup")
+            return
+        }
+        val enabled = try {
+            bluetoothAdapter != null && bluetoothAdapter.isEnabled
+        } catch (e: SecurityException) {
+            Log.w("BluetoothLinkProvider", "SecurityException checking bluetoothAdapter.isEnabled", e)
+            false
+        }
+        if (!enabled) {
             return
         }
         Log.i("BluetoothLinkProvider", "onStart called")
@@ -129,7 +155,30 @@ class BluetoothLinkProvider(private val context: Context) : BaseLinkProvider() {
         onConnectionLost(link)
     }
 
+    fun connectToMac(macAddress: String): Boolean {
+        if (!hasBluetoothConnectPermission()) {
+            Log.w("BluetoothLinkProvider", "Missing BLUETOOTH_CONNECT permission for connectToMac")
+            return false
+        }
+        val adapter = bluetoothAdapter ?: return false
+        return try {
+            if (!adapter.isEnabled) return false
+            val device = adapter.getRemoteDevice(macAddress)
+            ThreadHelper.runOnNewThread(ClientConnect(device))
+            true
+        } catch (e: SecurityException) {
+            Log.w("BluetoothLinkProvider", "SecurityException connecting to BT MAC $macAddress: ${e.message}")
+            false
+        } catch (e: Exception) {
+            Log.w("BluetoothLinkProvider", "Failed to connect to BT MAC $macAddress: ${e.message}")
+            false
+        }
+    }
+
     private fun isCertificateValid(deviceInfo: DeviceInfo): Boolean {
+        if (!QrPairingManager.verifyPeerCertificate(deviceInfo.id, deviceInfo.certificate)) {
+            return false
+        }
         val certDeviceId = SslHelper.getCommonNameFromCertificate(deviceInfo.certificate as X509Certificate)
         if (certDeviceId != deviceInfo.id) {
             Log.w("BluetoothLinkProvider", "DeviceID in cert doesn't match deviceID in identity packet: ${deviceInfo.id} vs $certDeviceId")
@@ -301,10 +350,18 @@ class BluetoothLinkProvider(private val context: Context) : BaseLinkProvider() {
          * list of available UUIDs associated with Bluetooth devices
          * that are bluetooth-paired-but-not-yet-kde-paired
          */
-        @SuppressLint("MissingPermission")
         private fun discoverDeviceServices() {
+            if (!hasBluetoothConnectPermission()) {
+                Log.w("ClientRunnable", "Missing BLUETOOTH_CONNECT permission; skipping discoverDeviceServices")
+                return
+            }
             Log.i("ClientRunnable", "connectToDevices called")
-            val pairedDevices = bluetoothAdapter!!.bondedDevices
+            val pairedDevices = try {
+                bluetoothAdapter!!.bondedDevices
+            } catch (e: SecurityException) {
+                Log.w("ClientRunnable", "SecurityException reading bondedDevices", e)
+                return
+            }
             if (pairedDevices == null) {
                 Log.i("BluetoothLinkProvider", "Paired Devices is NULL")
                 return
@@ -401,8 +458,14 @@ class BluetoothLinkProvider(private val context: Context) : BaseLinkProvider() {
             }
             var socket: BluetoothSocket? = null
             try {
-                Log.i("BTLinkProvider/Client", "Cancelling Discovery")
-                bluetoothAdapter!!.cancelDiscovery()
+                if (!hasBluetoothConnectPermission()) {
+                    Log.w("BTLinkProvider/Client", "Missing BLUETOOTH_CONNECT permission; aborting connect")
+                    return
+                }
+                if (hasBluetoothScanPermission()) {
+                    Log.i("BTLinkProvider/Client", "Cancelling Discovery")
+                    bluetoothAdapter!!.cancelDiscovery()
+                }
                 Log.i("BTLinkProvider/Client", "Creating RFCommSocket to Service Record")
                 socket = device!!.createRfcommSocketToServiceRecord(SERVICE_UUID)
                 Log.i("BTLinkProvider/Client", "Connecting to ServiceRecord Socket")

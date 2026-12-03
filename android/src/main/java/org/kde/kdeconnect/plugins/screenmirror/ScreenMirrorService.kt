@@ -33,6 +33,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 class ScreenMirrorService : Service() {
     private var mediaProjection: MediaProjection? = null
+    private var projectionCallback: MediaProjection.Callback? = null
     private var virtualDisplay: VirtualDisplay? = null
     private var imageReader: ImageReader? = null
     private var handlerThread: HandlerThread? = null
@@ -51,10 +52,15 @@ class ScreenMirrorService : Service() {
             .setOngoing(true)
             .build()
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
-        } else {
-            startForeground(NOTIFICATION_ID, notification)
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+            } else {
+                startForeground(NOTIFICATION_ID, notification)
+            }
+        } catch (e: SecurityException) {
+            stopSelf()
+            return START_NOT_STICKY
         }
 
         val resultCode = intent?.getIntExtra(EXTRA_RESULT_CODE, Activity.RESULT_CANCELED) ?: Activity.RESULT_CANCELED
@@ -76,6 +82,8 @@ class ScreenMirrorService : Service() {
     }
 
     private fun startCapture(resultCode: Int, data: Intent) {
+        releaseCapture()
+
         val metrics = DisplayMetrics()
         val wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         @Suppress("DEPRECATION")
@@ -90,11 +98,14 @@ class ScreenMirrorService : Service() {
 
         val projectionManager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
         mediaProjection = projectionManager.getMediaProjection(resultCode, data)
-        mediaProjection?.registerCallback(object : MediaProjection.Callback() {
+        val cb = object : MediaProjection.Callback() {
             override fun onStop() {
+                releaseCapture()
                 stopSelf()
             }
-        }, bgHandler)
+        }
+        projectionCallback = cb
+        mediaProjection?.registerCallback(cb, bgHandler)
 
         imageReader = ImageReader.newInstance(targetWidth, targetHeight, PixelFormat.RGBA_8888, 2)
         imageReader?.setOnImageAvailableListener({ reader ->
@@ -149,11 +160,41 @@ class ScreenMirrorService : Service() {
         )
     }
 
+    @Synchronized
+    private fun releaseCapture() {
+        try {
+            virtualDisplay?.release()
+        } catch (_: Throwable) {
+        } finally {
+            virtualDisplay = null
+        }
+        try {
+            imageReader?.setOnImageAvailableListener(null, null)
+            imageReader?.close()
+        } catch (_: Throwable) {
+        } finally {
+            imageReader = null
+        }
+        try {
+            projectionCallback?.let { cb -> mediaProjection?.unregisterCallback(cb) }
+            mediaProjection?.stop()
+        } catch (_: Throwable) {
+        } finally {
+            projectionCallback = null
+            mediaProjection = null
+        }
+        try {
+            handlerThread?.quitSafely()
+        } catch (_: Throwable) {
+        } finally {
+            handlerThread = null
+            bgHandler = null
+        }
+        isSending.set(false)
+    }
+
     override fun onDestroy() {
-        virtualDisplay?.release()
-        imageReader?.close()
-        mediaProjection?.stop()
-        handlerThread?.quitSafely()
+        releaseCapture()
         super.onDestroy()
     }
 

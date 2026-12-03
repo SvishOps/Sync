@@ -52,7 +52,7 @@ PlasmoidItem {
 
     PlasmaCore.Action {
         id: configureAction
-        text: i18n("KDE Connect Settings…")
+        text: i18n("Sync Settings…")
         icon.name: "configure"
         onTriggered: KDEConnect.OpenConfig.openConfiguration()
     }

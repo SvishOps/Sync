@@ -1,0 +1,232 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Sync Contributors
+ *
+ * SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
+ */
+
+#include "qrcodeimageprovider.h"
+#include "qrcodegen.hpp"
+
+#include "core/backends/lan/lanlinkprovider.h"
+#include "core/kdeconnectconfig.h"
+
+#include <QCryptographicHash>
+#include <QHostAddress>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QNetworkInterface>
+#include <QPainter>
+#include <QSslCertificate>
+
+#ifdef SYNC_QT_BLUETOOTH
+#include <QBluetoothAddress>
+#include <QBluetoothLocalDevice>
+#endif
+
+#ifdef Q_OS_WIN
+#include <windows.h>
+#include <shellapi.h>
+#endif
+
+namespace {
+
+bool isVirtualOrFilteredInterface(const QNetworkInterface &iface)
+{
+    const auto flags = iface.flags();
+    if (!flags.testFlag(QNetworkInterface::IsUp)
+        || !flags.testFlag(QNetworkInterface::IsRunning)
+        || flags.testFlag(QNetworkInterface::IsLoopBack)
+        || flags.testFlag(QNetworkInterface::IsPointToPoint)) {
+        return true;
+    }
+
+    const QString name = (iface.name() + QLatin1Char(' ') + iface.humanReadableName()).toLower();
+    static const QStringList blockedKeywords = {
+        QStringLiteral("wsl"),
+        QStringLiteral("vethernet"),
+        QStringLiteral("hyper-v"),
+        QStringLiteral("docker"),
+        QStringLiteral("br-"),
+        QStringLiteral("veth"),
+        QStringLiteral("virbr"),
+        QStringLiteral("vmware"),
+        QStringLiteral("vmnet"),
+        QStringLiteral("virtualbox"),
+        QStringLiteral("vbox"),
+        QStringLiteral("tun"),
+        QStringLiteral("tap"),
+        QStringLiteral("tailscale"),
+        QStringLiteral("zerotier"),
+        QStringLiteral("loopback"),
+        QStringLiteral("hamachi")
+    };
+    for (const QString &kw : blockedKeywords) {
+        if (name.contains(kw)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool isLinkLocalIpv4(const QHostAddress &addr)
+{
+    const quint32 ip = addr.toIPv4Address();
+    // 169.254.0.0/16
+    return (ip & 0xFFFF0000u) == 0xA9FE0000u;
+}
+
+bool isRfc1918Ipv4(const QHostAddress &addr)
+{
+    const quint32 ip = addr.toIPv4Address();
+    // 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16
+    return ((ip & 0xFF000000u) == 0x0A000000u)
+        || ((ip & 0xFFF00000u) == 0xAC100000u)
+        || ((ip & 0xFFFF0000u) == 0xC0A80000u);
+}
+
+QString detectPhysicalLanIpv4()
+{
+    QString fallbackCandidate;
+    const auto interfaces = QNetworkInterface::allInterfaces();
+    for (const QNetworkInterface &iface : interfaces) {
+        if (isVirtualOrFilteredInterface(iface)) {
+            continue;
+        }
+        const auto type = iface.type();
+        const bool isPreferredType = (type == QNetworkInterface::Wifi || type == QNetworkInterface::Ethernet);
+        for (const QNetworkAddressEntry &entry : iface.addressEntries()) {
+            const QHostAddress ip = entry.ip();
+            if (ip.protocol() != QAbstractSocket::IPv4Protocol || ip.isLoopback() || isLinkLocalIpv4(ip)) {
+                continue;
+            }
+            const QString ipStr = ip.toString();
+            if (isPreferredType && isRfc1918Ipv4(ip)) {
+                return ipStr;
+            }
+            if (fallbackCandidate.isEmpty() || isRfc1918Ipv4(ip)) {
+                fallbackCandidate = ipStr;
+            }
+        }
+    }
+    return fallbackCandidate;
+}
+
+QString detectBluetoothMac()
+{
+#ifdef SYNC_QT_BLUETOOTH
+    QBluetoothLocalDevice localDevice;
+    if (localDevice.isValid()) {
+        const QBluetoothAddress addr = localDevice.address();
+        if (!addr.isNull()) {
+            return addr.toString().toUpper();
+        }
+    }
+#endif
+    return QString();
+}
+
+} // namespace
+
+QrPairingHelper::QrPairingHelper(QObject *parent)
+    : QObject(parent)
+{
+    refresh();
+}
+
+void QrPairingHelper::refresh()
+{
+    m_payloadJson = QString::fromUtf8(buildCompactPairingPayload(
+        &m_lanIp,
+        &m_btAddress,
+        &m_deviceId,
+        &m_deviceName,
+        &m_certFingerprint,
+        &m_port));
+    Q_EMIT pairingInfoChanged();
+}
+
+bool QrPairingHelper::configureWindowsFirewall()
+{
+#ifdef Q_OS_WIN
+    const wchar_t *params = L"-NoProfile -ExecutionPolicy Bypass -Command \""
+        L"netsh advfirewall firewall add rule name='Sync (TCP 1714-1764)' dir=in action=allow protocol=TCP localport=1714-1764 profile=private enable=yes; "
+        L"netsh advfirewall firewall add rule name='Sync (UDP 1714-1764)' dir=in action=allow protocol=UDP localport=1714-1764 profile=private enable=yes\"";
+    HINSTANCE res = ShellExecuteW(nullptr, L"runas", L"powershell.exe", params, nullptr, SW_HIDE);
+    return reinterpret_cast<intptr_t>(res) > 32;
+#else
+    return true;
+#endif
+}
+
+QByteArray QrPairingHelper::buildCompactPairingPayload(QString *outLanIp,
+                                                       QString *outBtAddress,
+                                                       QString *outDeviceId,
+                                                       QString *outDeviceName,
+                                                       QString *outCertFingerprint,
+                                                       int *outPort)
+{
+    KdeConnectConfig &cfg = KdeConnectConfig::instance();
+    const QString devId = cfg.deviceId();
+    const QString devName = cfg.name();
+    const QString lanIp = detectPhysicalLanIpv4();
+    const int port = static_cast<int>(LanLinkProvider::UDP_PORT);
+    const QString btMac = detectBluetoothMac();
+    const QString certHex = QString::fromLatin1(cfg.certificate().digest(QCryptographicHash::Sha256).toHex());
+
+    if (outLanIp) *outLanIp = lanIp;
+    if (outBtAddress) *outBtAddress = btMac;
+    if (outDeviceId) *outDeviceId = devId;
+    if (outDeviceName) *outDeviceName = devName;
+    if (outCertFingerprint) *outCertFingerprint = certHex;
+    if (outPort) *outPort = port;
+
+    QJsonObject obj;
+    obj.insert(QStringLiteral("v"), 1);
+    obj.insert(QStringLiteral("id"), devId);
+    obj.insert(QStringLiteral("name"), devName);
+    obj.insert(QStringLiteral("ip"), lanIp);
+    obj.insert(QStringLiteral("port"), port);
+    obj.insert(QStringLiteral("bt"), btMac.isEmpty() ? QJsonValue(QJsonValue::Null) : QJsonValue(btMac));
+    obj.insert(QStringLiteral("cert"), certHex);
+
+    return QJsonDocument(obj).toJson(QJsonDocument::Compact);
+}
+
+QrCodeImageProvider::QrCodeImageProvider()
+    : QQuickImageProvider(QQuickImageProvider::Image)
+{
+}
+
+QImage QrCodeImageProvider::requestImage(const QString & /*id*/, QSize *size, const QSize &requestedSize)
+{
+    const QByteArray payload = QrPairingHelper::buildCompactPairingPayload();
+    const qrcodegen::QrCode qr = qrcodegen::QrCode::encodeText(payload.constData(), qrcodegen::QrCode::Ecc::MEDIUM);
+
+    const int qrSize = qr.getSize();
+    const int quietZone = 4;
+    const int totalModules = qrSize + quietZone * 2;
+    const int targetMinPx = requestedSize.isValid() ? qMax(requestedSize.width(), requestedSize.height()) : 320;
+    const int scale = qMax(6, targetMinPx / qMax(1, totalModules));
+    const int imgDim = totalModules * scale;
+
+    QImage img(imgDim, imgDim, QImage::Format_ARGB32);
+    img.fill(Qt::white);
+
+    QPainter painter(&img);
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(Qt::black);
+
+    for (int y = 0; y < qrSize; ++y) {
+        for (int x = 0; x < qrSize; ++x) {
+            if (qr.getModule(x, y)) {
+                painter.drawRect((x + quietZone) * scale, (y + quietZone) * scale, scale, scale);
+            }
+        }
+    }
+    painter.end();
+
+    if (size) {
+        *size = img.size();
+    }
+    return img;
+}

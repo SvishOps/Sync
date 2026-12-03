@@ -32,6 +32,7 @@ import org.kde.kdeconnect.backends.BaseLink
 import org.kde.kdeconnect.backends.BaseLinkProvider
 import org.kde.kdeconnect.extensions.closeSafe
 import org.kde.kdeconnect.helpers.DeviceHelper
+import org.kde.kdeconnect.helpers.QrPairingManager
 import org.kde.kdeconnect.helpers.ThreadHelper
 import org.kde.kdeconnect.helpers.TrustedDevices
 import org.kde.kdeconnect.helpers.TrustedNetworkHelper
@@ -225,6 +226,44 @@ class LanLinkProvider(private val context: Context) : BaseLinkProvider() {
         return false
     }
 
+    /**
+     * Direct TCP connection to a known IP:port (used by QR code pairing to bypass UDP broadcast delays).
+     */
+    @WorkerThread
+    fun connectDirect(ip: String, port: Int, expectedDeviceId: String, timeoutMs: Int = 2000): Boolean {
+        var socket: Socket? = null
+        return try {
+            val address = InetAddress.getByName(ip)
+            socket = Socket()
+            socket.connect(InetSocketAddress(address, port), timeoutMs)
+            configureSocket(socket)
+
+            val myDeviceInfo = DeviceHelper.getDeviceInfo(context)
+            val myIdentity = myDeviceInfo.toIdentityPacket()
+            myIdentity["targetDeviceId"] = expectedDeviceId
+
+            val out = socket.getOutputStream()
+            out.write(myIdentity.serialize().toByteArray(Charsets.UTF_8))
+            out.flush()
+
+            val syntheticIdentity = NetworkPacket(NetworkPacket.PACKET_TYPE_IDENTITY).apply {
+                this["deviceId"] = expectedDeviceId
+                this["deviceName"] = expectedDeviceId
+                this["protocolVersion"] = DeviceInfo.PROTOCOL_VERSION
+                this["deviceType"] = "desktop"
+            }
+            val deviceTrusted = TrustedDevices.isTrustedDevice(context, expectedDeviceId)
+            identityPacketReceived(syntheticIdentity, socket, ConnectionStarted.Remotely, deviceTrusted)
+            socket = null
+            true
+        } catch (e: Exception) {
+            Log.w("KDE/LanLinkProvider", "Direct TCP connection to $ip:$port failed: ${e.message}")
+            false
+        } finally {
+            socket?.closeSafe()
+        }
+    }
+
     //I've received their broadcast and should connect to their TCP socket and send my identity.
     @WorkerThread
     private fun udpPacketReceived(packet: DatagramPacket) {
@@ -372,8 +411,13 @@ class LanLinkProvider(private val context: Context) : BaseLinkProvider() {
                     }
                     val certificate = event.peerCertificates[0]
                     val deviceInfo = DeviceInfo.fromIdentityPacketAndCert(secureIdentityPacket, certificate)
+                    if (!QrPairingManager.verifyPeerCertificate(deviceInfo.id, certificate)) {
+                        sslSocket.closeSafe()
+                        return@runOnNewThread
+                    }
                     Log.i("KDE/LanLinkProvider", "Handshake as $mode successful with ${deviceInfo.name} secured with ${event.cipherSuite}")
                     addOrUpdateLink(sslSocket, deviceInfo)
+                    QrPairingManager.onLinkEstablished(context, deviceInfo.id)
                 } catch (e: SerializationException) {
                     Log.e("KDE/LanLinkProvider", "Remote device doesn't correctly implement protocol version 8", e)
                     sslSocket.closeSafe()

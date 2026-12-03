@@ -73,6 +73,12 @@ class BackgroundService : Service() {
         linkProviders.add(BluetoothLinkProvider(this))
     }
 
+    fun getLanLinkProvider(): LanLinkProvider? =
+        linkProviders.filterIsInstance<LanLinkProvider>().firstOrNull()
+
+    fun getBluetoothLinkProvider(): BluetoothLinkProvider? =
+        linkProviders.filterIsInstance<BluetoothLinkProvider>().firstOrNull()
+
     private fun onNetworkChange(network: Network?) {
         if (!initialized) {
             Log.d(TAG, "ignoring onNetworkChange called before the service is initialized")
@@ -270,10 +276,18 @@ class BackgroundService : Service() {
                 } catch (e: IllegalStateException) { // To catch ForegroundServiceStartNotAllowedException
                     Log.w("BackgroundService", "Couldn't startForeground", e)
                     return START_STICKY
+                } catch (e: SecurityException) {
+                    Log.w("BackgroundService", "SecurityException in startForeground", e)
+                    return START_STICKY
                 }
             }
             else {
-                startForeground(FOREGROUND_NOTIFICATION_ID, createForegroundNotification())
+                try {
+                    startForeground(FOREGROUND_NOTIFICATION_ID, createForegroundNotification())
+                } catch (e: SecurityException) {
+                    Log.w("BackgroundService", "SecurityException in startForeground", e)
+                    return START_STICKY
+                }
             }
         }
         if (intent != null && intent.getBooleanExtra("refresh", false)) {

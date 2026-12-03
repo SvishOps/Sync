@@ -130,6 +130,23 @@ Kirigami.ApplicationWindow {
                     }
 
                     QQC2.ToolButton {
+                        text: i18nc("@action:button", "Pair New Device")
+                        icon.name: 'view-barcode-qr'
+                        display: QQC2.AbstractButton.IconOnly
+                        Accessible.name: i18nc("@action:button accessible", "Pair New Device via QR")
+
+                        QQC2.ToolTip.text: text
+                        QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                        QQC2.ToolTip.visible: hovered
+
+                        onClicked: {
+                            pageStack.clear()
+                            pageStack.push(Qt.resolvedUrl("WelcomePage.qml"))
+                            qrPairingHelper.refresh()
+                        }
+                    }
+
+                    QQC2.ToolButton {
                         text: i18nc("@action:button", "Refresh")
                         icon.name: 'view-refresh-symbolic'
                         display: QQC2.AbstractButton.IconOnly
@@ -234,6 +251,16 @@ Kirigami.ApplicationWindow {
 
                         contentItem: RowLayout {
                             spacing: 10
+                            Rectangle {
+                                width: 8
+                                height: 8
+                                radius: 4
+                                color: {
+                                    if (model.status === (DevicesModel.Reachable | DevicesModel.Paired)) return "#34C759" // Connected (Green)
+                                    if (model.status === DevicesModel.Reachable) return "#FF9F0A" // Searching / Available (Amber)
+                                    return "#8E8E93" // Offline (Gray)
+                                }
+                            }
                             Kirigami.Icon {
                                 source: delegate.icon.name
                                 implicitWidth: 24

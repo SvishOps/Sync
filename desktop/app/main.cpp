@@ -25,6 +25,7 @@
 #include <QStandardPaths>
 
 #include "raisewindow.h"
+#include "qrcodeimageprovider.h"
 
 class ScrcpyHelper : public QObject
 {
@@ -130,7 +131,10 @@ int main(int argc, char *argv[])
     KDBusService dbusService(flags);
     QQmlApplicationEngine engine;
     ScrcpyHelper scrcpyHelper;
+    QrPairingHelper qrPairingHelper;
+    engine.addImageProvider(QStringLiteral("qrcode"), new QrCodeImageProvider());
     engine.rootContext()->setContextProperty(QStringLiteral("scrcpyHelper"), &scrcpyHelper);
+    engine.rootContext()->setContextProperty(QStringLiteral("qrPairingHelper"), &qrPairingHelper);
     KLocalization::setupLocalizedContext(&engine);
     engine.loadFromModule("org.kde.kdeconnect.app", "Main");
 

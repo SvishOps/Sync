@@ -70,7 +70,7 @@ Kirigami.ApplicationWindow
     }
 
     pageStack.initialPage: ConversationList {
-        title: i18nd("kdeconnect-sms", "KDE Connect SMS")
+        title: i18nd("kdeconnect-sms", "Sync SMS")
         devicesCount: root.devicesCount;
     }
 

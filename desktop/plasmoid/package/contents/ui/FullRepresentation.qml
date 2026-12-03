@@ -67,7 +67,7 @@ PlasmaExtras.Representation {
                     if (pairedDevicesModel.count >= 0) {
                         return pairedDevicesModel.count === 0 ? i18n("No paired devices") : i18np("Paired device is unavailable", "All paired devices are unavailable", pairedDevicesModel.count)
                     } else if (allDevicesModel.count === 0) {
-                        return i18n("Install KDE Connect on your Android device to integrate it with Plasma!")
+                        return i18n("Install Sync on your Android device to integrate it!");
                     }
                 }
                 helpfulAction: QQC2.Action {

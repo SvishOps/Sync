@@ -33,16 +33,27 @@ Grab the latest installers from the [Releases page](https://github.com/SvishOps/
 | **Android** | `sync-android.apk` (`com.svishops.sync`) |
 | **Windows (x64)** | `sync-windows-setup.exe` |
 | **Linux (x64)** | `sync-linux-x86_64.tar.gz` |
+| **Checksums** | `SHA256SUMS.txt` |
+
+#### Verify Downloads
+```bash
+# Linux / macOS
+sha256sum -c SHA256SUMS.txt
+
+# Windows (PowerShell)
+Get-FileHash sync-windows-setup.exe -Algorithm SHA256
+```
 
 ### Project Structure
 
 - `android/` — Android app (`com.svishops.sync`)
 - `desktop/` — Windows & Linux desktop app, tray indicator, and plugins
-- `.github/workflows/build.yml` — Automated CI builds for Android, Linux, and Windows
+- `.github/workflows/build.yml` — Automated CI builds and `SHA256SUMS.txt` release verification
 
 ---
 
-### Credits
+### License & Credits
 
+- Licensed under the **GNU General Public License v2.0 or later** (GPL-2.0-or-later / GPL-3.0-or-later). See [LICENSE](LICENSE).
 - Built on [KDE Connect](https://kdeconnect.kde.org/)
 - App icon based on Sync icon by [Icons8](https://icons8.com)

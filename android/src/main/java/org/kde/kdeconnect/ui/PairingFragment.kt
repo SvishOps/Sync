@@ -22,6 +22,7 @@ import android.view.ViewGroup
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
 import androidx.compose.runtime.getValue
+import com.google.android.material.snackbar.Snackbar
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
@@ -52,6 +53,28 @@ class PairingFragment : BaseFragment<DevicesListBinding>() {
 
     // Single instance so we don't create one observer per updateDeviceList call
     private val connectivityObserver = Observer<Boolean> { updateConnectivityInfoHeader(it) }
+
+    private val qrScannerLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_OK) {
+            val deviceId = result.data?.getStringExtra(QrScannerActivity.EXTRA_DEVICE_ID)
+            if (!deviceId.isNullOrEmpty()) {
+                viewModel.onRefresh()
+                val device = viewModel.getDeviceById(deviceId) ?: KdeConnect.getInstance().getDevice(deviceId)
+                if (device != null) {
+                    deviceClicked(device)
+                } else {
+                    view?.let { Snackbar.make(it, "Paired successfully via QR", Snackbar.LENGTH_SHORT).show() }
+                }
+            }
+        } else {
+            val err = result.data?.getStringExtra(QrScannerActivity.EXTRA_ERROR)
+            if (!err.isNullOrEmpty()) {
+                view?.let { Snackbar.make(it, err, Snackbar.LENGTH_LONG).show() }
+            }
+        }
+    }
 
     private val menuProvider = object : MenuProvider {
 
@@ -150,6 +173,9 @@ class PairingFragment : BaseFragment<DevicesListBinding>() {
                                 markPermissionRequested(Manifest.permission.ACCESS_LOCAL_NETWORK)
                                 localNetworkPermissionLauncher.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
                             }
+                        },
+                        onScanQrClick = {
+                            qrScannerLauncher.launch(Intent(requireContext(), QrScannerActivity::class.java))
                         },
                         onRefresh = { viewModel.onRefresh() }
                     )

@@ -3,6 +3,7 @@ name: Build Sync
 on:
   push:
     branches: [ main ]
+    tags: [ 'v*' ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
@@ -149,3 +150,44 @@ jobs:
             C:\CraftRoot\tmp\*.exe
             C:\CraftRoot\tmp\*.zip
           if-no-files-found: warn
+
+  release:
+    needs: [build-android, build-desktop-linux, build-desktop-windows]
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Stage release files and generate SHA256SUMS.txt
+        run: |
+          mkdir -p release
+          cp artifacts/sync-android-debug-apk/*.apk release/sync-android.apk
+          cp artifacts/sync-desktop-linux/sync-linux-x86_64.tar.gz release/sync-linux-x86_64.tar.gz
+          WIN_EXE=$(find artifacts/sync-desktop-windows -name '*.exe' | head -n 1)
+          if [ -n "$WIN_EXE" ]; then
+            cp "$WIN_EXE" release/sync-windows-setup.exe
+          fi
+          cd release
+          sha256sum sync-android.apk sync-linux-x86_64.tar.gz $( [ -f sync-windows-setup.exe ] && echo sync-windows-setup.exe ) > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Upload SHA256SUMS.txt artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sync-sha256sums
+          path: release/SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release/sync-android.apk
+            release/sync-windows-setup.exe
+            release/sync-linux-x86_64.tar.gz
+            release/SHA256SUMS.txt

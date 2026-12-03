@@ -66,6 +66,7 @@ fun PairingScreen(
     onWifiSettingsClick: () -> Unit = {},
     onNotificationSettingsClick: () -> Unit = {},
     onLocalNetworkPermissionClick: () -> Unit = {},
+    onScanQrClick: () -> Unit = {},
     onRefresh: () -> Unit = {}
 ) {
     val lazyListState = rememberLazyListState()
@@ -79,6 +80,7 @@ fun PairingScreen(
         onWifiSettingsClick = onWifiSettingsClick,
         onNotificationSettingsClick = onNotificationSettingsClick,
         onLocalNetworkPermissionClick = onLocalNetworkPermissionClick,
+        onScanQrClick = onScanQrClick,
         onRefresh = onRefresh
     )
 }
@@ -92,6 +94,7 @@ private fun PairingScreenContent(
     onWifiSettingsClick: () -> Unit,
     onNotificationSettingsClick: () -> Unit,
     onLocalNetworkPermissionClick: () -> Unit,
+    onScanQrClick: () -> Unit = {},
     onRefresh: () -> Unit = {}
 ) {
     Surface(
@@ -117,6 +120,45 @@ private fun PairingScreenContent(
                         availableCount = uiState.available.size,
                         isWifiAvailable = uiState.isWifiAvailable
                     )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .clickable { onScanQrClick() },
+                        shape = RoundedCornerShape(16.dp),
+                        color = Color(0xFF49B694).copy(alpha = 0.14f),
+                        border = BorderStroke(1.dp, Color(0xFF49B694).copy(alpha = 0.45f))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .background(Color(0xFF49B694), CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                androidx.compose.material3.Text(
+                                    text = "QR",
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                KdeBodyLargeText(
+                                    text = "Scan QR to Pair",
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                KdeBodySmallText(
+                                    text = "Instant Wi-Fi & Bluetooth pairing with Sync Desktop"
+                                )
+                            }
+                        }
+                    }
                     Spacer(modifier = Modifier.height(8.dp))
                 }
 

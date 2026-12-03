@@ -19,6 +19,9 @@
 -dontobfuscate
 -keepattributes SourceFile,LineNumberTable,Signature,*Annotation*
 -keep class org.kde.kdeconnect.** {*;}
+-keep class com.svishops.sync.** {*;}
+-keep class com.google.mlkit.** {*;}
+-dontwarn com.google.mlkit.**
 
 # SSHd requires mina, and mina uses reflection so some classes would get deleted
 -keep class org.apache.sshd.** {*;}
