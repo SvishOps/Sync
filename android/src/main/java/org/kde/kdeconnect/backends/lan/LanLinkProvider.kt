@@ -249,7 +249,7 @@ class LanLinkProvider(private val context: Context) : BaseLinkProvider() {
             val syntheticIdentity = NetworkPacket(NetworkPacket.PACKET_TYPE_IDENTITY).apply {
                 this["deviceId"] = expectedDeviceId
                 this["deviceName"] = expectedDeviceId
-                this["protocolVersion"] = DeviceInfo.PROTOCOL_VERSION
+                this["protocolVersion"] = DeviceHelper.PROTOCOL_VERSION
                 this["deviceType"] = "desktop"
             }
             val deviceTrusted = TrustedDevices.isTrustedDevice(context, expectedDeviceId)

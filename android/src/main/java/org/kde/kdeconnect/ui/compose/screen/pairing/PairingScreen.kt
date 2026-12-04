@@ -149,9 +149,11 @@ private fun PairingScreenContent(
                             }
                             Spacer(modifier = Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
-                                KdeBodyLargeText(
+                                androidx.compose.material3.Text(
                                     text = "Scan QR to Pair",
-                                    fontWeight = FontWeight.SemiBold
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                                 KdeBodySmallText(
                                     text = "Instant Wi-Fi & Bluetooth pairing with Sync Desktop"

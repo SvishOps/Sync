@@ -28,6 +28,10 @@ add_executable(kdeconnect-app
     ${kdeconnect_custom_icons_SRCS}
 )
 
+if (NOT MSVC)
+    set_source_files_properties(qrcodegen.cpp PROPERTIES COMPILE_OPTIONS "-fexceptions")
+endif()
+
 if (APPLE)
     target_sources(kdeconnect-app PRIVATE macosforegroundapp.mm)
 endif()
