@@ -119,7 +119,7 @@ class BackgroundService : Service() {
             filter.addAction(ConnectivityManager.CONNECTIVITY_ACTION)
         }
         screenOnReceiver = KdeConnectBroadcastReceiver().also {
-            registerReceiver(it, filter)
+            ContextCompat.registerReceiver(this, it, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         }
 
         // Watch for changes on all network connections except cellular networks
@@ -275,10 +275,12 @@ class BackgroundService : Service() {
                     startForeground(FOREGROUND_NOTIFICATION_ID, createForegroundNotification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
                 } catch (e: IllegalStateException) { // To catch ForegroundServiceStartNotAllowedException
                     Log.w("BackgroundService", "Couldn't startForeground", e)
-                    return START_STICKY
+                    stopSelf()
+                    return START_NOT_STICKY
                 } catch (e: SecurityException) {
                     Log.w("BackgroundService", "SecurityException in startForeground", e)
-                    return START_STICKY
+                    stopSelf()
+                    return START_NOT_STICKY
                 }
             }
             else {
@@ -286,7 +288,8 @@ class BackgroundService : Service() {
                     startForeground(FOREGROUND_NOTIFICATION_ID, createForegroundNotification())
                 } catch (e: SecurityException) {
                     Log.w("BackgroundService", "SecurityException in startForeground", e)
-                    return START_STICKY
+                    stopSelf()
+                    return START_NOT_STICKY
                 }
             }
         }
