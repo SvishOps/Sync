@@ -16,9 +16,9 @@ val applicationAboutData = AboutData(
         name = R.string.kde_connect,
         icon = R.drawable.icon,
         versionName = BuildConfig.VERSION_NAME,
-        bugURL = "https://bugs.kde.org/enter_bug.cgi?product=kdeconnect&amp;component=android-application",
-        websiteURL = "https://kdeconnect.kde.org/",
-        sourceCodeURL = "https://invent.kde.org/network/kdeconnect-android/",
+        bugURL = "https://github.com/SvishOps/Sync/issues",
+        websiteURL = "https://svishops.github.io/Sync/",
+        sourceCodeURL = "https://github.com/SvishOps/Sync",
         donateURL = "https://kde.org/community/donations/?app=kdeconnect-android",
         authorsFooterText = R.string.everyone_else,
         authors = listOf(

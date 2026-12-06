@@ -62,7 +62,17 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
 
     <style name="KdeConnectCardStyle.Filled" parent="@style/Widget.Material3.CardView.Filled"/>
 
-    <style name="MainNavigationView">
+    <style name="SyncDrawerItemShape" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">28dp</item>
+    </style>
+
+    <style name="MainNavigationView" parent="Widget.Material3.NavigationView">
+        <item name="itemShapeAppearanceOverlay">@style/SyncDrawerItemShape</item>
+        <item name="itemShapeInsetStart">12dp</item>
+        <item name="itemShapeInsetEnd">12dp</item>
+        <item name="itemHorizontalPadding">20dp</item>
+        <item name="itemIconPadding">16dp</item>
     </style>
 
     <style name="KdeConnectButton.IconButton" parent="Widget.Material3.Button.IconButton.Filled">

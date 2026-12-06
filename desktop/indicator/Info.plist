@@ -46,7 +46,7 @@
 			<key>NSMenuItem</key>
 			<dict>
 				<key>default</key>
-				<string>Send File via KDE Connect</string>
+				<string>Send File via Sync</string>
 			</dict>
 			<key>NSMessage</key>
 			<string>sendViaKDEConnect</string>
