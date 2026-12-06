@@ -140,15 +140,15 @@ private fun PairingScreenContent(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(36.dp)
-                                    .background(Color(0xFF49B694), CircleShape),
+                                    .size(40.dp)
+                                    .background(Color(0xFF49B694), RoundedCornerShape(12.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
-                                androidx.compose.material3.Text(
-                                    text = "QR",
-                                    color = Color.White,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 12.sp
+                                Image(
+                                    painter = painterResource(id = R.drawable.ic_qr_code_scanner_24dp),
+                                    contentDescription = null,
+                                    colorFilter = ColorFilter.tint(Color.White),
+                                    modifier = Modifier.size(22.dp)
                                 )
                             }
                             Spacer(modifier = Modifier.width(12.dp))
@@ -160,7 +160,8 @@ private fun PairingScreenContent(
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 KdeBodySmallText(
-                                    text = "Instant Wi-Fi & Bluetooth pairing with Sync Desktop"
+                                    text = "Instant Wi-Fi & Bluetooth pairing with Sync Desktop",
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
