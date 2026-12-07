@@ -127,6 +127,11 @@ jobs:
           python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c -i --no-cache --src-dir "$PWD\desktop" kde/applications/kdeconnect-kde
           python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c nsis
           python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c --package --src-dir "$PWD\desktop" kde/applications/kdeconnect-kde
+          Remove-Item -Force C:\CraftRoot\windows-cl-msvc2022-x86_64\tmp\kdeconnect-kde-*.exe -ErrorAction SilentlyContinue
+          $archiveDir = "C:\CraftRoot\windows-cl-msvc2022-x86_64\build\kde\applications\kdeconnect-kde\archive"
+          $outExe = "C:\CraftRoot\windows-cl-msvc2022-x86_64\tmp\sync-windows-setup.exe"
+          & "C:\CraftRoot\windows-cl-msvc2022-x86_64\dev-utils\bin\makensis.exe" /V3 "/DARCHIVE_DIR=$archiveDir" "/DOUT_FILE=$outExe" "$PWD\desktop\scripts\sync-installer.nsi"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Clean Craft Temporary Artifacts
         if: always()
         shell: pwsh
