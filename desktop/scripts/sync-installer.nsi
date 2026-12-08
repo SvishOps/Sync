@@ -29,6 +29,10 @@ SetCompressor /SOLID lzma
 !insertmacro MUI_LANGUAGE "English"
 
 Section "Sync" SecMain
+  nsExec::ExecToLog 'taskkill /F /IM kdeconnect-app.exe'
+  nsExec::ExecToLog 'taskkill /F /IM kdeconnect-indicator.exe'
+  nsExec::ExecToLog 'taskkill /F /IM dbus-daemon.exe'
+
   SetOutPath "$INSTDIR"
   File /r "${ARCHIVE_DIR}\*.*"
 
