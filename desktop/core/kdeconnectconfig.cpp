@@ -97,11 +97,7 @@ void KdeConnectConfig::setDisabledLinkProviders(const QStringList disabledProvid
 
 QStringList KdeConnectConfig::disabledLinkProviders() const
 {
-    // BluetoothLinkProvider is disabled by default because it causes
-    // issues with other BT devices:
-    // - https://bugs.kde.org/show_bug.cgi?id=520578
-    // - https://bugs.kde.org/show_bug.cgi?id=513536
-    return d->m_config->value(QStringLiteral("disabled_providers_v2"), QStringList{QStringLiteral("bluetooth"), QStringLiteral("loopback")}).toStringList();
+    return d->m_config->value(QStringLiteral("disabled_providers_v2"), QStringList{QStringLiteral("loopback")}).toStringList();
 }
 
 static DeviceType detectPlatformDeviceType()

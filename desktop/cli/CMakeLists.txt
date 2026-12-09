@@ -1,6 +1,7 @@
 add_definitions(-DTRANSLATION_DOMAIN=\"kdeconnect-cli\")
 
 add_executable(kdeconnect-cli kdeconnect-cli.cpp)
+set_target_properties(kdeconnect-cli PROPERTIES OUTPUT_NAME "sync-cli")
 ecm_mark_nongui_executable(kdeconnect-cli)
 
 target_link_libraries(kdeconnect-cli

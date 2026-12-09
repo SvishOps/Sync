@@ -18,9 +18,9 @@
 namespace processes
 {
 const QString dbus_daemon = QStringLiteral("dbus-daemon.exe");
-const QString kdeconnect_app = QStringLiteral("kdeconnect-app.exe");
-const QString kdeconnect_handler = QStringLiteral("kdeconnect-handler.exe");
-const QString kdeconnect_sms = QStringLiteral("kdeconnect-sms.exe");
+const QString kdeconnect_app = QStringLiteral("sync-app.exe");
+const QString kdeconnect_handler = QStringLiteral("sync-handler.exe");
+const QString kdeconnect_sms = QStringLiteral("sync-sms.exe");
 };
 #endif
 

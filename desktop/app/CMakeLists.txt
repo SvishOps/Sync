@@ -32,6 +32,8 @@ if (NOT MSVC)
     set_source_files_properties(qrcodegen.cpp qrcodeimageprovider.cpp PROPERTIES COMPILE_OPTIONS "-fexceptions")
 endif()
 
+set_target_properties(kdeconnect-app PROPERTIES OUTPUT_NAME "sync-app")
+
 if (APPLE)
     target_sources(kdeconnect-app PRIVATE macosforegroundapp.mm)
 endif()

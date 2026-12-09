@@ -121,7 +121,7 @@ int main(int argc, char *argv[])
 
 #ifdef Q_OS_WIN
     // make sure indicator shows up in the tray whenever daemon is spawned
-    ProcessHelper::startDetached(QStringLiteral("kdeconnect-indicator.exe"));
+    ProcessHelper::startDetached(QStringLiteral("sync-indicator.exe"));
 #endif
 
     return app.exec();

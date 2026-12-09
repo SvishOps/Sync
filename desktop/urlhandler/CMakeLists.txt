@@ -24,6 +24,9 @@ target_link_libraries(kdeconnect-handler
     KF6::Crash
 )
 
-set_target_properties(kdeconnect-handler PROPERTIES MACOSX_BUNDLE FALSE)
+set_target_properties(kdeconnect-handler PROPERTIES
+    MACOSX_BUNDLE FALSE
+    OUTPUT_NAME "sync-handler"
+)
 install(TARGETS kdeconnect-handler ${KDECONNECT_INSTALL_TARGETS_DEFAULT_ARGS})
 install(PROGRAMS org.kde.kdeconnect.handler.desktop DESTINATION ${KDE_INSTALL_APPDIR} )

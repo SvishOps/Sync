@@ -108,7 +108,7 @@ int main(int argc, char *argv[])
         if (parser.positionalArguments().count() == 1) {
             const QString urlToShare = parser.positionalArguments().constFirst();
             const QString kdeconnectHandlerExecutable =
-                QStandardPaths::findExecutable(QStringLiteral("kdeconnect-handler"), {QCoreApplication::applicationDirPath()});
+                QStandardPaths::findExecutable(QStringLiteral("sync-handler"), {QCoreApplication::applicationDirPath()});
             if (!kdeconnectHandlerExecutable.isEmpty()) {
                 QProcess::startDetached(kdeconnectHandlerExecutable, {urlToShare});
                 return 0; // exit the app once kdeconnect-handler is started

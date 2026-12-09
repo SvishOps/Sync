@@ -64,6 +64,8 @@ if (APPLE)
         MACOSX_BUNDLE_GUI_IDENTIFIER "org.kde.kdeconnect"
         MACOSX_BUNDLE_INFO_PLIST ${CMAKE_CURRENT_SOURCE_DIR}/Info.plist
     )
+else()
+    set_target_properties(kdeconnect-indicator PROPERTIES OUTPUT_NAME "sync-indicator")
 endif()
 
 install(TARGETS kdeconnect-indicator ${KDECONNECT_INSTALL_TARGETS_DEFAULT_ARGS_BUNDLE})

@@ -34,11 +34,11 @@ void OpenConfig::openConfiguration(const QString &deviceId, const QString &plugi
     }
 
 #if defined(Q_OS_WIN)
-    ProcessHelper::startDetached(QStringLiteral("kdeconnect-app.exe"), args);
+    ProcessHelper::startDetached(QStringLiteral("sync-app.exe"), args);
 #elif defined(Q_OS_MACOS)
-    ProcessHelper::startDetached(QCoreApplication::applicationDirPath() + QLatin1String("/kdeconnect-app"), args);
+    ProcessHelper::startDetached(QCoreApplication::applicationDirPath() + QLatin1String("/sync-app"), args);
 #else
-    auto job = new KIO::CommandLauncherJob(QStringLiteral("kdeconnect-app"), args);
+    auto job = new KIO::CommandLauncherJob(QStringLiteral("sync-app"), args);
     job->setDesktopName(QStringLiteral("org.kde.kdeconnect.app"));
     job->setStartupId(m_currentToken.toUtf8());
     job->start();

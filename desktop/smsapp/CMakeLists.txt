@@ -41,6 +41,7 @@ add_executable(kdeconnect-sms
     attachmentshelper.cpp
     ${kdeconnect_custom_icons_SRCS}
 )
+set_target_properties(kdeconnect-sms PROPERTIES OUTPUT_NAME "sync-sms")
 
 if (APPLE)
     target_sources(kdeconnect-sms PRIVATE ${CMAKE_SOURCE_DIR}/app/macosforegroundapp.mm)

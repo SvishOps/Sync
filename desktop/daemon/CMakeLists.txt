@@ -8,6 +8,7 @@ target_link_libraries(kdeconnectdesktopdaemon PUBLIC kdeconnectcore PRIVATE KF6:
 if (UNIX AND NOT APPLE)
     # kdeconnectd only exists on Linux, on Windows and macOS the indicator is the main process and runs the daemon in-process
     add_executable(kdeconnectd kdeconnectd.cpp ${CMAKE_SOURCE_DIR}/icons/custom_icons.qrc)
+    set_target_properties(kdeconnectd PROPERTIES OUTPUT_NAME "syncd")
     ecm_qt_declare_logging_category(kdeconnectd
         HEADER kdeconnectd_debug.h
         IDENTIFIER KDECONNECT_DAEMON CATEGORY_NAME kdeconnect.daemon

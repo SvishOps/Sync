@@ -15,7 +15,7 @@ RequestExecutionLevel admin
 SetCompressor /SOLID lzma
 
 !define MUI_ABORTWARNING
-!define MUI_FINISHPAGE_RUN "$INSTDIR\bin\kdeconnect-app.exe"
+!define MUI_FINISHPAGE_RUN "$INSTDIR\bin\sync-app.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "Launch Sync"
 
 !insertmacro MUI_PAGE_WELCOME
@@ -29,6 +29,10 @@ SetCompressor /SOLID lzma
 !insertmacro MUI_LANGUAGE "English"
 
 Section "Sync" SecMain
+  nsExec::ExecToLog 'taskkill /F /IM sync-app.exe'
+  nsExec::ExecToLog 'taskkill /F /IM sync-indicator.exe'
+  nsExec::ExecToLog 'taskkill /F /IM sync-sms.exe'
+  nsExec::ExecToLog 'taskkill /F /IM sync-handler.exe'
   nsExec::ExecToLog 'taskkill /F /IM kdeconnect-app.exe'
   nsExec::ExecToLog 'taskkill /F /IM kdeconnect-indicator.exe'
   nsExec::ExecToLog 'taskkill /F /IM kdeconnect-sms.exe'
@@ -40,10 +44,10 @@ Section "Sync" SecMain
 
   ; Start Menu & Desktop Shortcuts
   CreateDirectory "$SMPROGRAMS\Sync"
-  CreateShortcut "$SMPROGRAMS\Sync\Sync.lnk" "$INSTDIR\bin\kdeconnect-app.exe" "" "$INSTDIR\bin\kdeconnect-app.exe" 0
-  CreateShortcut "$SMPROGRAMS\Sync\Sync (System Tray).lnk" "$INSTDIR\bin\kdeconnect-indicator.exe" "" "$INSTDIR\bin\kdeconnect-indicator.exe" 0
+  CreateShortcut "$SMPROGRAMS\Sync\Sync.lnk" "$INSTDIR\bin\sync-app.exe" "" "$INSTDIR\bin\sync-app.exe" 0
+  CreateShortcut "$SMPROGRAMS\Sync\Sync (System Tray).lnk" "$INSTDIR\bin\sync-indicator.exe" "" "$INSTDIR\bin\sync-indicator.exe" 0
   CreateShortcut "$SMPROGRAMS\Sync\Uninstall Sync.lnk" "$INSTDIR\Uninstall.exe"
-  CreateShortcut "$DESKTOP\Sync.lnk" "$INSTDIR\bin\kdeconnect-app.exe" "" "$INSTDIR\bin\kdeconnect-app.exe" 0
+  CreateShortcut "$DESKTOP\Sync.lnk" "$INSTDIR\bin\sync-app.exe" "" "$INSTDIR\bin\sync-app.exe" 0
 
   ; Windows Firewall allow rules for Sync (TCP/UDP 1714-1764)
   nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Sync (TCP 1714-1764)"'
@@ -57,12 +61,16 @@ Section "Sync" SecMain
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Sync" "UninstallString" "$\"$INSTDIR\Uninstall.exe$\""
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Sync" "InstallLocation" "$INSTDIR"
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Sync" "Publisher" "SvishOps"
-  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Sync" "DisplayIcon" "$INSTDIR\bin\kdeconnect-app.exe"
+  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Sync" "DisplayIcon" "$INSTDIR\bin\sync-app.exe"
   WriteRegDWORD HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Sync" "NoModify" 1
   WriteRegDWORD HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Sync" "NoRepair" 1
 SectionEnd
 
 Section "Uninstall"
+  nsExec::ExecToLog 'taskkill /F /IM sync-app.exe'
+  nsExec::ExecToLog 'taskkill /F /IM sync-indicator.exe'
+  nsExec::ExecToLog 'taskkill /F /IM sync-sms.exe'
+  nsExec::ExecToLog 'taskkill /F /IM sync-handler.exe'
   nsExec::ExecToLog 'taskkill /F /IM kdeconnect-app.exe'
   nsExec::ExecToLog 'taskkill /F /IM kdeconnect-indicator.exe'
   nsExec::ExecToLog 'taskkill /F /IM kdeconnect-sms.exe'
