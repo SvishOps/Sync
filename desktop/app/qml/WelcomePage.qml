@@ -17,6 +17,15 @@ Kirigami.Page {
 
     readonly property bool isDark: Kirigami.Theme.backgroundColor.r < 0.5
     property int qrRevision: 1
+    property string firewallStatusMessage: ""
+    property bool firewallStatusError: false
+
+    Connections {
+        target: qrPairingHelper
+        function onPairingInfoChanged() {
+            root.qrRevision += 1
+        }
+    }
 
     background: Rectangle {
         gradient: Gradient {
@@ -64,16 +73,21 @@ Kirigami.Page {
                 }
 
                 ColumnLayout {
+                    Layout.fillWidth: true
                     spacing: 2
                     Controls.Label {
+                        Layout.fillWidth: true
                         text: i18nc("@title", "Welcome to Sync")
                         font.pixelSize: 24
                         font.bold: true
+                        wrapMode: Text.WordWrap
                     }
                     Controls.Label {
+                        Layout.fillWidth: true
                         text: i18nc("@info", "Scan the QR code below or select a device from the sidebar.")
                         font.pixelSize: 13
                         opacity: 0.72
+                        wrapMode: Text.WordWrap
                     }
                 }
             }
@@ -83,10 +97,10 @@ Kirigami.Page {
                 Layout.fillWidth: true
                 Layout.topMargin: 4
                 implicitHeight: qrCardCol.implicitHeight + 36
-                radius: 16
+                radius: 20
                 color: root.isDark ? Qt.rgba(28 / 255, 32 / 255, 38 / 255, 0.78) : Qt.rgba(1, 1, 1, 0.84)
                 border.width: 1
-                border.color: root.isDark ? Qt.rgba(249 / 255, 223 / 255, 159 / 255, 0.24) : Qt.rgba(73 / 255, 182 / 255, 148 / 255, 0.28)
+                border.color: root.isDark ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(0, 0, 0, 0.08)
 
                 ColumnLayout {
                     id: qrCardCol
@@ -117,10 +131,7 @@ Kirigami.Page {
                             text: i18nc("@action:button", "Refresh")
                             icon.name: "view-refresh-symbolic"
                             display: Controls.AbstractButton.TextBesideIcon
-                            onClicked: {
-                                qrPairingHelper.refresh()
-                                root.qrRevision += 1
-                            }
+                            onClicked: qrPairingHelper.refresh()
                         }
                     }
 
@@ -146,6 +157,8 @@ Kirigami.Page {
                             anchors.centerIn: parent
                             width: 192
                             height: 192
+                            sourceSize.width: 192
+                            sourceSize.height: 192
                             source: "image://qrcode/pair?rev=" + root.qrRevision
                             smooth: false
                             cache: false
@@ -164,7 +177,12 @@ Kirigami.Page {
                             color: root.isDark ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(0, 0, 0, 0.04)
 
                             Controls.Label {
-                                anchors.centerIn: parent
+                                anchors.fill: parent
+                                anchors.leftMargin: 10
+                                anchors.rightMargin: 10
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                                elide: Text.ElideRight
                                 text: qrPairingHelper.lanIp.length > 0
                                       ? ("LAN: " + qrPairingHelper.lanIp + ":" + qrPairingHelper.port)
                                       : i18nc("@info", "LAN: No Wi-Fi/Ethernet IP")
@@ -181,7 +199,12 @@ Kirigami.Page {
                             color: root.isDark ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(0, 0, 0, 0.04)
 
                             Controls.Label {
-                                anchors.centerIn: parent
+                                anchors.fill: parent
+                                anchors.leftMargin: 10
+                                anchors.rightMargin: 10
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                                elide: Text.ElideRight
                                 text: qrPairingHelper.btAvailable
                                       ? ("BT: " + qrPairingHelper.btAddress)
                                       : i18nc("@info", "BT: Unavailable")
@@ -198,7 +221,16 @@ Kirigami.Page {
                         text: i18nc("@action:button", "Allow Windows Firewall (Ports 1714–1764)")
                         Layout.fillWidth: true
                         implicitHeight: 34
-                        onClicked: qrPairingHelper.configureWindowsFirewall()
+                        onClicked: {
+                            const ok = qrPairingHelper.configureWindowsFirewall()
+                            if (ok) {
+                                root.firewallStatusError = false
+                                root.firewallStatusMessage = i18nc("@info", "Firewall elevation prompt opened — approve UAC to apply rules.")
+                            } else {
+                                root.firewallStatusError = true
+                                root.firewallStatusMessage = i18nc("@info", "Could not open Windows Firewall prompt. Run as Administrator.")
+                            }
+                        }
 
                         background: Rectangle {
                             radius: 10
@@ -214,13 +246,23 @@ Kirigami.Page {
                             verticalAlignment: Text.AlignVCenter
                         }
                     }
+
+                    Controls.Label {
+                        visible: root.firewallStatusMessage.length > 0
+                        Layout.fillWidth: true
+                        text: root.firewallStatusMessage
+                        font.pixelSize: 11
+                        wrapMode: Text.WordWrap
+                        horizontalAlignment: Text.AlignHCenter
+                        color: root.firewallStatusError ? "#FF453A" : "#34C759"
+                    }
                 }
             }
 
             Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: cardCol.implicitHeight + 36
-                radius: 22
+                radius: 20
                 color: root.isDark ? Qt.rgba(28 / 255, 32 / 255, 38 / 255, 0.78) : Qt.rgba(1, 1, 1, 0.84)
                 border.width: 1
                 border.color: root.isDark ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.07)

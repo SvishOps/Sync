@@ -61,7 +61,7 @@ int main(int argc, char *argv[])
     aboutData.addAuthor(i18n("Aleix Pol Gonzalez"), {}, QStringLiteral("aleixpol@kde.org"));
     aboutData.addAuthor(i18n("Albert Vaca Cintora"), {}, QStringLiteral("albertvaka@kde.org"));
     aboutData.setTranslator(i18nc("NAME OF TRANSLATORS", "Your names"), i18nc("EMAIL OF TRANSLATORS", "Your emails"));
-    aboutData.setBugAddress("https://bugs.kde.org/enter_bug.cgi?product=kdeconnect&component=common");
+    aboutData.setBugAddress("https://github.com/SvishOps/Sync/issues");
     aboutData.setProgramLogo(syncAppIcon);
     KAboutData::setApplicationData(aboutData);
 
@@ -129,10 +129,10 @@ int main(int argc, char *argv[])
         flags |= KDBusService::Replace;
     }
     KDBusService dbusService(flags);
-    QQmlApplicationEngine engine;
     ScrcpyHelper scrcpyHelper;
     QrPairingHelper qrPairingHelper;
-    engine.addImageProvider(QStringLiteral("qrcode"), new QrCodeImageProvider());
+    QQmlApplicationEngine engine;
+    engine.addImageProvider(QStringLiteral("qrcode"), new QrCodeImageProvider(&qrPairingHelper));
     engine.rootContext()->setContextProperty(QStringLiteral("scrcpyHelper"), &scrcpyHelper);
     engine.rootContext()->setContextProperty(QStringLiteral("qrPairingHelper"), &qrPairingHelper);
     KLocalization::setupLocalizedContext(&engine);

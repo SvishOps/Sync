@@ -31,6 +31,8 @@ SetCompressor /SOLID lzma
 Section "Sync" SecMain
   nsExec::ExecToLog 'taskkill /F /IM kdeconnect-app.exe'
   nsExec::ExecToLog 'taskkill /F /IM kdeconnect-indicator.exe'
+  nsExec::ExecToLog 'taskkill /F /IM kdeconnect-sms.exe'
+  nsExec::ExecToLog 'taskkill /F /IM kdeconnect-handler.exe'
   nsExec::ExecToLog 'taskkill /F /IM dbus-daemon.exe'
 
   SetOutPath "$INSTDIR"
@@ -63,6 +65,9 @@ SectionEnd
 Section "Uninstall"
   nsExec::ExecToLog 'taskkill /F /IM kdeconnect-app.exe'
   nsExec::ExecToLog 'taskkill /F /IM kdeconnect-indicator.exe'
+  nsExec::ExecToLog 'taskkill /F /IM kdeconnect-sms.exe'
+  nsExec::ExecToLog 'taskkill /F /IM kdeconnect-handler.exe'
+  nsExec::ExecToLog 'taskkill /F /IM dbus-daemon.exe'
   nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Sync (TCP 1714-1764)"'
   nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Sync (UDP 1714-1764)"'
 

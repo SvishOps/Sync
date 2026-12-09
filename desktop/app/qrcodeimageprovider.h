@@ -8,7 +8,9 @@
 #define QRCODEIMAGEPROVIDER_H
 
 #include <QImage>
+#include <QMutex>
 #include <QObject>
+#include <QPointer>
 #include <QQuickImageProvider>
 #include <QString>
 
@@ -38,6 +40,7 @@ public:
 
     Q_INVOKABLE void refresh();
     Q_INVOKABLE bool configureWindowsFirewall();
+    QByteArray cachedPayloadUtf8() const;
 
     static QByteArray buildCompactPairingPayload(QString *outLanIp = nullptr,
                                                  QString *outBtAddress = nullptr,
@@ -50,6 +53,7 @@ Q_SIGNALS:
     void pairingInfoChanged();
 
 private:
+    mutable QMutex m_mutex;
     QString m_deviceId;
     QString m_deviceName;
     QString m_lanIp;
@@ -57,14 +61,18 @@ private:
     QString m_btAddress;
     QString m_certFingerprint;
     QString m_payloadJson;
+    QByteArray m_payloadUtf8;
 };
 
 class QrCodeImageProvider : public QQuickImageProvider
 {
 public:
-    QrCodeImageProvider();
+    explicit QrCodeImageProvider(QrPairingHelper *helper = nullptr);
 
     QImage requestImage(const QString &id, QSize *size, const QSize &requestedSize) override;
+
+private:
+    QPointer<QrPairingHelper> m_helper;
 };
 
 #endif // QRCODEIMAGEPROVIDER_H

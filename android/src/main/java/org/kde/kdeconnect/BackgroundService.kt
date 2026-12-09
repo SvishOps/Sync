@@ -119,7 +119,7 @@ class BackgroundService : Service() {
             filter.addAction(ConnectivityManager.CONNECTIVITY_ACTION)
         }
         screenOnReceiver = KdeConnectBroadcastReceiver().also {
-            ContextCompat.registerReceiver(this, it, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+            ContextCompat.registerReceiver(this, it, filter, ContextCompat.RECEIVER_EXPORTED)
         }
 
         // Watch for changes on all network connections except cellular networks

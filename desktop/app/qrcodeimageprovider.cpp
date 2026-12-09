@@ -14,6 +14,7 @@
 #include <QHostAddress>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QMutexLocker>
 #include <QNetworkInterface>
 #include <QPainter>
 #include <QSslCertificate>
@@ -135,22 +136,49 @@ QrPairingHelper::QrPairingHelper(QObject *parent)
 
 void QrPairingHelper::refresh()
 {
-    m_payloadJson = QString::fromUtf8(buildCompactPairingPayload(
-        &m_lanIp,
-        &m_btAddress,
-        &m_deviceId,
-        &m_deviceName,
-        &m_certFingerprint,
-        &m_port));
+    QString lanIp;
+    QString btAddress;
+    QString deviceId;
+    QString deviceName;
+    QString certFingerprint;
+    int port = 1716;
+    const QByteArray payloadUtf8 = buildCompactPairingPayload(
+        &lanIp,
+        &btAddress,
+        &deviceId,
+        &deviceName,
+        &certFingerprint,
+        &port);
+    const QString payloadJson = QString::fromUtf8(payloadUtf8);
+
+    {
+        QMutexLocker locker(&m_mutex);
+        m_lanIp = lanIp;
+        m_btAddress = btAddress;
+        m_deviceId = deviceId;
+        m_deviceName = deviceName;
+        m_certFingerprint = certFingerprint;
+        m_port = port;
+        m_payloadUtf8 = payloadUtf8;
+        m_payloadJson = payloadJson;
+    }
     Q_EMIT pairingInfoChanged();
+}
+
+QByteArray QrPairingHelper::cachedPayloadUtf8() const
+{
+    QMutexLocker locker(&m_mutex);
+    return m_payloadUtf8;
 }
 
 bool QrPairingHelper::configureWindowsFirewall()
 {
 #ifdef Q_OS_WIN
     const wchar_t *params = L"-NoProfile -ExecutionPolicy Bypass -Command \""
-        L"netsh advfirewall firewall add rule name='Sync (TCP 1714-1764)' dir=in action=allow protocol=TCP localport=1714-1764 profile=private enable=yes; "
-        L"netsh advfirewall firewall add rule name='Sync (UDP 1714-1764)' dir=in action=allow protocol=UDP localport=1714-1764 profile=private enable=yes\"";
+        L"netsh advfirewall firewall delete rule name='Sync (TCP 1714-1764)' 2>&1 | Out-Null; "
+        L"netsh advfirewall firewall delete rule name='Sync (UDP 1714-1764)' 2>&1 | Out-Null; "
+        L"netsh advfirewall firewall add rule name='Sync (TCP 1714-1764)' dir=in action=allow protocol=TCP localport=1714-1764 profile=private,domain enable=yes; "
+        L"netsh advfirewall firewall add rule name='Sync (UDP 1714-1764)' dir=in action=allow protocol=UDP localport=1714-1764 profile=private,domain enable=yes\"";
     HINSTANCE res = ShellExecuteW(nullptr, L"runas", L"powershell.exe", params, nullptr, SW_HIDE);
     return reinterpret_cast<intptr_t>(res) > 32;
 #else
@@ -170,7 +198,8 @@ QByteArray QrPairingHelper::buildCompactPairingPayload(QString *outLanIp,
     const QString devName = cfg.name();
     const QString lanIp = detectPhysicalLanIpv4();
     const int port = static_cast<int>(LanLinkProvider::UDP_PORT);
-    const QString btMac = detectBluetoothMac();
+    const bool btEnabled = !cfg.disabledLinkProviders().contains(QStringLiteral("bluetooth"));
+    const QString btMac = btEnabled ? detectBluetoothMac() : QString();
     const QString certHex = QString::fromLatin1(cfg.certificate().digest(QCryptographicHash::Sha256).toHex());
 
     if (outLanIp) *outLanIp = lanIp;
@@ -192,41 +221,50 @@ QByteArray QrPairingHelper::buildCompactPairingPayload(QString *outLanIp,
     return QJsonDocument(obj).toJson(QJsonDocument::Compact);
 }
 
-QrCodeImageProvider::QrCodeImageProvider()
+QrCodeImageProvider::QrCodeImageProvider(QrPairingHelper *helper)
     : QQuickImageProvider(QQuickImageProvider::Image)
+    , m_helper(helper)
 {
 }
 
 QImage QrCodeImageProvider::requestImage(const QString & /*id*/, QSize *size, const QSize &requestedSize)
 {
-    const QByteArray payload = QrPairingHelper::buildCompactPairingPayload();
-    const qrcodegen::QrCode qr = qrcodegen::QrCode::encodeText(payload.constData(), qrcodegen::QrCode::Ecc::MEDIUM);
+    const QByteArray payload = m_helper ? m_helper->cachedPayloadUtf8() : QrPairingHelper::buildCompactPairingPayload();
+    if (payload.isEmpty()) {
+        return {};
+    }
 
-    const int qrSize = qr.getSize();
-    const int quietZone = 4;
-    const int totalModules = qrSize + quietZone * 2;
-    const int targetMinPx = requestedSize.isValid() ? qMax(requestedSize.width(), requestedSize.height()) : 320;
-    const int scale = qMax(6, targetMinPx / qMax(1, totalModules));
-    const int imgDim = totalModules * scale;
+    try {
+        const qrcodegen::QrCode qr = qrcodegen::QrCode::encodeText(payload.constData(), qrcodegen::QrCode::Ecc::MEDIUM);
 
-    QImage img(imgDim, imgDim, QImage::Format_ARGB32);
-    img.fill(Qt::white);
+        const int qrSize = qr.getSize();
+        const int quietZone = 4;
+        const int totalModules = qrSize + quietZone * 2;
+        const int targetMinPx = requestedSize.isValid() ? qMax(requestedSize.width(), requestedSize.height()) : 320;
+        const int scale = qMax(6, targetMinPx / qMax(1, totalModules));
+        const int imgDim = totalModules * scale;
 
-    QPainter painter(&img);
-    painter.setPen(Qt::NoPen);
-    painter.setBrush(Qt::black);
+        QImage img(imgDim, imgDim, QImage::Format_ARGB32);
+        img.fill(Qt::white);
 
-    for (int y = 0; y < qrSize; ++y) {
-        for (int x = 0; x < qrSize; ++x) {
-            if (qr.getModule(x, y)) {
-                painter.drawRect((x + quietZone) * scale, (y + quietZone) * scale, scale, scale);
+        QPainter painter(&img);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(Qt::black);
+
+        for (int y = 0; y < qrSize; ++y) {
+            for (int x = 0; x < qrSize; ++x) {
+                if (qr.getModule(x, y)) {
+                    painter.drawRect((x + quietZone) * scale, (y + quietZone) * scale, scale, scale);
+                }
             }
         }
-    }
-    painter.end();
+        painter.end();
 
-    if (size) {
-        *size = img.size();
+        if (size) {
+            *size = img.size();
+        }
+        return img;
+    } catch (const std::exception &) {
+        return {};
     }
-    return img;
 }

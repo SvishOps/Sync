@@ -29,7 +29,7 @@ add_executable(kdeconnect-app
 )
 
 if (NOT MSVC)
-    set_source_files_properties(qrcodegen.cpp PROPERTIES COMPILE_OPTIONS "-fexceptions")
+    set_source_files_properties(qrcodegen.cpp qrcodeimageprovider.cpp PROPERTIES COMPILE_OPTIONS "-fexceptions")
 endif()
 
 if (APPLE)

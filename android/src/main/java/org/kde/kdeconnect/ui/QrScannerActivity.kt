@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import com.google.mlkit.vision.barcode.BarcodeScanner
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
@@ -69,6 +70,8 @@ class QrScannerActivity : ComponentActivity() {
     private var hasCameraPermission by mutableStateOf(false)
     private var statusMessage by mutableStateOf("Align the desktop QR code inside the frame")
     private var isConnecting by mutableStateOf(false)
+    private var activePayloadId: String? = null
+    private var barcodeScanner: BarcodeScanner? = null
     private val isHandlingScan = AtomicBoolean(false)
     private val cameraExecutor = Executors.newSingleThreadExecutor()
 
@@ -173,6 +176,7 @@ class QrScannerActivity : ComponentActivity() {
 
                             TextButton(
                                 onClick = {
+                                    activePayloadId?.let { QrPairingManager.cancelQrPairing(it) }
                                     setResult(RESULT_CANCELED)
                                     finish()
                                 },
@@ -193,12 +197,14 @@ class QrScannerActivity : ComponentActivity() {
     private fun startCamera(previewView: PreviewView) {
         val cameraProviderFuture = ProcessCameraProvider.getInstance(this)
         cameraProviderFuture.addListener({
+            if (isDestroyed || isFinishing) return@addListener
             val cameraProvider = cameraProviderFuture.get()
             val preview = Preview.Builder().build().also {
                 it.surfaceProvider = previewView.surfaceProvider
             }
 
-            val scanner = BarcodeScanning.getClient()
+            barcodeScanner?.close()
+            val scanner = BarcodeScanning.getClient().also { barcodeScanner = it }
             val analysis = ImageAnalysis.Builder()
                 .setTargetResolution(Size(1280, 720))
                 .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
@@ -244,11 +250,13 @@ class QrScannerActivity : ComponentActivity() {
     }
 
     private fun onValidPayloadScanned(payload: QrPairingPayload) {
+        activePayloadId = payload.id
         runOnUiThread {
             isConnecting = true
             statusMessage = "Connecting to ${payload.name} (${payload.ip}:${payload.port})..."
         }
         QrPairingManager.initiateQrPairing(applicationContext, payload) { result ->
+            activePayloadId = null
             result.onSuccess {
                 val data = Intent().putExtra(EXTRA_DEVICE_ID, payload.id)
                 setResult(RESULT_OK, data)
@@ -262,6 +270,9 @@ class QrScannerActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        activePayloadId?.let { QrPairingManager.cancelQrPairing(it) }
+        barcodeScanner?.close()
+        barcodeScanner = null
         cameraExecutor.shutdown()
         super.onDestroy()
     }

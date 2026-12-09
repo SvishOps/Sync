@@ -353,18 +353,21 @@ class LanLinkProvider(private val context: Context) : BaseLinkProvider() {
         if (deviceTrusted && isProtocolDowngrade(deviceId, protocolVersion)) {
             Log.w("KDE/LanLinkProvider", "Refusing to connect to a device using an older protocol version:$protocolVersion")
             socket.closeSafe()
+            QrPairingManager.onConnectionFailed(deviceId, "Protocol version $protocolVersion is unsupported")
             return
         }
 
         if (deviceTrusted && !TrustedDevices.isCertificateStored(context, deviceId)) {
             Log.e("KDE/LanLinkProvider", "Device trusted but no cert stored. This should not happen.")
             socket.closeSafe()
+            QrPairingManager.onConnectionFailed(deviceId, "Missing stored certificate for trusted device")
             return
         }
 
         if (!deviceTrusted && visibleDevices.size >= MAX_UNPAIRED_CONNECTIONS) {
             Log.w("KDE/LanLinkProvider", "Too many devices on the network. Ignoring $deviceId")
             socket.closeSafe()
+            QrPairingManager.onConnectionFailed(deviceId, "Too many unpaired connections")
             return
         }
 
@@ -392,18 +395,21 @@ class LanLinkProvider(private val context: Context) : BaseLinkProvider() {
                         if (!DeviceInfo.isValidIdentityPacket(secureIdentityPacket)) {
                             Log.e("KDE/LanLinkProvider", "Identity packet isn't valid")
                             sslSocket.closeSafe()
+                            QrPairingManager.onConnectionFailed(deviceId, "Invalid identity packet from peer")
                             return@runOnNewThread
                         }
                         val newProtocolVersion = secureIdentityPacket.getInt("protocolVersion")
                         if (newProtocolVersion != protocolVersion) {
                             Log.e("KDE/LanLinkProvider", "Protocol version changed half-way through the handshake: $protocolVersion -> $newProtocolVersion")
                             sslSocket.closeSafe()
+                            QrPairingManager.onConnectionFailed(deviceId, "Protocol version mismatch during handshake")
                             return@runOnNewThread
                         }
                         val newDeviceId = secureIdentityPacket.getString("deviceId")
                         if (newDeviceId != deviceId) {
                             Log.e("KDE/LanLinkProvider", "Device ID changed half-way through the handshake: $deviceId -> $newDeviceId")
                             sslSocket.closeSafe()
+                            QrPairingManager.onConnectionFailed(deviceId, "Device ID mismatch during handshake")
                             return@runOnNewThread
                         }
                     } else {
@@ -421,9 +427,11 @@ class LanLinkProvider(private val context: Context) : BaseLinkProvider() {
                 } catch (e: SerializationException) {
                     Log.e("KDE/LanLinkProvider", "Remote device doesn't correctly implement protocol version 8", e)
                     sslSocket.closeSafe()
+                    QrPairingManager.onConnectionFailed(deviceId, "Invalid handshake packet")
                 } catch (e: IOException) {
                     Log.e("KDE/LanLinkProvider", "Handshake as $mode failed with $deviceId", e)
                     sslSocket.closeSafe()
+                    QrPairingManager.onConnectionFailed(deviceId, "TLS handshake failed: ${e.message}")
                 }
             }
         }

@@ -49,16 +49,16 @@ jobs:
             kf6-kwindowsystem-devel kf6-kguiaddons-devel kf6-kcrash-devel kf6-kirigami-devel \
             kf6-qqc2-desktop-style kf6-modemmanager-qt-devel \
             pulseaudio-libs-devel wayland-devel wayland-protocols-devel \
-            qca-qt6-devel libfakekey-devel libxkbcommon-devel dbus-devel openssl-devel \
+            qca-qt6-devel libfakekey-devel libxkbcommon-devel dbus-devel dbus-daemon openssl-devel \
             libei-devel libevdev-devel \
-            kf6-kirigami-addons-devel kf6-kpeople-devel kf6-kitemmodels-devel || true
+            kf6-kirigami-addons-devel kf6-kpeople-devel kf6-kitemmodels-devel
           dnf install -y kf6-kirigami2-devel || true
       - name: Configure & Build Desktop
         run: |
           cmake -B build -S desktop -G Ninja -DBUILD_TESTING=ON -DWITH_PULSEAUDIO=OFF
           cmake --build build --parallel
       - name: Run Desktop Tests
-        run: dbus-run-session -- env QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure || true
+        run: dbus-run-session -- env QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
       - name: Package Linux Build
         run: |
           DESTDIR="$PWD/pkg" cmake --install build
@@ -125,8 +125,11 @@ jobs:
           $env:PATH = ($env:PATH -split ';' | Where-Object { $_ -notlike '*mingw*' }) -join ';'
           if (-not (Test-Path R:\)) { subst R: C:\CraftRoot }
           python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c -i --no-cache --src-dir "$PWD\desktop" kde/applications/kdeconnect-kde
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c nsis
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c --package --src-dir "$PWD\desktop" kde/applications/kdeconnect-kde
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Remove-Item -Force C:\CraftRoot\windows-cl-msvc2022-x86_64\tmp\kdeconnect-kde-*.exe -ErrorAction SilentlyContinue
           $archiveDir = "C:\CraftRoot\windows-cl-msvc2022-x86_64\build\kde\applications\kdeconnect-kde\archive"
           $outExe = "C:\CraftRoot\windows-cl-msvc2022-x86_64\tmp\sync-windows-setup.exe"
@@ -146,7 +149,6 @@ jobs:
           key: craft-win-qt6-v4-${{ github.run_id }}
       - name: Upload Windows Installer
         uses: actions/upload-artifact@v4
-        if: always()
         with:
           name: sync-desktop-windows
           path: |
@@ -174,11 +176,13 @@ jobs:
           cp artifacts/sync-android-debug-apk/*.apk release/sync-android.apk
           cp artifacts/sync-desktop-linux/sync-linux-x86_64.tar.gz release/sync-linux-x86_64.tar.gz
           WIN_EXE=$(find artifacts/sync-desktop-windows -name '*.exe' | head -n 1)
-          if [ -n "$WIN_EXE" ]; then
-            cp "$WIN_EXE" release/sync-windows-setup.exe
+          if [ -z "$WIN_EXE" ]; then
+            echo "Error: Windows installer (.exe) not found in artifacts/sync-desktop-windows"
+            exit 1
           fi
+          cp "$WIN_EXE" release/sync-windows-setup.exe
           cd release
-          sha256sum sync-android.apk sync-linux-x86_64.tar.gz $( [ -f sync-windows-setup.exe ] && echo sync-windows-setup.exe ) > SHA256SUMS.txt
+          sha256sum sync-android.apk sync-linux-x86_64.tar.gz sync-windows-setup.exe > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: Upload SHA256SUMS.txt artifact

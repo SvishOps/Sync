@@ -106,17 +106,39 @@ Kirigami.ScrollablePage {
 
                     RowLayout {
                         Layout.fillWidth: true
+                        spacing: Kirigami.Units.smallSpacing
                         QQC2.Label {
                             text: root.currentDevice ? root.currentDevice.name : ""
                             font.bold: true
                             font.pixelSize: 18
+                            elide: Text.ElideRight
                             Layout.fillWidth: true
                         }
-                        QQC2.Label {
-                            visible: batteryInfo.available && batteryInfo.charge >= 0
-                            text: batteryInfo.charge + "%"
-                            color: "#34C759"
-                            font.bold: true
+                        Rectangle {
+                            visible: batteryInfo.hasBattery && batteryInfo.charge >= 0
+                            implicitHeight: 26
+                            implicitWidth: batteryPillRow.implicitWidth + 16
+                            radius: 13
+                            color: Qt.rgba(52 / 255, 199 / 255, 89 / 255, 0.16)
+                            border.width: 1
+                            border.color: Qt.rgba(52 / 255, 199 / 255, 89 / 255, 0.35)
+
+                            RowLayout {
+                                id: batteryPillRow
+                                anchors.centerIn: parent
+                                spacing: 4
+                                Kirigami.Icon {
+                                    source: batteryInfo.iconName
+                                    implicitWidth: 14
+                                    implicitHeight: 14
+                                }
+                                QQC2.Label {
+                                    text: batteryInfo.charge + "%"
+                                    color: "#34C759"
+                                    font.bold: true
+                                    font.pixelSize: 12
+                                }
+                            }
                         }
                     }
 
@@ -130,18 +152,21 @@ Kirigami.ScrollablePage {
                             Layout.fillWidth: true
                             text: i18n("Send File")
                             icon.name: "document-share"
+                            enabled: sharePlugin.loaded
                             onClicked: fileDialog.open()
                         }
                         QQC2.Button {
                             Layout.fillWidth: true
                             text: i18n("Clipboard")
                             icon.name: "klipper"
+                            enabled: clipboardPlugin.loaded
                             onClicked: root.currentDevice.pluginCall("clipboard", "sendClipboard")
                         }
                         QQC2.Button {
                             Layout.fillWidth: true
                             text: i18n("Ring")
                             icon.name: "irc-voice"
+                            enabled: findmyphonePlugin.loaded
                             onClicked: root.currentDevice.pluginCall("findmyphone", "ring")
                         }
                     }
@@ -174,14 +199,30 @@ Kirigami.ScrollablePage {
                                     text: i18n("Native Mirror")
                                     icon.name: "video-display"
                                     highlighted: true
+                                    enabled: root.currentDevice && root.currentDevice.isPluginEnabled("screenmirror")
                                     onClicked: root.currentDevice.pluginCall("screenmirror", "startMirror")
                                 }
                                 QQC2.Button {
                                     Layout.fillWidth: true
                                     text: i18n("Pro Control (scrcpy)")
                                     icon.name: "input-mouse"
-                                    onClicked: scrcpyHelper.launch(root.currentDevice.name)
+                                    onClicked: {
+                                        if (!scrcpyHelper.launch(root.currentDevice.name)) {
+                                            scrcpyErrorMsg.visible = true
+                                        } else {
+                                            scrcpyErrorMsg.visible = false
+                                        }
+                                    }
                                 }
+                            }
+
+                            Kirigami.InlineMessage {
+                                id: scrcpyErrorMsg
+                                Layout.fillWidth: true
+                                type: Kirigami.MessageType.Warning
+                                visible: false
+                                showCloseButton: true
+                                text: i18n("scrcpy was not found in PATH. Install scrcpy for Pro Control, or use Native Mirror.")
                             }
 
                             QQC2.Label {
@@ -334,6 +375,7 @@ Kirigami.ScrollablePage {
                 device: root.currentDevice
             },
             PluginItem {
+                id: findmyphonePlugin
                 readonly property var findmyphoneIface: FindMyPhoneDbusInterfaceFactory.create(root.currentDevice.id())
                 pluginName: "findmyphone"
                 name: i18nd("kdeconnect-app", "Find Device")
@@ -342,6 +384,7 @@ Kirigami.ScrollablePage {
                 device: root.currentDevice
             },
             PluginItem {
+                id: clipboardPlugin
                 readonly property var clipboardIface: ClipboardDbusInterfaceFactory.create(root.currentDevice.id())
                 pluginName: "clipboard"
                 name: i18nd("kdeconnect-app", "Send Clipboard")

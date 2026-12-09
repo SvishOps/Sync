@@ -140,9 +140,12 @@ Kirigami.ApplicationWindow {
                         QQC2.ToolTip.visible: hovered
 
                         onClicked: {
+                            qrPairingHelper.refresh()
                             pageStack.clear()
                             pageStack.push(Qt.resolvedUrl("WelcomePage.qml"))
-                            qrPairingHelper.refresh()
+                            if (drawer.modal) {
+                                drawer.close()
+                            }
                         }
                     }
 
@@ -283,12 +286,6 @@ Kirigami.ApplicationWindow {
                                     Layout.fillWidth: true
                                 }
                             }
-                            Rectangle {
-                                width: 8
-                                height: 8
-                                radius: 4
-                                color: (parseInt(status) & DevicesModel.Reachable) ? "#34C759" : "#8E8E93"
-                            }
                         }
 
                         onClicked: {
@@ -296,6 +293,9 @@ Kirigami.ApplicationWindow {
                             pageStack.push(deviceComp, {
                                 currentDevice: device
                             });
+                            if (drawer.modal) {
+                                drawer.close();
+                            }
                         }
                     }
                 }

@@ -46,7 +46,9 @@ data class QrPairingPayload(
                 val cert = obj.optString("cert", "").trim().lowercase()
                 val btRaw = if (obj.isNull("bt")) null else obj.optString("bt", "").trim().ifEmpty { null }
 
-                if (id.isEmpty() || ip.isEmpty() || port !in 1..65535 || cert.length != 64) {
+                val hasLan = ip.isNotEmpty()
+                val hasBt = !btRaw.isNullOrEmpty()
+                if (id.isEmpty() || (!hasLan && !hasBt) || (hasLan && port !in 1..65535) || cert.length != 64) {
                     return null
                 }
                 if (!cert.all { it in '0'..'9' || it in 'a'..'f' }) {
@@ -63,8 +65,10 @@ data class QrPairingPayload(
 
 object QrPairingManager {
     private const val TAG = "QrPairingManager"
+    private const val PAIRING_TIMEOUT_MS = 10_000L
     private val pendingPins = ConcurrentHashMap<String, String>()
     private val callbacks = ConcurrentHashMap<String, (Result<Unit>) -> Unit>()
+    private val timeoutRunnables = ConcurrentHashMap<String, Runnable>()
     private val mainHandler = Handler(Looper.getMainLooper())
     private val scope = CoroutineScope(Dispatchers.IO)
 
@@ -105,7 +109,19 @@ object QrPairingManager {
         }
     }
 
+    fun onConnectionFailed(deviceId: String, reason: String) {
+        if (pendingPins.remove(deviceId) == null) return
+        notifyResult(deviceId, Result.failure(IOException(reason)))
+    }
+
+    fun cancelQrPairing(deviceId: String) {
+        pendingPins.remove(deviceId)
+        callbacks.remove(deviceId)
+        timeoutRunnables.remove(deviceId)?.let { mainHandler.removeCallbacks(it) }
+    }
+
     private fun notifyResult(deviceId: String, result: Result<Unit>) {
+        timeoutRunnables.remove(deviceId)?.let { mainHandler.removeCallbacks(it) }
         val cb = callbacks.remove(deviceId) ?: return
         mainHandler.post { cb(result) }
     }
@@ -115,16 +131,37 @@ object QrPairingManager {
         payload: QrPairingPayload,
         onResult: (Result<Unit>) -> Unit
     ) {
+        cancelQrPairing(payload.id)
         pendingPins[payload.id] = payload.cert
         callbacks[payload.id] = onResult
 
+        val timeoutRunnable = Runnable {
+            if (pendingPins.remove(payload.id) != null) {
+                notifyResult(
+                    payload.id,
+                    Result.failure(IOException("Timed out connecting to ${payload.name}. Ensure both devices are on the same network or paired via Bluetooth."))
+                )
+            }
+        }
+        timeoutRunnables[payload.id] = timeoutRunnable
+        mainHandler.postDelayed(timeoutRunnable, PAIRING_TIMEOUT_MS)
+
         scope.launch {
-            val service = BackgroundService.instance
+            var service = BackgroundService.instance
+            if (service == null) {
+                BackgroundService.Start(context)
+                for (i in 0 until 20) {
+                    Thread.sleep(100)
+                    service = BackgroundService.instance
+                    if (service != null) break
+                }
+            }
             val lanProvider = service?.getLanLinkProvider()
             val btProvider = service?.getBluetoothLinkProvider()
 
             // Primary: Direct Wi-Fi TCP connection with 2s timeout
-            val wifiConnected = lanProvider?.connectDirect(payload.ip, payload.port, payload.id, 2000) == true
+            val wifiConnected = payload.ip.isNotEmpty() &&
+                lanProvider?.connectDirect(payload.ip, payload.port, payload.id, 2000) == true
             if (wifiConnected) {
                 return@launch
             }
@@ -132,9 +169,6 @@ object QrPairingManager {
             // Fallback: Bluetooth RFCOMM if Wi-Fi failed/timed out and BT MAC is present
             if (!payload.bt.isNullOrEmpty() && btProvider != null) {
                 Log.i(TAG, "Wi-Fi direct connect failed/timed out; falling back to Bluetooth ${payload.bt}")
-                PreferenceManager.getDefaultSharedPreferences(context).edit {
-                    putBoolean(SettingsFragment.KEY_BLUETOOTH_ENABLED, true)
-                }
                 btProvider.onStart()
                 val btOk = btProvider.connectToMac(payload.bt)
                 if (btOk) {

@@ -557,7 +557,10 @@ class BluetoothLinkProvider(private val context: Context) : BaseLinkProvider() {
                         }
                     }
 
-                    override fun onFailure(e: Throwable) {}
+                    override fun onFailure(e: Throwable) {
+                        Log.w("BTLinkProvider/Client", "Failed to send identity packet np2 to ${device.address}: ${e.message}")
+                        rejectConnection(device, socket, connection ?: socket)
+                    }
                 }, true)
             } catch (e: Exception) {
                 Log.e("BTLinkProvider/Client", "Connection lost/disconnected on ${device.address}", e)

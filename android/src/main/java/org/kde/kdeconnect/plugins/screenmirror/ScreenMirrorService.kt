@@ -61,6 +61,9 @@ class ScreenMirrorService : Service() {
         } catch (e: SecurityException) {
             stopSelf()
             return START_NOT_STICKY
+        } catch (e: IllegalStateException) {
+            stopSelf()
+            return START_NOT_STICKY
         }
 
         val resultCode = intent?.getIntExtra(EXTRA_RESULT_CODE, Activity.RESULT_CANCELED) ?: Activity.RESULT_CANCELED
@@ -97,7 +100,13 @@ class ScreenMirrorService : Service() {
         bgHandler = Handler(handlerThread!!.looper)
 
         val projectionManager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-        mediaProjection = projectionManager.getMediaProjection(resultCode, data)
+        val projection = projectionManager.getMediaProjection(resultCode, data)
+        if (projection == null) {
+            releaseCapture()
+            stopSelf()
+            return
+        }
+        mediaProjection = projection
         val cb = object : MediaProjection.Callback() {
             override fun onStop() {
                 releaseCapture()
@@ -105,7 +114,7 @@ class ScreenMirrorService : Service() {
             }
         }
         projectionCallback = cb
-        mediaProjection?.registerCallback(cb, bgHandler)
+        projection.registerCallback(cb, bgHandler)
 
         imageReader = ImageReader.newInstance(targetWidth, targetHeight, PixelFormat.RGBA_8888, 2)
         imageReader?.setOnImageAvailableListener({ reader ->
