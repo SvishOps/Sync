@@ -1,4 +1,4 @@
-﻿[Desktop Entry]
+[Desktop Entry]
 Type=Application
 Exec=@KDE_INSTALL_FULL_BINDIR@/syncd
 StartupNotify=false

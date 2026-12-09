@@ -35,6 +35,10 @@ import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 import org.kde.kdeconnect.BackgroundService
 import org.kde.kdeconnect.extensions.setupBottomPadding
 import org.kde.kdeconnect.helpers.CreateFileParams
@@ -67,6 +71,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
             devicesByIpPref(context),
             bluetoothSupportPref(context),
             exportLogsPref(context),
+            checkUpdatesPref(context),
             moreSettingsPref(context),
         ).forEach(screen::addPreference)
 
@@ -267,6 +272,59 @@ class SettingsFragment : PreferenceFragmentCompat() {
                 }
             }
         }
+
+    private fun checkUpdatesPref(context: Context) = Preference(context).apply {
+        isPersistent = false
+        title = "Check for Updates"
+        summary = "Current: ${BuildConfig.VERSION_NAME} • Check GitHub Releases"
+        onPreferenceClickListener = Preference.OnPreferenceClickListener {
+            summary = "Checking GitHub Releases…"
+            CoroutineScope(Dispatchers.IO).launch {
+                var latestTag: String? = null
+                var releaseUrl = "https://github.com/SvishOps/Sync/releases/latest"
+                try {
+                    val conn = (URL("https://api.github.com/repos/SvishOps/Sync/releases/latest").openConnection() as HttpURLConnection).apply {
+                        requestMethod = "GET"
+                        connectTimeout = 5000
+                        readTimeout = 5000
+                        setRequestProperty("Accept", "application/vnd.github+json")
+                    }
+                    if (conn.responseCode == 200) {
+                        val body = conn.inputStream.bufferedReader().use { it.readText() }
+                        val json = JSONObject(body)
+                        latestTag = json.optString("tag_name", "").ifEmpty { null }
+                        val htmlUrl = json.optString("html_url", "")
+                        if (htmlUrl.isNotEmpty()) releaseUrl = htmlUrl
+                    }
+                    conn.disconnect()
+                } catch (_: Exception) {
+                }
+
+                withContext(Dispatchers.Main) {
+                    if (!isAdded) return@withContext
+                    summary = if (latestTag != null) {
+                        "Current: ${BuildConfig.VERSION_NAME} • Latest: $latestTag"
+                    } else {
+                        "Current: ${BuildConfig.VERSION_NAME} • Check GitHub Releases"
+                    }
+                    val message = if (latestTag != null) {
+                        "Latest release on GitHub: $latestTag\nInstalled version: ${BuildConfig.VERSION_NAME}"
+                    } else {
+                        "Could not fetch latest release info. Open the Sync Releases page in your browser?"
+                    }
+                    MaterialAlertDialogBuilder(context)
+                        .setTitle("Sync Updates")
+                        .setMessage(message)
+                        .setPositiveButton("Open Releases") { _, _ ->
+                            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(releaseUrl)))
+                        }
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .show()
+                }
+            }
+            true
+        }
+    }
 
     private fun moreSettingsPref(context: Context) = Preference(context).apply {
         isPersistent = false

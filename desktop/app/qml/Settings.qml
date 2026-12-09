@@ -69,6 +69,52 @@ Kirigami.ScrollablePage
             Layout.topMargin: Kirigami.Units.gridUnit
 
             FormCard.FormButtonDelegate {
+                id: checkUpdatesBtn
+                property string updateStatus: i18n("Check GitHub Releases for a newer version")
+                property string releaseUrl: "https://github.com/SvishOps/Sync/releases/latest"
+                property bool checking: false
+
+                text: checking ? i18n("Checking for Updates…") : i18n("Check for Updates")
+                description: updateStatus
+                icon.name: 'download'
+                onClicked: {
+                    if (releaseUrl !== "https://github.com/SvishOps/Sync/releases/latest" && updateStatus.indexOf("Available") !== -1) {
+                        Qt.openUrlExternally(releaseUrl);
+                        return;
+                    }
+                    checking = true;
+                    updateStatus = i18n("Contacting GitHub Releases…");
+                    const xhr = new XMLHttpRequest();
+                    xhr.open("GET", "https://api.github.com/repos/SvishOps/Sync/releases/latest");
+                    xhr.setRequestHeader("Accept", "application/vnd.github+json");
+                    xhr.onreadystatechange = function() {
+                        if (xhr.readyState !== XMLHttpRequest.DONE) return;
+                        checking = false;
+                        if (xhr.status === 200) {
+                            try {
+                                const data = JSON.parse(xhr.responseText);
+                                const tag = data.tag_name || "";
+                                if (data.html_url) releaseUrl = data.html_url;
+                                updateStatus = tag.length > 0
+                                    ? i18n("Latest release: %1 — Click to open download page", tag)
+                                    : i18n("Click to open Sync Releases");
+                                Qt.openUrlExternally(releaseUrl);
+                            } catch (e) {
+                                updateStatus = i18n("Could not parse release info — click to open Releases");
+                                Qt.openUrlExternally(releaseUrl);
+                            }
+                        } else {
+                            updateStatus = i18n("Unable to check right now — click to open Releases");
+                            Qt.openUrlExternally(releaseUrl);
+                        }
+                    };
+                    xhr.send();
+                }
+            }
+
+            FormCard.FormDelegateSeparator {}
+
+            FormCard.FormButtonDelegate {
                 text: i18n("About Sync")
                 onClicked: applicationWindow().pageStack.layers.push(Qt.createComponent("org.kde.kirigamiaddons.formcard", "AboutPage"))
                 icon.name: 'kdeconnect'
