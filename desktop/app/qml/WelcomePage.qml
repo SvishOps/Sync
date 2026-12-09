@@ -50,26 +50,16 @@ Kirigami.Page {
             spacing: 12
 
             RowLayout {
-                Layout.alignment: Qt.AlignHCenter
+                Layout.fillWidth: true
                 spacing: 12
 
-                Rectangle {
-                    width: 56
-                    height: 56
-                    radius: 16
-                    color: root.isDark ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.85)
-                    border.width: 1
-                    border.color: root.isDark ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(0, 0, 0, 0.06)
-
-                    Image {
-                        anchors.centerIn: parent
-                        source: "qrc:/icons/kdeconnect/kdeconnect.svg"
-                        sourceSize.width: 42
-                        sourceSize.height: 42
-                        width: 42
-                        height: 42
-                        fillMode: Image.PreserveAspectFit
-                    }
+                Image {
+                    source: "qrc:/icons/kdeconnect/kdeconnect.svg"
+                    sourceSize.width: 48
+                    sourceSize.height: 48
+                    Layout.preferredWidth: 48
+                    Layout.preferredHeight: 48
+                    fillMode: Image.PreserveAspectFit
                 }
 
                 ColumnLayout {
@@ -255,71 +245,6 @@ Kirigami.Page {
                         wrapMode: Text.WordWrap
                         horizontalAlignment: Text.AlignHCenter
                         color: root.firewallStatusError ? "#FF453A" : "#34C759"
-                    }
-                }
-            }
-
-            Rectangle {
-                Layout.fillWidth: true
-                implicitHeight: cardCol.implicitHeight + 36
-                radius: 20
-                color: root.isDark ? Qt.rgba(28 / 255, 32 / 255, 38 / 255, 0.78) : Qt.rgba(1, 1, 1, 0.84)
-                border.width: 1
-                border.color: root.isDark ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.07)
-
-                ColumnLayout {
-                    id: cardCol
-                    anchors {
-                        left: parent.left
-                        right: parent.right
-                        top: parent.top
-                        margins: 18
-                    }
-                    spacing: 10
-
-                    RowLayout {
-                        spacing: 10
-                        Rectangle {
-                            width: 10
-                            height: 10
-                            radius: 5
-                            color: "#49B694"
-                        }
-                        Controls.Label {
-                            text: i18nc("@title", "Get Sync for Android")
-                            font.bold: true
-                            font.pixelSize: 15
-                        }
-                    }
-
-                    Controls.Label {
-                        text: i18nc("@info", "Download the matching Sync APK for wireless clipboard, file sharing, and screen mirroring.")
-                        font.pixelSize: 13
-                        wrapMode: Text.WordWrap
-                        opacity: 0.74
-                        Layout.fillWidth: true
-                    }
-
-                    Controls.Button {
-                        id: downloadBtn
-                        text: i18nc("@action:button", "Download Android APK")
-                        Layout.fillWidth: true
-                        Layout.topMargin: 4
-                        implicitHeight: 40
-                        onClicked: Qt.openUrlExternally("https://svishops.github.io/Sync/")
-
-                        background: Rectangle {
-                            radius: 12
-                            color: downloadBtn.pressed ? "#0062CC" : (downloadBtn.hovered ? "#1A86FF" : "#007AFF")
-                        }
-                        contentItem: Controls.Label {
-                            text: downloadBtn.text
-                            color: "#FFFFFF"
-                            font.bold: true
-                            font.pixelSize: 13
-                            horizontalAlignment: Text.AlignHCenter
-                            verticalAlignment: Text.AlignVCenter
-                        }
                     }
                 }
             }
