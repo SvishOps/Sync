@@ -70,6 +70,9 @@ class SettingsFragment : PreferenceFragmentCompat() {
             trustedNetworkPref(context),
             devicesByIpPref(context),
             bluetoothSupportPref(context),
+            cloudSyncEnabledPref(context),
+            cloudServerUrlPref(context),
+            cloudRoomTokenPref(context),
             exportLogsPref(context),
             checkUpdatesPref(context),
             moreSettingsPref(context),
@@ -245,6 +248,45 @@ class SettingsFragment : PreferenceFragmentCompat() {
         }
     }
 
+    private fun cloudSyncEnabledPref(context: Context) = SwitchPreference(context).apply {
+        key = KEY_CLOUD_ENABLED
+        setDefaultValue(false)
+        title = "Sync Cloud (OCI / NetBird)"
+        summary = "Connect through your Oracle Cloud / umbrelOS relay when away from Bluetooth"
+        onPreferenceChangeListener = Preference.OnPreferenceChangeListener { _, newValue ->
+            val enabled = newValue as Boolean
+            val cloudProvider = BackgroundService.instance?.getCloudLinkProvider()
+            if (enabled) cloudProvider?.onStart() else cloudProvider?.onStop()
+            true
+        }
+    }
+
+    private fun cloudServerUrlPref(context: Context) = EditTextPreference(context).apply {
+        key = KEY_CLOUD_SERVER_URL
+        title = "Cloud Server URL"
+        dialogTitle = "Sync Cloud Server URL"
+        summaryProvider = Preference.SummaryProvider<EditTextPreference> { pref ->
+            pref.text?.takeIf { it.isNotBlank() } ?: "e.g. ws://100.x.x.x:8716"
+        }
+        onPreferenceChangeListener = Preference.OnPreferenceChangeListener { _, _ ->
+            BackgroundService.instance?.getCloudLinkProvider()?.onNetworkChange(null)
+            true
+        }
+    }
+
+    private fun cloudRoomTokenPref(context: Context) = EditTextPreference(context).apply {
+        key = KEY_CLOUD_ROOM_TOKEN
+        title = "Cloud Room Token"
+        dialogTitle = "Sync Cloud Room Token"
+        summaryProvider = Preference.SummaryProvider<EditTextPreference> { pref ->
+            if (pref.text.isNullOrBlank()) "Shared secret token for your devices" else "••••••••"
+        }
+        onPreferenceChangeListener = Preference.OnPreferenceChangeListener { _, _ ->
+            BackgroundService.instance?.getCloudLinkProvider()?.onNetworkChange(null)
+            true
+        }
+    }
+
     private fun exportLogsPref(context: Context) = Preference(context).apply {
         isPersistent = false
         setTitle(R.string.settings_export_logs)
@@ -335,6 +377,9 @@ class SettingsFragment : PreferenceFragmentCompat() {
 
     companion object {
         const val KEY_BLUETOOTH_ENABLED: String = "bluetooth_enabled"
+        const val KEY_CLOUD_ENABLED: String = "cloud_enabled"
+        const val KEY_CLOUD_SERVER_URL: String = "cloud_server_url"
+        const val KEY_CLOUD_ROOM_TOKEN: String = "cloud_room_token"
         const val KEY_APP_THEME: String = "theme_pref"
     }
 }

@@ -45,7 +45,7 @@ public:
 
     int priority() override
     {
-        return 20;
+        return 10;
     }
 
     void enable() override;

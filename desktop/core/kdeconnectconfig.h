@@ -57,6 +57,12 @@ public:
     void setCustomDevices(const QStringList &addresses);
     QStringList customDevices() const;
 
+    // Sync Cloud (OCI / NetBird)
+    QString cloudServerUrl() const;
+    void setCloudServerUrl(const QString &url);
+    QString cloudRoomToken() const;
+    void setCloudRoomToken(const QString &token);
+
     /*
      * Paths for config files, there is no guarantee the directories already exist
      */

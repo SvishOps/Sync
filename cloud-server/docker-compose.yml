@@ -1,0 +1,14 @@
+services:
+  sync-cloud:
+    build: .
+    container_name: sync-cloud
+    restart: unless-stopped
+    ports:
+      - "8716:8716"
+    volumes:
+      - ./data:/data
+    environment:
+      - SYNC_CLOUD_PORT=8716
+      - SYNC_CLOUD_DB=/data/sync_cloud.db
+      # Optional: enforce a specific shared room token (recommended)
+      # - SYNC_ROOM_TOKEN=your-secret-room-token

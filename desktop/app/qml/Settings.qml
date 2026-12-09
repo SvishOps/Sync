@@ -65,6 +65,55 @@ Kirigami.ScrollablePage
             }
         }
 
+        FormCard.FormHeader {
+            title: i18nc("@title:group", "Sync Cloud (OCI / NetBird)")
+        }
+
+        FormCard.FormCard {
+            FormCard.FormTextFieldDelegate {
+                id: cloudUrlField
+                label: i18n("Server URL (e.g. ws://100.x.x.x:8716)")
+                text: cloudUrlProp.value
+                onAccepted: DaemonDbusInterface.setCloudServerUrl(text)
+
+                DBusProperty {
+                    id: cloudUrlProp
+                    object: DaemonDbusInterface
+                    read: "cloudServerUrl"
+                    defaultValue: ""
+                }
+            }
+
+            FormCard.FormDelegateSeparator {}
+
+            FormCard.FormTextFieldDelegate {
+                id: cloudTokenField
+                label: i18n("Room Token")
+                echoMode: TextInput.Password
+                text: cloudTokenProp.value
+                onAccepted: DaemonDbusInterface.setCloudRoomToken(text)
+
+                DBusProperty {
+                    id: cloudTokenProp
+                    object: DaemonDbusInterface
+                    read: "cloudRoomToken"
+                    defaultValue: ""
+                }
+            }
+
+            FormCard.FormDelegateSeparator {}
+
+            FormCard.FormButtonDelegate {
+                text: i18n("Save & Connect Cloud")
+                icon.name: 'network-connect'
+                onClicked: {
+                    DaemonDbusInterface.setCloudServerUrl(cloudUrlField.text)
+                    DaemonDbusInterface.setCloudRoomToken(cloudTokenField.text)
+                    DaemonDbusInterface.setLinkProviderState("cloud", true)
+                }
+            }
+        }
+
         FormCard.FormCard {
             Layout.topMargin: Kirigami.Units.gridUnit
 

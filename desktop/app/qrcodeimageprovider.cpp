@@ -54,8 +54,6 @@ bool isVirtualOrFilteredInterface(const QNetworkInterface &iface)
         QStringLiteral("vmnet"),
         QStringLiteral("virtualbox"),
         QStringLiteral("vbox"),
-        QStringLiteral("tun"),
-        QStringLiteral("tap"),
         QStringLiteral("tailscale"),
         QStringLiteral("zerotier"),
         QStringLiteral("loopback"),
@@ -85,16 +83,26 @@ bool isRfc1918Ipv4(const QHostAddress &addr)
         || ((ip & 0xFFFF0000u) == 0xC0A80000u);
 }
 
+bool isNetBirdIpv4(const QHostAddress &addr)
+{
+    const quint32 ip = addr.toIPv4Address();
+    // 100.64.0.0/10 (CGNAT / NetBird mesh)
+    return (ip & 0xFFC00000u) == 0x64400000u;
+}
+
 QString detectPhysicalLanIpv4()
 {
+    QString netbirdCandidate;
     QString fallbackCandidate;
     const auto interfaces = QNetworkInterface::allInterfaces();
     for (const QNetworkInterface &iface : interfaces) {
         if (isVirtualOrFilteredInterface(iface)) {
             continue;
         }
+        const QString ifaceName = (iface.name() + QLatin1Char(' ') + iface.humanReadableName()).toLower();
+        const bool isNetBirdIface = ifaceName.contains(QStringLiteral("netbird")) || ifaceName.startsWith(QStringLiteral("wt"));
         const auto type = iface.type();
-        const bool isPreferredType = (type == QNetworkInterface::Wifi || type == QNetworkInterface::Ethernet);
+        const bool isPreferredType = !isNetBirdIface && (type == QNetworkInterface::Wifi || type == QNetworkInterface::Ethernet);
         for (const QNetworkAddressEntry &entry : iface.addressEntries()) {
             const QHostAddress ip = entry.ip();
             if (ip.protocol() != QAbstractSocket::IPv4Protocol || ip.isLoopback() || isLinkLocalIpv4(ip)) {
@@ -104,12 +112,14 @@ QString detectPhysicalLanIpv4()
             if (isPreferredType && isRfc1918Ipv4(ip)) {
                 return ipStr;
             }
-            if (fallbackCandidate.isEmpty() || isRfc1918Ipv4(ip)) {
+            if ((isNetBirdIface || isNetBirdIpv4(ip)) && netbirdCandidate.isEmpty()) {
+                netbirdCandidate = ipStr;
+            } else if (fallbackCandidate.isEmpty() || isRfc1918Ipv4(ip)) {
                 fallbackCandidate = ipStr;
             }
         }
     }
-    return fallbackCandidate;
+    return !fallbackCandidate.isEmpty() ? fallbackCandidate : netbirdCandidate;
 }
 
 QString detectBluetoothMac()

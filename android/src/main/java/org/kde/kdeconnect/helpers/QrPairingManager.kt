@@ -67,6 +67,7 @@ object QrPairingManager {
     private const val TAG = "QrPairingManager"
     private const val PAIRING_TIMEOUT_MS = 10_000L
     private val pendingPins = ConcurrentHashMap<String, String>()
+    private val pendingPayloads = ConcurrentHashMap<String, QrPairingPayload>()
     private val callbacks = ConcurrentHashMap<String, (Result<Unit>) -> Unit>()
     private val timeoutRunnables = ConcurrentHashMap<String, Runnable>()
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -92,6 +93,7 @@ object QrPairingManager {
     }
 
     fun onLinkEstablished(context: Context, deviceId: String) {
+        pendingPayloads.remove(deviceId)
         if (pendingPins.remove(deviceId) == null) return
         mainHandler.post {
             try {
@@ -110,11 +112,33 @@ object QrPairingManager {
     }
 
     fun onConnectionFailed(deviceId: String, reason: String) {
+        pendingPayloads.remove(deviceId)
         if (pendingPins.remove(deviceId) == null) return
         notifyResult(deviceId, Result.failure(IOException(reason)))
     }
 
+    fun onBluetoothConnectFailed(macAddress: String) {
+        val entry = pendingPayloads.entries.firstOrNull { it.value.bt.equals(macAddress, ignoreCase = true) } ?: return
+        val payload = entry.value
+        if (payload.ip.isEmpty()) {
+            onConnectionFailed(payload.id, "Bluetooth connection to ${payload.name} failed")
+            return
+        }
+        Log.i(TAG, "Bluetooth QR pairing to ${payload.bt} failed; falling back to LAN/NetBird ${payload.ip}:${payload.port}")
+        scope.launch {
+            val lanProvider = BackgroundService.instance?.getLanLinkProvider()
+            val wifiConnected = lanProvider?.connectDirect(payload.ip, payload.port, payload.id, 4000) == true
+            if (!wifiConnected && pendingPins.containsKey(payload.id)) {
+                onConnectionFailed(
+                    payload.id,
+                    "Bluetooth and Wi-Fi connection to ${payload.name} (${payload.ip}:${payload.port}) failed."
+                )
+            }
+        }
+    }
+
     fun cancelQrPairing(deviceId: String) {
+        pendingPayloads.remove(deviceId)
         pendingPins.remove(deviceId)
         callbacks.remove(deviceId)
         timeoutRunnables.remove(deviceId)?.let { mainHandler.removeCallbacks(it) }
@@ -133,6 +157,7 @@ object QrPairingManager {
     ) {
         cancelQrPairing(payload.id)
         pendingPins[payload.id] = payload.cert
+        pendingPayloads[payload.id] = payload
         callbacks[payload.id] = onResult
 
         val timeoutRunnable = Runnable {
@@ -159,21 +184,21 @@ object QrPairingManager {
             val lanProvider = service?.getLanLinkProvider()
             val btProvider = service?.getBluetoothLinkProvider()
 
-            // Primary: Direct Wi-Fi TCP connection with 4s timeout
-            val wifiConnected = payload.ip.isNotEmpty() &&
-                lanProvider?.connectDirect(payload.ip, payload.port, payload.id, 4000) == true
-            if (wifiConnected) {
-                return@launch
-            }
-
-            // Fallback: Bluetooth RFCOMM if Wi-Fi failed/timed out and BT MAC is present
+            // 1. Primary: Bluetooth RFCOMM if BT MAC is present
             if (!payload.bt.isNullOrEmpty() && btProvider != null) {
-                Log.i(TAG, "Wi-Fi direct connect failed/timed out; falling back to Bluetooth ${payload.bt}")
+                Log.i(TAG, "Attempting primary Bluetooth QR pairing to ${payload.bt}")
                 btProvider.onStart()
                 val btOk = btProvider.connectToMac(payload.bt)
                 if (btOk) {
                     return@launch
                 }
+            }
+
+            // 2. Fallback: Direct Wi-Fi / NetBird TCP connection with 4s timeout
+            val wifiConnected = payload.ip.isNotEmpty() &&
+                lanProvider?.connectDirect(payload.ip, payload.port, payload.id, 4000) == true
+            if (wifiConnected) {
+                return@launch
             }
 
             pendingPins.remove(payload.id)

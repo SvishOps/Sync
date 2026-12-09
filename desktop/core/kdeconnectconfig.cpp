@@ -97,7 +97,7 @@ void KdeConnectConfig::setDisabledLinkProviders(const QStringList disabledProvid
 
 QStringList KdeConnectConfig::disabledLinkProviders() const
 {
-    return d->m_config->value(QStringLiteral("disabled_providers_v2"), QStringList{QStringLiteral("loopback")}).toStringList();
+    return d->m_config->value(QStringLiteral("disabled_providers_v2"), QStringList{QStringLiteral("cloud"), QStringLiteral("loopback")}).toStringList();
 }
 
 static DeviceType detectPlatformDeviceType()
@@ -478,4 +478,26 @@ void KdeConnectConfig::generateCertificate(const QString &certPath)
     if (error) {
         Daemon::instance()->reportError(QStringLiteral("KDE Connect"), i18n("Could not store certificate file: %1", certPath));
     }
+}
+
+QString KdeConnectConfig::cloudServerUrl() const
+{
+    return d->m_config->value(QStringLiteral("cloud_server_url"), QString()).toString();
+}
+
+void KdeConnectConfig::setCloudServerUrl(const QString &url)
+{
+    d->m_config->setValue(QStringLiteral("cloud_server_url"), url.trimmed());
+    d->m_config->sync();
+}
+
+QString KdeConnectConfig::cloudRoomToken() const
+{
+    return d->m_config->value(QStringLiteral("cloud_room_token"), QString()).toString();
+}
+
+void KdeConnectConfig::setCloudRoomToken(const QString &token)
+{
+    d->m_config->setValue(QStringLiteral("cloud_room_token"), token.trimmed());
+    d->m_config->sync();
 }

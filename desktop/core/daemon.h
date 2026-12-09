@@ -71,6 +71,11 @@ public Q_SLOTS:
     /// Set the state of a link provider.
     Q_SCRIPTABLE void setLinkProviderState(const QString &linkProvider, bool enabled);
 
+    Q_SCRIPTABLE QString cloudServerUrl() const;
+    Q_SCRIPTABLE void setCloudServerUrl(const QString &url);
+    Q_SCRIPTABLE QString cloudRoomToken() const;
+    Q_SCRIPTABLE void setCloudRoomToken(const QString &token);
+
     Q_SCRIPTABLE virtual void sendSimpleNotification(const QString &eventId, const QString &title, const QString &text, const QString &iconName) = 0;
 
 Q_SIGNALS:

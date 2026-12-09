@@ -21,6 +21,8 @@ target_sources(kdeconnectcore PRIVATE
     backends/linkprovider.cpp
     backends/devicelink.cpp
     backends/pairinghandler.cpp
+    backends/cloud/cloudlinkprovider.cpp
+    backends/cloud/clouddevicelink.cpp
 
     kdeconnectplugin.cpp
     kdeconnectpluginconfig.cpp

@@ -23,6 +23,7 @@
 #endif
 
 #include "backends/devicelink.h"
+#include "backends/cloud/cloudlinkprovider.h"
 #include "backends/lan/lanlinkprovider.h"
 #include "backends/linkprovider.h"
 #include "backends/loopback/loopbacklinkprovider.h"
@@ -85,6 +86,8 @@ void Daemon::init()
         d->m_linkProviders.insert(new BluetoothLinkProvider(disabledLinkProviders.contains(QStringLiteral("bluetooth"))));
         qCDebug(KDECONNECT_CORE) << "Constructed BluetoothLinkProvider Backend";
 #endif
+        d->m_linkProviders.insert(new CloudLinkProvider(disabledLinkProviders.contains(QStringLiteral("cloud"))));
+        qCDebug(KDECONNECT_CORE) << "Constructed CloudLinkProvider Backend";
 #ifdef KDECONNECT_LOOPBACK
         d->m_linkProviders.insert(new LoopbackLinkProvider(disabledLinkProviders.contains(QStringLiteral("loopback"))));
         qCDebug(KDECONNECT_CORE) << "Constructed LoopbackLinkProvider Backend";
@@ -207,6 +210,28 @@ void Daemon::setLinkProviderState(const QString &linkProviderName, bool enabled)
 
     configInstance.setDisabledLinkProviders(disabledLinkProviders);
     Q_EMIT linkProvidersChanged(linkProviders());
+}
+
+QString Daemon::cloudServerUrl() const
+{
+    return KdeConnectConfig::instance().cloudServerUrl();
+}
+
+void Daemon::setCloudServerUrl(const QString &url)
+{
+    KdeConnectConfig::instance().setCloudServerUrl(url);
+    forceOnNetworkChange();
+}
+
+QString Daemon::cloudRoomToken() const
+{
+    return KdeConnectConfig::instance().cloudRoomToken();
+}
+
+void Daemon::setCloudRoomToken(const QString &token)
+{
+    KdeConnectConfig::instance().setCloudRoomToken(token);
+    forceOnNetworkChange();
 }
 
 QStringList Daemon::devices(bool onlyReachable, bool onlyTrusted) const

@@ -146,7 +146,7 @@ class BluetoothLinkProvider(private val context: Context) : BaseLinkProvider() {
 
     override val name: String = "BluetoothLinkProvider"
 
-    override val priority: Int = 10
+    override val priority: Int = 30
 
     fun disconnectedLink(link: BluetoothLink, remoteAddress: BluetoothDevice?) {
         Log.i("BluetoothLinkProvider", "disconnectedLink called")
@@ -560,11 +560,13 @@ class BluetoothLinkProvider(private val context: Context) : BaseLinkProvider() {
                     override fun onFailure(e: Throwable) {
                         Log.w("BTLinkProvider/Client", "Failed to send identity packet np2 to ${device.address}: ${e.message}")
                         rejectConnection(device, socket, connection ?: socket)
+                        QrPairingManager.onBluetoothConnectFailed(device.address)
                     }
                 }, true)
             } catch (e: Exception) {
                 Log.e("BTLinkProvider/Client", "Connection lost/disconnected on ${device.address}", e)
                 rejectConnection(device, socket, connection ?: socket)
+                QrPairingManager.onBluetoothConnectFailed(device.address)
             }
         }
     }

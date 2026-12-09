@@ -30,6 +30,7 @@ import androidx.lifecycle.MutableLiveData
 import org.kde.kdeconnect.backends.BaseLinkProvider
 import org.kde.kdeconnect.backends.BaseLinkProvider.ConnectionReceiver
 import org.kde.kdeconnect.backends.bluetooth.BluetoothLinkProvider
+import org.kde.kdeconnect.backends.cloud.CloudLinkProvider
 import org.kde.kdeconnect.backends.lan.LanLinkProvider
 import org.kde.kdeconnect.helpers.NotificationHelper
 import org.kde.kdeconnect.plugins.clipboard.ClipboardFloatingActivity
@@ -68,9 +69,10 @@ class BackgroundService : Service() {
     }
 
     private fun registerLinkProviders() {
+        linkProviders.add(BluetoothLinkProvider(this))
+        linkProviders.add(CloudLinkProvider(this))
         linkProviders.add(LanLinkProvider(this))
         //linkProviders.add(org.kde.kdeconnect.backends.loopback.LoopbackLinkProvider(this))
-        linkProviders.add(BluetoothLinkProvider(this))
     }
 
     fun getLanLinkProvider(): LanLinkProvider? =
@@ -78,6 +80,9 @@ class BackgroundService : Service() {
 
     fun getBluetoothLinkProvider(): BluetoothLinkProvider? =
         linkProviders.filterIsInstance<BluetoothLinkProvider>().firstOrNull()
+
+    fun getCloudLinkProvider(): CloudLinkProvider? =
+        linkProviders.filterIsInstance<CloudLinkProvider>().firstOrNull()
 
     private fun onNetworkChange(network: Network?) {
         if (!initialized) {
