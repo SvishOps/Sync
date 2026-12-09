@@ -48,8 +48,8 @@ Section "Sync" SecMain
   ; Windows Firewall allow rules for Sync (TCP/UDP 1714-1764)
   nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Sync (TCP 1714-1764)"'
   nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Sync (UDP 1714-1764)"'
-  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="Sync (TCP 1714-1764)" dir=in action=allow protocol=TCP localport=1714-1764 profile=private enable=yes'
-  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="Sync (UDP 1714-1764)" dir=in action=allow protocol=UDP localport=1714-1764 profile=private enable=yes'
+  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="Sync (TCP 1714-1764)" dir=in action=allow protocol=TCP localport=1714-1764 profile=any enable=yes'
+  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="Sync (UDP 1714-1764)" dir=in action=allow protocol=UDP localport=1714-1764 profile=any enable=yes'
 
   ; Uninstaller & Add/Remove Programs registration
   WriteUninstaller "$INSTDIR\Uninstall.exe"

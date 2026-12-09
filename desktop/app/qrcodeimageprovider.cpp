@@ -177,8 +177,8 @@ bool QrPairingHelper::configureWindowsFirewall()
     const wchar_t *params = L"-NoProfile -ExecutionPolicy Bypass -Command \""
         L"netsh advfirewall firewall delete rule name='Sync (TCP 1714-1764)' 2>&1 | Out-Null; "
         L"netsh advfirewall firewall delete rule name='Sync (UDP 1714-1764)' 2>&1 | Out-Null; "
-        L"netsh advfirewall firewall add rule name='Sync (TCP 1714-1764)' dir=in action=allow protocol=TCP localport=1714-1764 profile=private,domain enable=yes; "
-        L"netsh advfirewall firewall add rule name='Sync (UDP 1714-1764)' dir=in action=allow protocol=UDP localport=1714-1764 profile=private,domain enable=yes\"";
+        L"netsh advfirewall firewall add rule name='Sync (TCP 1714-1764)' dir=in action=allow protocol=TCP localport=1714-1764 profile=any enable=yes; "
+        L"netsh advfirewall firewall add rule name='Sync (UDP 1714-1764)' dir=in action=allow protocol=UDP localport=1714-1764 profile=any enable=yes\"";
     HINSTANCE res = ShellExecuteW(nullptr, L"runas", L"powershell.exe", params, nullptr, SW_HIDE);
     return reinterpret_cast<intptr_t>(res) > 32;
 #else

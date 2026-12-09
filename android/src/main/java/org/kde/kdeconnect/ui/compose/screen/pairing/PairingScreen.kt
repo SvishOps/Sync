@@ -118,21 +118,15 @@ private fun PairingScreenContent(
                 state = lazyListState
             ) {
                 item {
-                    Spacer(modifier = Modifier.height(10.dp))
-                    SyncHeaderBanner(
-                        connectedCount = uiState.connected.size,
-                        availableCount = uiState.available.size,
-                        isWifiAvailable = uiState.isWifiAvailable
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
+                            .clip(RoundedCornerShape(18.dp))
                             .clickable { onScanQrClick() },
-                        shape = RoundedCornerShape(16.dp),
-                        color = Color(0xFF49B694).copy(alpha = 0.14f),
-                        border = BorderStroke(1.dp, Color(0xFF49B694).copy(alpha = 0.45f))
+                        shape = RoundedCornerShape(18.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, Color(0xFF49B694).copy(alpha = 0.4f))
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
@@ -140,7 +134,7 @@ private fun PairingScreenContent(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(40.dp)
+                                    .size(42.dp)
                                     .background(Color(0xFF49B694), RoundedCornerShape(12.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -151,7 +145,7 @@ private fun PairingScreenContent(
                                     modifier = Modifier.size(22.dp)
                                 )
                             }
-                            Spacer(modifier = Modifier.width(12.dp))
+                            Spacer(modifier = Modifier.width(14.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 androidx.compose.material3.Text(
                                     text = "Scan QR to Pair",
@@ -160,7 +154,7 @@ private fun PairingScreenContent(
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 KdeBodySmallText(
-                                    text = "Instant Wi-Fi & Bluetooth pairing with Sync Desktop",
+                                    text = "Point your camera at Sync Desktop",
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
@@ -242,87 +236,6 @@ private fun PairingScreenContent(
 }
 
 @Composable
-private fun SyncHeaderBanner(
-    connectedCount: Int,
-    availableCount: Int,
-    isWifiAvailable: Boolean
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            val appContext = LocalContext.current
-            val appIconBitmap = remember(appContext) {
-                ContextCompat.getDrawable(appContext, R.mipmap.ic_launcher_round)
-                    ?.toBitmap(width = 144, height = 144)
-                    ?.asImageBitmap()
-            }
-            if (appIconBitmap != null) {
-                Image(
-                    bitmap = appIconBitmap,
-                    contentDescription = stringResource(id = R.string.kde_connect),
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                )
-            } else {
-                Image(
-                    painter = painterResource(id = R.drawable.ic_notification),
-                    contentDescription = stringResource(id = R.string.kde_connect),
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                )
-            }
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 14.dp)
-            ) {
-                KdeBodyLargeText(
-                    text = stringResource(id = R.string.kde_connect),
-                    fontSize = 19.sp,
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(
-                                when {
-                                    connectedCount > 0 -> Color(0xFF34C759)
-                                    availableCount > 0 || isWifiAvailable -> Color(0xFF007AFF)
-                                    else -> Color(0xFF8E8E93)
-                                }
-                            )
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    KdeBodySmallText(
-                        text = when {
-                            connectedCount > 0 -> "$connectedCount connected • Pull to refresh"
-                            availableCount > 0 -> "$availableCount nearby • Tap to pair"
-                            isWifiAvailable -> "Searching on Wi-Fi • Pull to refresh"
-                            else -> "Connect to Wi-Fi to sync"
-                        },
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 13.sp,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun PairingExplanations(
     uiState: PairingUiState,
     onWifiSettingsClick: () -> Unit,
@@ -357,9 +270,7 @@ private fun PairingExplanations(
         val someDevicesReachable = uiState.available.isNotEmpty() || uiState.connected.isNotEmpty()
 
         if (someDevicesReachable || uiState.isWifiAvailable) {
-            if (uiState.isTrustedNetwork) {
-                PairingExplanationRow(text = stringResource(R.string.pairing_description))
-            } else {
+            if (!uiState.isTrustedNetwork) {
                 PairingExplanationRow(
                     text = stringResource(R.string.on_non_trusted_message),
                     icon = R.drawable.ic_warning
@@ -467,7 +378,7 @@ fun EmptyPlaceholder() {
             )
             Spacer(modifier = Modifier.height(4.dp))
             KdeBodySmallText(
-                text = stringResource(R.string.device_list_empty),
+                text = "Open Sync on your computer on the same Wi-Fi network, or tap Scan QR to Pair above.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )

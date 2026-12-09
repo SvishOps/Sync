@@ -159,9 +159,9 @@ object QrPairingManager {
             val lanProvider = service?.getLanLinkProvider()
             val btProvider = service?.getBluetoothLinkProvider()
 
-            // Primary: Direct Wi-Fi TCP connection with 2s timeout
+            // Primary: Direct Wi-Fi TCP connection with 4s timeout
             val wifiConnected = payload.ip.isNotEmpty() &&
-                lanProvider?.connectDirect(payload.ip, payload.port, payload.id, 2000) == true
+                lanProvider?.connectDirect(payload.ip, payload.port, payload.id, 4000) == true
             if (wifiConnected) {
                 return@launch
             }
