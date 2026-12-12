@@ -2,7 +2,9 @@
 <resources>
     <color name="launcher_background">#F9DF9F</color>
     <color name="sync_blue">#007AFF</color>
-    <color name="sync_mint">#49B694</color>
-    <color name="sync_bg_light">#F2F2F7</color>
-    <color name="sync_bg_dark">#000000</color>
+    <color name="sync_mint">#34B28A</color>
+    <color name="sync_bg_light">#F4F5F7</color>
+    <color name="sync_bg_dark">#0E1014</color>
+    <color name="sync_surface_light">#FFFFFF</color>
+    <color name="sync_surface_dark">#1A1D24</color>
 </resources>

@@ -42,11 +42,9 @@ private fun KdeText(
         textAlign = textAlign,
         maxLines = maxLines,
         modifier = if (onClick != null) {
-            modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick)
+            modifier.clickable(onClick = onClick)
         } else {
-            modifier.fillMaxWidth()
+            modifier
         }
     )
 }

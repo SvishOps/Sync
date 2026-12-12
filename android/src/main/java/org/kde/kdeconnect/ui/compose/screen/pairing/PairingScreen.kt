@@ -9,9 +9,10 @@ package org.kde.kdeconnect.ui.compose.screen.pairing
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -21,43 +22,36 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Surface
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
-import androidx.core.graphics.drawable.toBitmap
 import org.kde.kdeconnect.extensions.safeDrawingBottomPadding
 import org.kde.kdeconnect.ui.compose.KdeTheme
-import org.kde.kdeconnect.ui.compose.components.KdeBodyLargeText
-import org.kde.kdeconnect.ui.compose.components.KdeBodyMediumText
-import org.kde.kdeconnect.ui.compose.components.KdeBodySmallText
-import org.kde.kdeconnect.ui.compose.components.KdeCard
 import org.kde.kdeconnect.ui.compose.components.KdeThemePreviews
 import org.kde.kdeconnect.ui.compose.components.SectionHeader
 import org.kde.kdeconnect.ui.compose.model.device.DeviceUiModel
@@ -101,6 +95,8 @@ private fun PairingScreenContent(
     onScanQrClick: () -> Unit = {},
     onRefresh: () -> Unit = {}
 ) {
+    val bottomInset = safeDrawingBottomPadding().calculateBottomPadding()
+
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
@@ -111,55 +107,17 @@ private fun PairingScreenContent(
             state = pullRefreshState
         ) {
             LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 16.dp),
-                contentPadding = safeDrawingBottomPadding(),
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = 12.dp,
+                    bottom = bottomInset + 16.dp
+                ),
                 state = lazyListState
             ) {
                 item {
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(18.dp))
-                            .clickable { onScanQrClick() },
-                        shape = RoundedCornerShape(18.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, Color(0xFF49B694).copy(alpha = 0.4f))
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(42.dp)
-                                    .background(Color(0xFF49B694), RoundedCornerShape(12.dp)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Image(
-                                    painter = painterResource(id = R.drawable.ic_qr_code_scanner_24dp),
-                                    contentDescription = null,
-                                    colorFilter = ColorFilter.tint(Color.White),
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(14.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                androidx.compose.material3.Text(
-                                    text = "Scan QR to Pair",
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                KdeBodySmallText(
-                                    text = "Point your camera at Sync Desktop",
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
+                    ScanQrHeroCard(onClick = onScanQrClick)
                     Spacer(modifier = Modifier.height(8.dp))
                 }
 
@@ -182,12 +140,10 @@ private fun PairingScreenContent(
                         EmptyPlaceholder()
                     }
                 } else {
-                    item {
-                        Spacer(modifier = Modifier.height(4.dp))
-                    }
                     itemsIndexed(
                         items = uiState.connected,
-                        key = { _, connectedDevice -> connectedDevice.id }) { _, connectedDevice ->
+                        key = { _, connectedDevice -> connectedDevice.id }
+                    ) { _, connectedDevice ->
                         CardContent(
                             device = connectedDevice,
                             onClick = onClick
@@ -200,12 +156,10 @@ private fun PairingScreenContent(
                     item {
                         SectionHeader(title = stringResource(id = R.string.category_not_paired_devices))
                     }
-                    item {
-                        Spacer(modifier = Modifier.height(4.dp))
-                    }
                     itemsIndexed(
                         items = uiState.available,
-                        key = { _, availableDevice -> availableDevice.id }) { _, availableDevice ->
+                        key = { _, availableDevice -> availableDevice.id }
+                    ) { _, availableDevice ->
                         CardContent(
                             device = availableDevice,
                             onClick = onClick
@@ -218,12 +172,10 @@ private fun PairingScreenContent(
                     item {
                         SectionHeader(title = stringResource(id = R.string.category_remembered_devices))
                     }
-                    item {
-                        Spacer(modifier = Modifier.height(4.dp))
-                    }
                     itemsIndexed(
                         items = uiState.remembered,
-                        key = { _, rememberedDevice -> rememberedDevice.id }) { _, rememberedDevice ->
+                        key = { _, rememberedDevice -> rememberedDevice.id }
+                    ) { _, rememberedDevice ->
                         CardContent(
                             device = rememberedDevice,
                             onClick = onClick
@@ -231,6 +183,61 @@ private fun PairingScreenContent(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ScanQrHeroCard(onClick: () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.28f)),
+        onClick = onClick
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(MaterialTheme.colorScheme.secondary),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_qr_code_scanner_24dp),
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            Spacer(modifier = Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Scan QR to Pair",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = "Instant Wi-Fi & Bluetooth pairing with Sync Desktop",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            Icon(
+                painter = painterResource(id = R.drawable.outline_arrow_right_24),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.secondary,
+                modifier = Modifier.size(20.dp)
+            )
         }
     }
 }
@@ -296,9 +303,9 @@ fun PairingExplanationRow(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         onClick = { onClick?.invoke() },
         enabled = onClick != null
     ) {
@@ -325,10 +332,21 @@ fun PairingExplanationRow(
                 }
                 Spacer(modifier = Modifier.width(12.dp))
             }
-            KdeBodyMediumText(
+            Text(
                 text = text,
-                onClick = { onClick?.invoke() }
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f)
             )
+            if (onClick != null) {
+                Spacer(modifier = Modifier.width(8.dp))
+                Icon(
+                    painter = painterResource(id = R.drawable.outline_arrow_right_24),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
         }
     }
 }
@@ -346,20 +364,20 @@ fun EmptyPlaceholder() {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 6.dp),
+            .padding(vertical = 4.dp),
         shape = RoundedCornerShape(22.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 22.dp),
+                .padding(horizontal = 24.dp, vertical = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
+                    .size(52.dp)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center
@@ -368,17 +386,21 @@ fun EmptyPlaceholder() {
                     painter = painterResource(id = R.drawable.ic_wifi),
                     contentDescription = null,
                     colorFilter = ColorFilter.tint(color = MaterialTheme.colorScheme.primary),
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(24.dp)
                 )
             }
-            Spacer(modifier = Modifier.height(10.dp))
-            KdeBodyLargeText(
+            Spacer(modifier = Modifier.height(14.dp))
+            Text(
                 text = "No Devices Connected",
-                fontSize = 16.sp
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center
             )
-            Spacer(modifier = Modifier.height(4.dp))
-            KdeBodySmallText(
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
                 text = "Open Sync on your computer on the same Wi-Fi network, or tap Scan QR to Pair above.",
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
@@ -394,10 +416,10 @@ private fun CardContent(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 5.dp),
-        shape = RoundedCornerShape(22.dp),
+            .padding(vertical = 4.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         onClick = { onClick(device.id) }
     ) {
         PairingScreenCardContent(device = device)
@@ -406,17 +428,28 @@ private fun CardContent(
 
 @Composable
 private fun PairingScreenCardContent(device: DeviceUiModel) {
+    val statusColor = when {
+        device.isReachable && device.isPaired -> Color(0xFF22C55E)
+        device.isReachable -> MaterialTheme.colorScheme.primary
+        else -> Color(0xFF8E8E93)
+    }
+    val statusLabel = when {
+        device.isReachable && device.isPaired -> "Connected"
+        device.isReachable -> "Available to pair"
+        else -> "Offline"
+    }
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 64.dp)
-            .padding(horizontal = 18.dp, vertical = 16.dp),
+            .defaultMinSize(minHeight = 68.dp)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (device.icon > 0) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
+                    .size(46.dp)
                     .clip(CircleShape)
                     .background(
                         if (device.isReachable) MaterialTheme.colorScheme.primaryContainer
@@ -438,32 +471,49 @@ private fun PairingScreenCardContent(device: DeviceUiModel) {
         Column(
             modifier = Modifier
                 .weight(1f)
-                .padding(start = 14.dp)
+                .padding(horizontal = 14.dp)
         ) {
-            KdeBodyLargeText(
+            Text(
                 text = device.name,
-                fontSize = 17.sp,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
+            Spacer(modifier = Modifier.height(3.dp))
             if (device.summaryRes > 0) {
-                KdeBodySmallText(
+                Text(
                     text = stringResource(id = device.summaryRes),
-                    color = Color(0xFFFF3B30),
-                    fontSize = 13.sp,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color(0xFFE53935),
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
+            } else {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(statusColor)
+                    )
+                    Text(
+                        text = statusLabel,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
-        Box(
-            modifier = Modifier
-                .size(10.dp)
-                .clip(CircleShape)
-                .background(
-                    when {
-                        device.isReachable && device.isPaired -> Color(0xFF34C759)
-                        device.isReachable -> Color(0xFF007AFF)
-                        else -> Color(0xFF8E8E93)
-                    }
-                )
+        Icon(
+            painter = painterResource(id = R.drawable.outline_arrow_right_24),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+            modifier = Modifier.size(20.dp)
         )
     }
 }

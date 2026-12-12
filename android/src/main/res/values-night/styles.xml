@@ -10,10 +10,10 @@
         <item name="colorSecondaryContainer">#10382C</item>
         <item name="colorOnSecondaryContainer">#C6F2E4</item>
         <item name="android:colorBackground">@color/sync_bg_dark</item>
-        <item name="colorSurface">#1C1C1E</item>
-        <item name="colorSurfaceContainer">#1C1C1E</item>
-        <item name="colorSurfaceContainerLow">#121214</item>
-        <item name="colorOutlineVariant">#2C2C2E</item>
+        <item name="colorSurface">@color/sync_surface_dark</item>
+        <item name="colorSurfaceContainer">@color/sync_surface_dark</item>
+        <item name="colorSurfaceContainerLow">#13161C</item>
+        <item name="colorOutlineVariant">#2A2E39</item>
 
         <item name="materialCardViewStyle">@style/KdeConnectCardStyle</item>
         <item name="alertDialogTheme">@style/KdeConnectDialogStyle</item>

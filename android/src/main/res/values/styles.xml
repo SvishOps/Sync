@@ -16,10 +16,10 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
         <item name="colorSecondaryContainer">#E0F4EE</item>
         <item name="colorOnSecondaryContainer">#104032</item>
         <item name="android:colorBackground">@color/sync_bg_light</item>
-        <item name="colorSurface">#FFFFFF</item>
-        <item name="colorSurfaceContainer">#FFFFFF</item>
-        <item name="colorSurfaceContainerLow">#F2F2F7</item>
-        <item name="colorOutlineVariant">#E5E5EA</item>
+        <item name="colorSurface">@color/sync_surface_light</item>
+        <item name="colorSurfaceContainer">@color/sync_surface_light</item>
+        <item name="colorSurfaceContainerLow">@color/sync_bg_light</item>
+        <item name="colorOutlineVariant">#E4E6EC</item>
 
         <item name="materialCardViewStyle">@style/KdeConnectCardStyle</item>
 
@@ -46,7 +46,13 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
         <item name="android:windowLightStatusBar">?attr/isLightTheme</item>
     </style>
 
-    <style name="KdeConnectTheme.Toolbar" parent="Widget.AppCompat.Toolbar">
+    <style name="KdeConnectTheme.Toolbar" parent="Widget.Material3.Toolbar">
+        <item name="titleTextAppearance">@style/SyncToolbarTitleTextAppearance</item>
+    </style>
+
+    <style name="SyncToolbarTitleTextAppearance" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:textSize">20sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
     </style>
 
     <style name="KdeConnectDialogStyle" parent="ThemeOverlay.Material3.MaterialAlertDialog">
