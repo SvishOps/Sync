@@ -114,20 +114,23 @@ jobs:
           $bpDir = "C:\CraftRoot\windows-cl-msvc2022-x86_64\etc\blueprints\locations\craft-blueprints-kde"
           if ((Test-Path $bpDir) -and -not (Test-Path "$bpDir\libs\libzstd\libzstd.py")) {
               git -C $bpDir checkout -- . 2>$null
-              $hasZstd = Test-Path "$bpDir\libs\zstd\zstd.py"
-              Get-ChildItem -Path $bpDir -Recurse -Filter "*.py" | ForEach-Object {
-                  $content = Get-Content $_.FullName -Raw
-                  if ($content -match 'libs/libzstd') {
-                      if ($hasZstd) {
-                          Set-Content -Path $_.FullName -Value ($content -replace 'libs/libzstd', 'libs/zstd') -NoNewline
-                      } else {
-                          $lines = (Get-Content $_.FullName) | ForEach-Object {
-                              if ($_ -match '^(\s*).*libs/libzstd') { "$($Matches[1])pass" } else { $_ }
-                          }
-                          Set-Content -Path $_.FullName -Value $lines
-                      }
-                  }
-              }
+              New-Item -ItemType Directory -Path "$bpDir\libs\libzstd" -Force | Out-Null
+              $libzstdPy = @"
+import info
+from Package.VirtualPackageBase import VirtualPackageBase
+
+
+class subinfo(info.infoclass):
+    def setTargets(self):
+        self.targets["virtual"] = ""
+        self.defaultTarget = "virtual"
+
+
+class Package(VirtualPackageBase):
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+"@
+              Set-Content -Path "$bpDir\libs\libzstd\libzstd.py" -Value $libzstdPy
           }
           $settingsFiles = Get-ChildItem -Path C:\CraftRoot -Recurse -Filter "CraftSettings.ini" -ErrorAction SilentlyContinue
           foreach ($f in $settingsFiles) {
