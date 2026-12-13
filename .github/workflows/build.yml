@@ -115,22 +115,20 @@ jobs:
           if ((Test-Path $bpDir) -and -not (Test-Path "$bpDir\libs\libzstd\libzstd.py")) {
               git -C $bpDir checkout -- . 2>$null
               New-Item -ItemType Directory -Path "$bpDir\libs\libzstd" -Force | Out-Null
-              $libzstdPy = @"
-import info
-from Package.VirtualPackageBase import VirtualPackageBase
-
-
-class subinfo(info.infoclass):
-    def setTargets(self):
-        self.targets["virtual"] = ""
-        self.defaultTarget = "virtual"
-
-
-class Package(VirtualPackageBase):
-    def __init__(self, **kwargs):
-        super().__init__(**kwargs)
-"@
-              Set-Content -Path "$bpDir\libs\libzstd\libzstd.py" -Value $libzstdPy
+              $libzstdLines = @(
+                  'import info'
+                  'from Package.VirtualPackageBase import VirtualPackageBase'
+                  ''
+                  'class subinfo(info.infoclass):'
+                  '    def setTargets(self):'
+                  '        self.targets["virtual"] = ""'
+                  '        self.defaultTarget = "virtual"'
+                  ''
+                  'class Package(VirtualPackageBase):'
+                  '    def __init__(self, **kwargs):'
+                  '        super().__init__(**kwargs)'
+              )
+              Set-Content -Path "$bpDir\libs\libzstd\libzstd.py" -Value $libzstdLines
           }
           $settingsFiles = Get-ChildItem -Path C:\CraftRoot -Recurse -Filter "CraftSettings.ini" -ErrorAction SilentlyContinue
           foreach ($f in $settingsFiles) {
