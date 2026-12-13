@@ -81,9 +81,9 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: C:\CraftRoot
-          key: craft-win-qt6-v4-${{ github.run_id }}
+          key: craft-win-qt6-v5-${{ github.run_id }}
           restore-keys: |
-            craft-win-qt6-v4-
+            craft-win-qt6-v5-
       - name: Setup KDE Craft (craftmaster)
         shell: pwsh
         timeout-minutes: 300
@@ -135,7 +135,7 @@ jobs:
                   Add-Content -Path $f.FullName -Value "`n[ShortPath]`nDriveLetter = R:`n"
               }
           }
-          python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c --install-deps kde/applications/kdeconnect-kde
+          python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c -vv --install-deps kde/applications/kdeconnect-kde
       - name: Build & Package Sync Desktop
         shell: pwsh
         timeout-minutes: 50
@@ -161,10 +161,10 @@ jobs:
           Remove-Item -Recurse -Force C:\CraftRoot\download -ErrorAction SilentlyContinue
       - name: Save KDE Craft Cache
         uses: actions/cache/save@v4
-        if: always()
+        if: success()
         with:
           path: C:\CraftRoot
-          key: craft-win-qt6-v4-${{ github.run_id }}
+          key: craft-win-qt6-v5-${{ github.run_id }}
       - name: Upload Windows Installer
         uses: actions/upload-artifact@v4
         with:
