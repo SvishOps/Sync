@@ -123,8 +123,9 @@ jobs:
 
           [windows-cl-msvc2022-x86_64]
           General/ABI = windows-cl-msvc2022-x86_64
-          General/UseCache = True
-          Packager/RepositoryUrl = https://files.kde.org/craft/Qt6/26.10/windows/cl/msvc2022/x86_64
+          Packager/UseCache = True
+          Packager/RepositoryUrl = https://files.kde.org/craft/Qt6
+          Packager/CacheVersion = 26.10
           ShortPath/DriveLetter = R:
           ShortPath/JunctionDir = C:/_
           "@
