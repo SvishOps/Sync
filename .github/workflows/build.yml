@@ -124,6 +124,7 @@ jobs:
           [windows-cl-msvc2022-x86_64]
           General/ABI = windows-cl-msvc2022-x86_64
           General/UseCache = True
+          Packager/RepositoryUrl = https://files.kde.org/craft/Qt6/26.10/windows/cl/msvc2022/x86_64
           ShortPath/DriveLetter = R:
           ShortPath/JunctionDir = C:/_
           "@
@@ -133,6 +134,13 @@ jobs:
           if ($needSetup) {
               python C:\craftmaster\CraftMaster.py --setup --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c --add-blueprint-repository https://invent.kde.org/packaging/craft-blueprints-kde.git
               if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+              $bpDir = "C:\CraftRoot\windows-cl-msvc2022-x86_64\etc\blueprints\locations\craft-blueprints-kde"
+              git -C $bpDir fetch --depth 1 origin c5eeb30f4
+              if ($LASTEXITCODE -eq 0) { git -C $bpDir checkout FETCH_HEAD }
+              $craftBp = "C:\CraftRoot\windows-cl-msvc2022-x86_64\craft\blueprints"
+              if ((Test-Path "$craftBp\libs\libzstd") -and (Test-Path "$bpDir\libs\libzstd")) {
+                  Remove-Item -Recurse -Force "$bpDir\libs\libzstd"
+              }
           }
           $settingsFiles = Get-ChildItem -Path C:\CraftRoot -Recurse -Filter "CraftSettings.ini" -ErrorAction SilentlyContinue
           foreach ($f in $settingsFiles) {
