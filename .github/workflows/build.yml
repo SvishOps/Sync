@@ -88,7 +88,18 @@ jobs:
       - name: Free Runner Disk Space
         shell: pwsh
         run: |
-          Remove-Item -Recurse -Force C:\Strawberry, C:\msys64 -ErrorAction SilentlyContinue
+          Remove-Item -Recurse -Force `
+            C:\Strawberry, `
+            C:\msys64, `
+            C:\Android, `
+            C:\ProgramData\chocolatey, `
+            "C:\Program Files\dotnet", `
+            C:\hostedtoolcache\CodeQL, `
+            C:\hostedtoolcache\go, `
+            C:\hostedtoolcache\Ruby, `
+            C:\hostedtoolcache\Java, `
+            C:\hostedtoolcache\node `
+            -ErrorAction SilentlyContinue
           Remove-Item -Recurse -Force C:\CraftRoot\build, C:\CraftRoot\download -ErrorAction SilentlyContinue
           Get-PSDrive C | Select-Object Used, Free
       - name: Setup KDE Craft (craftmaster)
