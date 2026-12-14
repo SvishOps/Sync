@@ -81,14 +81,21 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: C:\CraftRoot
-          key: craft-win-qt6-v5-${{ github.run_id }}
+          key: craft-win-qt6-v4-clean-${{ github.run_id }}
           restore-keys: |
-            craft-win-qt6-v5-
+            craft-win-qt6-v4-clean-
+            craft-win-qt6-v4-48347308401
+      - name: Free Runner Disk Space
+        shell: pwsh
+        run: |
+          Remove-Item -Recurse -Force C:\Strawberry, C:\msys64 -ErrorAction SilentlyContinue
+          Remove-Item -Recurse -Force C:\CraftRoot\build, C:\CraftRoot\download -ErrorAction SilentlyContinue
+          Get-PSDrive C | Select-Object Used, Free
       - name: Setup KDE Craft (craftmaster)
         shell: pwsh
         timeout-minutes: 300
         run: |
-          $env:PATH = ($env:PATH -split ';' | Where-Object { $_ -notlike '*mingw*' }) -join ';'
+          $env:PATH = ($env:PATH -split ';' | Where-Object { $_ -notlike '*mingw*' -and $_ -notlike '*Strawberry*' }) -join ';'
           New-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" -Name "LongPathsEnabled" -Value 1 -PropertyType DWORD -Force -ErrorAction SilentlyContinue
           New-Item -ItemType Directory -Path C:\CraftRoot -Force
           if (-not (Test-Path R:\)) { subst R: C:\CraftRoot }
@@ -110,14 +117,22 @@ jobs:
           ShortPath/JunctionDir = C:/_
           "@
           Set-Content -Path C:\craftmaster\CraftMaster.ini -Value $ini
-          python C:\craftmaster\CraftMaster.py --setup --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c --add-blueprint-repository https://invent.kde.org/packaging/craft-blueprints-kde.git
+          $craftPy = "C:\CraftRoot\windows-cl-msvc2022-x86_64\craft\bin\craft.py"
+          $needSetup = -not (Test-Path $craftPy)
+          if ($needSetup) {
+              python C:\craftmaster\CraftMaster.py --setup --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c --add-blueprint-repository https://invent.kde.org/packaging/craft-blueprints-kde.git
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
           $settingsFiles = Get-ChildItem -Path C:\CraftRoot -Recurse -Filter "CraftSettings.ini" -ErrorAction SilentlyContinue
           foreach ($f in $settingsFiles) {
               if (-not (Select-String -Path $f.FullName -Pattern "DriveLetter" -Quiet)) {
                   Add-Content -Path $f.FullName -Value "`n[ShortPath]`nDriveLetter = R:`n"
               }
           }
-          python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c -vv --install-deps kde/applications/kdeconnect-kde
+          if ($needSetup) {
+              python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c -vv --install-deps kde/applications/kdeconnect-kde
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
       - name: Build & Package Sync Desktop
         shell: pwsh
         timeout-minutes: 50
@@ -146,7 +161,7 @@ jobs:
         if: success()
         with:
           path: C:\CraftRoot
-          key: craft-win-qt6-v5-${{ github.run_id }}
+          key: craft-win-qt6-v4-clean-${{ github.run_id }}
       - name: Upload Windows Installer
         uses: actions/upload-artifact@v4
         with:
