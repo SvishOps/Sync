@@ -92,8 +92,10 @@ class ScreenMirrorService : Service() {
         @Suppress("DEPRECATION")
         wm.defaultDisplay.getRealMetrics(metrics)
 
+        val safeWidth = metrics.widthPixels.coerceAtLeast(1)
+        val safeHeight = metrics.heightPixels.coerceAtLeast(1)
         val targetWidth = 720
-        val targetHeight = (metrics.heightPixels * (targetWidth.toFloat() / metrics.widthPixels)).toInt().coerceAtLeast(360)
+        val targetHeight = (safeHeight * (targetWidth.toFloat() / safeWidth)).toInt().coerceAtLeast(360)
         val density = metrics.densityDpi
 
         handlerThread = HandlerThread("SyncScreenMirror").apply { start() }

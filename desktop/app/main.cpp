@@ -20,9 +20,7 @@
 #include <KDBusService>
 #include <KLocalizedQmlContext>
 #include <KLocalizedString>
-#include <QProcess>
 #include <QQmlContext>
-#include <QStandardPaths>
 
 #include "raisewindow.h"
 #include "qrcodeimageprovider.h"

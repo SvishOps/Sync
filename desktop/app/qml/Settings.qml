@@ -122,12 +122,14 @@ Kirigami.ScrollablePage
                 property string updateStatus: i18n("Check GitHub Releases for a newer version")
                 property string releaseUrl: "https://github.com/SvishOps/Sync/releases/latest"
                 property bool checking: false
+                property bool checkedOnce: false
 
                 text: checking ? i18n("Checking for Updates…") : i18n("Check for Updates")
                 description: updateStatus
                 icon.name: 'download'
                 onClicked: {
-                    if (releaseUrl !== "https://github.com/SvishOps/Sync/releases/latest" && updateStatus.indexOf("Available") !== -1) {
+                    if (checking) return;
+                    if (checkedOnce) {
                         Qt.openUrlExternally(releaseUrl);
                         return;
                     }
@@ -139,6 +141,7 @@ Kirigami.ScrollablePage
                     xhr.onreadystatechange = function() {
                         if (xhr.readyState !== XMLHttpRequest.DONE) return;
                         checking = false;
+                        checkedOnce = true;
                         if (xhr.status === 200) {
                             try {
                                 const data = JSON.parse(xhr.responseText);

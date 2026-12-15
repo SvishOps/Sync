@@ -137,14 +137,24 @@ void ScreenMirrorPlugin::receivePacket(const NetworkPacket &np)
 
     buffer->append(payload->readAll());
     if (!tryRender(false)) {
-        connect(payload.get(), &QIODevice::readyRead, this, [payload, buffer, tryRender]() mutable {
+        auto connections = QSharedPointer<QList<QMetaObject::Connection>>::create();
+        auto cleanup = [connections]() {
+            for (const auto &conn : *connections) {
+                QObject::disconnect(conn);
+            }
+            connections->clear();
+        };
+        connections->append(connect(payload.get(), &QIODevice::readyRead, this, [payload, buffer, tryRender, cleanup]() {
             buffer->append(payload->readAll());
-            tryRender(false);
-        });
-        connect(payload.get(), &QIODevice::readChannelFinished, this, [payload, buffer, tryRender]() mutable {
+            if (tryRender(false)) {
+                cleanup();
+            }
+        }));
+        connections->append(connect(payload.get(), &QIODevice::readChannelFinished, this, [payload, buffer, tryRender, cleanup]() {
             buffer->append(payload->readAll());
             tryRender(true);
-        });
+            cleanup();
+        }));
     }
 }
 

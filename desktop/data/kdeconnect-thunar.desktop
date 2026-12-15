@@ -1,8 +1,8 @@
-﻿[Desktop Entry]
+[Desktop Entry]
 Type=Application
 Version=0.1
 Encoding=UTF-8
-Exec=kdeconnect-handler %F
+Exec=sync-handler %F
 Icon=kdeconnect
 Name=Send via Sync
 Name[ar]=أرسل عبر خدمة «جسر كِيدِي»
