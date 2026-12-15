@@ -92,15 +92,19 @@ jobs:
             C:\Strawberry, `
             C:\msys64, `
             C:\Android, `
+            "C:\Program Files (x86)\Android", `
+            C:\vcpkg, `
+            C:\Miniconda, `
             C:\ProgramData\chocolatey, `
             "C:\Program Files\dotnet", `
             C:\hostedtoolcache\CodeQL, `
             C:\hostedtoolcache\go, `
             C:\hostedtoolcache\Ruby, `
             C:\hostedtoolcache\Java, `
-            C:\hostedtoolcache\node `
+            C:\hostedtoolcache\node, `
+            C:\hostedtoolcache\PyPy `
             -ErrorAction SilentlyContinue
-          Remove-Item -Recurse -Force C:\CraftRoot\build, C:\CraftRoot\download -ErrorAction SilentlyContinue
+          Remove-Item -Recurse -Force C:\CraftRoot\windows-cl-msvc2022-x86_64\build, C:\CraftRoot\windows-cl-msvc2022-x86_64\download -ErrorAction SilentlyContinue
           Get-PSDrive C | Select-Object Used, Free
       - name: Setup KDE Craft (craftmaster)
         shell: pwsh
@@ -126,6 +130,7 @@ jobs:
           Packager/UseCache = True
           Packager/RepositoryUrl = https://files.kde.org/craft/Qt6
           Packager/CacheVersion = 26.10
+          ContinuousIntegration/ClearBuildFolder = True
           ShortPath/DriveLetter = R:
           ShortPath/JunctionDir = C:/_
           "@
@@ -134,6 +139,11 @@ jobs:
           $needSetup = -not (Test-Path $craftPy)
           if ($needSetup) {
               python C:\craftmaster\CraftMaster.py --setup --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c --add-blueprint-repository https://invent.kde.org/packaging/craft-blueprints-kde.git
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+              $craftDir = "C:\CraftRoot\windows-cl-msvc2022-x86_64\craft"
+              git -C $craftDir fetch --depth 1 origin 47999a5b056574891bbab42e2ae9bdcc96693cea
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+              git -C $craftDir checkout --force FETCH_HEAD
               if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
               $bpDir = "C:\CraftRoot\windows-cl-msvc2022-x86_64\etc\blueprints\locations\craft-blueprints-kde"
               git -C $bpDir fetch --depth 1 origin c5eeb30f42dc8a5c4e7f9336214fc80011025829
@@ -154,6 +164,7 @@ jobs:
           if ($needSetup) {
               python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c -vv --install-deps kde/applications/kdeconnect-kde
               if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+              Remove-Item -Recurse -Force C:\CraftRoot\windows-cl-msvc2022-x86_64\build, C:\CraftRoot\windows-cl-msvc2022-x86_64\download -ErrorAction SilentlyContinue
           }
       - name: Build & Package Sync Desktop
         shell: pwsh
@@ -176,8 +187,8 @@ jobs:
         if: always()
         shell: pwsh
         run: |
-          Remove-Item -Recurse -Force C:\CraftRoot\build -ErrorAction SilentlyContinue
-          Remove-Item -Recurse -Force C:\CraftRoot\download -ErrorAction SilentlyContinue
+          Remove-Item -Recurse -Force C:\CraftRoot\windows-cl-msvc2022-x86_64\build -ErrorAction SilentlyContinue
+          Remove-Item -Recurse -Force C:\CraftRoot\windows-cl-msvc2022-x86_64\download -ErrorAction SilentlyContinue
       - name: Save KDE Craft Cache
         uses: actions/cache/save@v4
         if: success()
