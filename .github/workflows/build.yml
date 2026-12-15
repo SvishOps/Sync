@@ -124,7 +124,6 @@ jobs:
           ShallowClone = True
           UseCache = True
           CreateCache = False
-          CraftRevision = 47999a5b056574891bbab42e2ae9bdcc96693cea
 
           [windows-cl-msvc2022-x86_64]
           General/ABI = windows-cl-msvc2022-x86_64
