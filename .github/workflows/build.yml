@@ -81,10 +81,9 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: C:\CraftRoot
-          key: craft-win-qt6-v4-clean-${{ github.run_id }}
+          key: craft-win-qt6-v5-clean-${{ github.run_id }}
           restore-keys: |
-            craft-win-qt6-v4-clean-
-            craft-win-qt6-v4-48347308401
+            craft-win-qt6-v5-clean-
       - name: Free Runner Disk Space
         shell: pwsh
         run: |
@@ -104,7 +103,10 @@ jobs:
             C:\hostedtoolcache\node, `
             C:\hostedtoolcache\PyPy `
             -ErrorAction SilentlyContinue
-          Remove-Item -Recurse -Force C:\CraftRoot\windows-cl-msvc2022-x86_64\build, C:\CraftRoot\windows-cl-msvc2022-x86_64\download -ErrorAction SilentlyContinue
+          Remove-Item -Recurse -Force C:\CraftRoot\windows-cl-msvc2022-x86_64\download -ErrorAction SilentlyContinue
+          Get-ChildItem -Path C:\CraftRoot\windows-cl-msvc2022-x86_64\build -Directory -Recurse -Depth 3 -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -in @('work', 'archive') -or $_.Name -like 'image-*-dbg' } |
+            Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
           Get-PSDrive C | Select-Object Used, Free
       - name: Setup KDE Craft (craftmaster)
         shell: pwsh
@@ -170,7 +172,10 @@ jobs:
               & "C:\CraftRoot\windows-cl-msvc2022-x86_64\dev-utils\bin\7za.exe" x -y "-oC:\CraftRoot\windows-cl-msvc2022-x86_64" $nsis7z
               if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
               Remove-Item -Force $nsis7z -ErrorAction SilentlyContinue
-              Remove-Item -Recurse -Force C:\CraftRoot\windows-cl-msvc2022-x86_64\build, C:\CraftRoot\windows-cl-msvc2022-x86_64\download -ErrorAction SilentlyContinue
+              Remove-Item -Recurse -Force C:\CraftRoot\windows-cl-msvc2022-x86_64\download -ErrorAction SilentlyContinue
+              Get-ChildItem -Path C:\CraftRoot\windows-cl-msvc2022-x86_64\build -Directory -Recurse -Depth 3 -ErrorAction SilentlyContinue |
+                Where-Object { $_.Name -in @('work', 'archive') -or $_.Name -like 'image-*-dbg' } |
+                Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
           }
       - name: Build & Package Sync Desktop
         shell: pwsh
@@ -181,6 +186,14 @@ jobs:
           python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c --unmerge kde/applications/kdeconnect-kde
           python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c --compile --install --qmerge --options "kde/applications/kdeconnect-kde.srcDir=$PWD\desktop" kde/applications/kdeconnect-kde
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $bpPy = "C:\CraftRoot\windows-cl-msvc2022-x86_64\etc\blueprints\locations\craft-blueprints-kde\kde\applications\kdeconnect-kde\kdeconnect-kde.py"
+          if (Test-Path $bpPy) {
+              $bpContent = Get-Content -Raw $bpPy
+              if ($bpContent -notmatch 'sync-app\|') {
+                  $bpContent = $bpContent -replace 'kdeconnect-app\|', 'sync-app|sync-indicator|sync-cli|syncd|sync-sms|sync-handler|kdeconnect-app|'
+                  Set-Content -Path $bpPy -Value $bpContent -NoNewline
+              }
+          }
           python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c --package --options "kde/applications/kdeconnect-kde.srcDir=$PWD\desktop" kde/applications/kdeconnect-kde
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Remove-Item -Force C:\CraftRoot\windows-cl-msvc2022-x86_64\tmp\kdeconnect-kde-*.exe -ErrorAction SilentlyContinue
@@ -192,14 +205,16 @@ jobs:
         if: always()
         shell: pwsh
         run: |
-          Remove-Item -Recurse -Force C:\CraftRoot\windows-cl-msvc2022-x86_64\build -ErrorAction SilentlyContinue
+          Get-ChildItem -Path C:\CraftRoot\windows-cl-msvc2022-x86_64\build -Directory -Recurse -Depth 3 -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -in @('work', 'archive') -or $_.Name -like 'image-*-dbg' } |
+            Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
           Remove-Item -Recurse -Force C:\CraftRoot\windows-cl-msvc2022-x86_64\download -ErrorAction SilentlyContinue
       - name: Save KDE Craft Cache
         uses: actions/cache/save@v4
         if: success()
         with:
           path: C:\CraftRoot
-          key: craft-win-qt6-v4-clean-${{ github.run_id }}
+          key: craft-win-qt6-v5-clean-${{ github.run_id }}
       - name: Upload Windows Installer
         uses: actions/upload-artifact@v4
         with:

@@ -219,7 +219,7 @@ QString SmsPlugin::dbusPath() const
 
 void SmsPlugin::launchApp()
 {
-    const QString kdeconnectsmsExecutable = QStandardPaths::findExecutable(QStringLiteral("kdeconnect-sms"), {QCoreApplication::applicationDirPath()});
+    const QString kdeconnectsmsExecutable = QStandardPaths::findExecutable(QStringLiteral("sync-sms"), {QCoreApplication::applicationDirPath()});
     ProcessHelper::startDetached(kdeconnectsmsExecutable, {QStringLiteral("--device"), device()->id()});
 }
 
