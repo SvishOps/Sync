@@ -161,9 +161,10 @@ jobs:
               }
           }
           if ($needSetup) {
-              python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c -vv dev-utils/nsis
+              $craft = "C:\CraftRoot\windows-cl-msvc2022-x86_64\craft\bin\craft.py"
+              python $craft -vv --install-deps kde/applications/kdeconnect-kde
               if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-              python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c -vv --install-deps kde/applications/kdeconnect-kde
+              python $craft -vv dev-utils/nsis
               if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
               Remove-Item -Recurse -Force C:\CraftRoot\windows-cl-msvc2022-x86_64\build, C:\CraftRoot\windows-cl-msvc2022-x86_64\download -ErrorAction SilentlyContinue
           }
