@@ -12,7 +12,7 @@ OutFile "${OUT_FILE}"
 InstallDir "$PROGRAMFILES64\Sync"
 InstallDirRegKey HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Sync" "InstallLocation"
 RequestExecutionLevel admin
-SetCompressor /SOLID lzma
+SetCompressor lzma
 
 !define MUI_ABORTWARNING
 !define MUI_FINISHPAGE_RUN "$INSTDIR\bin\sync-app.exe"

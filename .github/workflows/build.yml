@@ -201,9 +201,17 @@ jobs:
               Write-Warning "craft --package did not produce archiveDir (likely missing cached dependency imageDir); staging runtime files directly from CraftRoot."
               Remove-Item -Recurse -Force $archiveDir -ErrorAction SilentlyContinue
               New-Item -ItemType Directory -Path $archiveDir -Force | Out-Null
-              foreach ($sub in @("bin", "plugins", "qml", "share")) {
+              foreach ($sub in @("bin", "plugins", "qml")) {
                   if (Test-Path "$craftRoot\$sub") {
                       Copy-Item -Path "$craftRoot\$sub" -Destination "$archiveDir\$sub" -Recurse -Force
+                  }
+              }
+              if (Test-Path "$craftRoot\share") {
+                  New-Item -ItemType Directory -Path "$archiveDir\share" -Force | Out-Null
+                  foreach ($shareSub in @("dbus-1", "icons", "knotifications6", "locale", "mime", "applications", "metainfo")) {
+                      if (Test-Path "$craftRoot\share\$shareSub") {
+                          Copy-Item -Path "$craftRoot\share\$shareSub" -Destination "$archiveDir\share\$shareSub" -Recurse -Force
+                      }
                   }
               }
               foreach ($etcSub in @("dbus-1", "xdg")) {
@@ -212,8 +220,18 @@ jobs:
                       Copy-Item -Path "$craftRoot\etc\$etcSub" -Destination "$archiveDir\etc\$etcSub" -Recurse -Force
                   }
               }
-              Get-ChildItem -Path $archiveDir -Recurse -Include "*.pdb","*.lib","*.prl","*.a","*.exp" -File -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+              # Strip dev/compiler binaries (LLVM/Clang/CMake/Qt tools) and debug/static files so NSIS stays compact
+              $devPatterns = @(
+                  "*.pdb", "*.lib", "*.prl", "*.a", "*.exp",
+                  "clang*", "libclang*", "llvm*", "LLVM*", "lld*", "lldb*", "opt.exe", "llc.exe", "lli.exe",
+                  "doxygen*", "cmake*", "ctest*", "cpack*", "ninja*", "jom*", "nasm*", "yasm*", "perl*", "flex*", "bison*",
+                  "designer*", "linguist*", "assistant*", "qdoc*", "lupdate*", "lrelease*", "qmlcachegen*", "qmllint*", "qmltc*",
+                  "uic*", "moc*", "rcc*", "qtpaths*", "qmake*", "windeployqt*", "androiddeployqt*", "python*"
+              )
+              Get-ChildItem -Path $archiveDir -Recurse -Include $devPatterns -File -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
               Remove-Item -Recurse -Force "$archiveDir\bin\data\doc" -ErrorAction SilentlyContinue
+              $stagedMb = [math]::Round(((Get-ChildItem -Path $archiveDir -Recurse -File | Measure-Object -Property Length -Sum).Sum / 1MB), 1)
+              Write-Host "Staged archive size: $stagedMb MB"
           }
           Remove-Item -Force "$craftRoot\tmp\kdeconnect-kde-*.exe" -ErrorAction SilentlyContinue
           $outExe = "$craftRoot\tmp\sync-windows-setup.exe"
