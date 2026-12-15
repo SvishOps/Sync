@@ -161,6 +161,8 @@ jobs:
               }
           }
           if ($needSetup) {
+              python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c -vv dev-utils/nsis
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
               python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c -vv --install-deps kde/applications/kdeconnect-kde
               if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
               Remove-Item -Recurse -Force C:\CraftRoot\windows-cl-msvc2022-x86_64\build, C:\CraftRoot\windows-cl-msvc2022-x86_64\download -ErrorAction SilentlyContinue
@@ -171,12 +173,11 @@ jobs:
         run: |
           $env:PATH = ($env:PATH -split ';' | Where-Object { $_ -notlike '*mingw*' }) -join ';'
           if (-not (Test-Path R:\)) { subst R: C:\CraftRoot }
-          python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c --unmerge kde/applications/kdeconnect-kde
-          python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c --compile --install --qmerge --options "kde/applications/kdeconnect-kde.srcDir=$PWD\desktop" kde/applications/kdeconnect-kde
+          $craft = "C:\CraftRoot\windows-cl-msvc2022-x86_64\craft\bin\craft.py"
+          python $craft --unmerge kde/applications/kdeconnect-kde
+          python $craft --compile --install --qmerge --options "kde/applications/kdeconnect-kde.srcDir=$PWD\desktop" kde/applications/kdeconnect-kde
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c nsis
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c --package --options "kde/applications/kdeconnect-kde.srcDir=$PWD\desktop" kde/applications/kdeconnect-kde
+          python $craft --package --options "kde/applications/kdeconnect-kde.srcDir=$PWD\desktop" kde/applications/kdeconnect-kde
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Remove-Item -Force C:\CraftRoot\windows-cl-msvc2022-x86_64\tmp\kdeconnect-kde-*.exe -ErrorAction SilentlyContinue
           $archiveDir = "C:\CraftRoot\windows-cl-msvc2022-x86_64\build\kde\applications\kdeconnect-kde\archive"
