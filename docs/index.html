@@ -3,32 +3,32 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sync — Phone &amp; PC, Effortlessly Connected</title>
-  <meta name="description" content="Sync connects your Android phone with Windows and Linux over local Wi-Fi for wireless clipboard sharing, instant file transfer, notifications, and zero-setup screen mirroring." />
-  <meta name="theme-color" content="#0b0e14" />
-  <meta property="og:title" content="Sync — Phone &amp; PC, Effortlessly Connected" />
-  <meta property="og:description" content="Wireless clipboard, file sharing, notifications, and zero-setup screen mirroring between Android, Windows, and Linux." />
+  <title>Sync — Your Phone &amp; PC, Working as One</title>
+  <meta name="description" content="Sync connects your Android phone with Windows and Linux over encrypted local Wi-Fi for instant clipboard sharing, LAN-speed file transfer, mirrored notifications, and zero-setup screen mirroring." />
+  <meta name="theme-color" content="#070a0f" />
+  <meta property="og:title" content="Sync — Your Phone &amp; PC, Working as One" />
+  <meta property="og:description" content="Instant clipboard, LAN-speed file drop, synced notifications, and zero-setup screen mirroring across Android, Windows, and Linux." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://svishops.github.io/Sync/" />
-  <meta property="og:image" content="https://svishops.github.io/Sync/icon.png" />
-  <link rel="icon" type="image/png" href="icon.png" />
+  <meta property="og:image" content="https://svishops.github.io/Sync/icon.png?v=2" />
+  <link rel="icon" type="image/png" href="icon.png?v=2" />
   <style>
     :root {
-      --bg: #080b10;
-      --surface: rgba(255, 255, 255, 0.045);
-      --surface-hover: rgba(255, 255, 255, 0.075);
-      --border: rgba(255, 255, 255, 0.11);
+      --bg: #070a0f;
+      --bg-elevated: #0d121b;
+      --surface: rgba(255, 255, 255, 0.04);
+      --surface-strong: rgba(255, 255, 255, 0.075);
+      --border: rgba(255, 255, 255, 0.1);
       --border-strong: rgba(255, 255, 255, 0.2);
-      --text: #f5f7fa;
-      --muted: #a3aebc;
+      --text: #f6f8fb;
+      --muted: #9aa6b8;
       --mint: #49b694;
-      --mint-bright: #5cd4ae;
+      --mint-bright: #63dfb8;
       --sand: #f9df9f;
-      --coral: #e6454e;
+      --sand-deep: #ecc56c;
     }
 
     * { box-sizing: border-box; }
-
     html { scroll-behavior: smooth; }
 
     body {
@@ -36,11 +36,10 @@
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
       background-color: var(--bg);
       background-image:
-        radial-gradient(ellipse 70% 50% at 15% -5%, rgba(73, 182, 148, 0.22), transparent 60%),
-        radial-gradient(ellipse 60% 45% at 88% 12%, rgba(249, 223, 159, 0.16), transparent 55%),
-        radial-gradient(circle at 50% 60%, rgba(73, 182, 148, 0.06), transparent 65%),
-        radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
-      background-size: 100% 100%, 100% 100%, 100% 100%, 28px 28px;
+        radial-gradient(ellipse 75% 45% at 15% -5%, rgba(73, 182, 148, 0.24), transparent 60%),
+        radial-gradient(ellipse 65% 40% at 88% 8%, rgba(249, 223, 159, 0.17), transparent 55%),
+        radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 26px 26px;
       color: var(--text);
       line-height: 1.6;
       min-height: 100vh;
@@ -59,23 +58,35 @@
     }
 
     a:focus-visible,
-    button:focus-visible {
+    button:focus-visible,
+    summary:focus-visible {
       outline: 2px solid var(--mint-bright);
       outline-offset: 3px;
     }
 
     .container {
-      max-width: 1040px;
+      max-width: 1100px;
       margin: 0 auto;
-      padding: 20px 24px 72px;
+      padding: 0 24px;
     }
 
-    /* Top Nav */
+    /* Sticky Navbar */
+    .nav-wrap {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      background: rgba(7, 10, 15, 0.72);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    }
     .topbar {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 14px 24px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 12px 0 28px;
       gap: 16px;
     }
     .brand {
@@ -85,8 +96,8 @@
       text-decoration: none;
       color: var(--text);
       font-weight: 700;
-      font-size: 1.05rem;
-      letter-spacing: -0.01em;
+      font-size: 1.08rem;
+      letter-spacing: -0.02em;
     }
     .brand img {
       width: 30px;
@@ -96,7 +107,7 @@
     .nav-links {
       display: flex;
       align-items: center;
-      gap: 22px;
+      gap: 24px;
       font-size: 0.92rem;
     }
     .nav-links a {
@@ -105,66 +116,72 @@
       transition: color 0.15s ease;
     }
     .nav-links a:hover { color: var(--text); }
+    .nav-cta {
+      padding: 8px 16px;
+      border-radius: 10px;
+      background: var(--mint);
+      color: #06140e !important;
+      font-weight: 600;
+    }
+    .nav-cta:hover { background: var(--mint-bright); }
 
     /* Hero */
     .hero {
       text-align: center;
-      padding: 24px 0 40px;
+      padding: 64px 0 44px;
     }
-    .badge {
+    .pill {
       display: inline-flex;
       align-items: center;
       gap: 8px;
       padding: 6px 14px;
       border-radius: 999px;
       background: rgba(73, 182, 148, 0.12);
-      border: 1px solid rgba(73, 182, 148, 0.28);
+      border: 1px solid rgba(73, 182, 148, 0.3);
       color: var(--mint-bright);
       font-size: 0.82rem;
       font-weight: 600;
-      letter-spacing: 0.01em;
       margin-bottom: 22px;
     }
-    .badge-dot {
+    .pill-dot {
       width: 7px;
       height: 7px;
       border-radius: 50%;
       background: var(--mint-bright);
       box-shadow: 0 0 10px var(--mint-bright);
     }
-    .app-icon-wrap {
+    .hero-icon-wrap {
       display: inline-block;
       padding: 6px;
-      border-radius: 32px;
-      background: linear-gradient(145deg, rgba(249, 223, 159, 0.24), rgba(73, 182, 148, 0.22));
-      margin-bottom: 20px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 0 48px rgba(73, 182, 148, 0.14);
+      border-radius: 30px;
+      background: linear-gradient(145deg, rgba(249, 223, 159, 0.28), rgba(73, 182, 148, 0.24));
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 0 56px rgba(73, 182, 148, 0.16);
+      margin-bottom: 22px;
     }
     .app-icon {
       display: block;
-      width: 104px;
-      height: 104px;
-      border-radius: 26px;
+      width: 96px;
+      height: 96px;
+      border-radius: 24px;
     }
     h1 {
-      font-size: clamp(2.5rem, 5.5vw, 3.6rem);
+      font-size: clamp(2.6rem, 5.8vw, 4rem);
       font-weight: 800;
-      margin: 0 0 14px;
-      letter-spacing: -0.03em;
-      line-height: 1.1;
-      background: linear-gradient(180deg, #ffffff 30%, #cfd8e3 100%);
+      margin: 0 0 16px;
+      letter-spacing: -0.035em;
+      line-height: 1.07;
+      background: linear-gradient(180deg, #ffffff 35%, #c5d1e0 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       background-clip: text;
     }
     .subtitle {
-      font-size: 1.15rem;
+      font-size: 1.18rem;
       color: var(--muted);
-      max-width: 600px;
+      max-width: 630px;
       margin: 0 auto 32px;
     }
 
-    /* Buttons */
     .cta-row {
       display: flex;
       flex-wrap: wrap;
@@ -176,125 +193,172 @@
       align-items: center;
       justify-content: center;
       gap: 9px;
-      padding: 13px 22px;
+      padding: 14px 22px;
       border-radius: 14px;
       font-weight: 600;
       font-size: 0.96rem;
       text-decoration: none;
-      transition: transform 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
     }
     .btn svg {
       width: 18px;
       height: 18px;
       flex-shrink: 0;
     }
-    .btn:hover {
-      transform: translateY(-2px);
-    }
+    .btn:hover { transform: translateY(-2px); }
     .btn-mint {
-      background: linear-gradient(180deg, #56c9a5 0%, #41a888 100%);
+      background: linear-gradient(180deg, #5cd4ae 0%, #3fa786 100%);
       color: #06140e;
-      box-shadow: 0 8px 24px rgba(73, 182, 148, 0.25);
+      box-shadow: 0 10px 28px rgba(73, 182, 148, 0.28);
     }
-    .btn-mint:hover {
-      box-shadow: 0 12px 28px rgba(73, 182, 148, 0.35);
-    }
+    .btn-mint:hover { box-shadow: 0 14px 32px rgba(73, 182, 148, 0.4); }
     .btn-sand {
-      background: linear-gradient(180deg, #fae5ae 0%, #f1cf7a 100%);
-      color: #1c1506;
-      box-shadow: 0 8px 24px rgba(249, 223, 159, 0.2);
+      background: linear-gradient(180deg, #fae5ae 0%, #ecc56c 100%);
+      color: #1c1404;
+      box-shadow: 0 10px 28px rgba(249, 223, 159, 0.22);
     }
-    .btn-sand:hover {
-      box-shadow: 0 12px 28px rgba(249, 223, 159, 0.3);
-    }
+    .btn-sand:hover { box-shadow: 0 14px 32px rgba(249, 223, 159, 0.34); }
     .btn-secondary {
       background: var(--surface);
       color: var(--text);
-      border: 1px solid var(--border);
-      backdrop-filter: blur(12px);
+      border-color: var(--border);
     }
     .btn-secondary:hover {
-      background: var(--surface-hover);
+      background: var(--surface-strong);
       border-color: var(--border-strong);
     }
-
-    /* Live Preview Showcase */
-    .showcase {
-      margin: 42px auto 0;
-      padding: 28px;
-      border-radius: 24px;
-      background: linear-gradient(160deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02));
-      border: 1px solid var(--border);
-      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.45);
-      display: grid;
-      grid-template-columns: 1fr auto 1.35fr;
-      align-items: center;
-      gap: 24px;
+    .btn-recommended {
+      ring: 2px solid var(--mint-bright);
+      box-shadow: 0 0 0 2px rgba(99, 223, 184, 0.55), 0 14px 34px rgba(73, 182, 148, 0.35);
     }
-    .device-card {
-      background: rgba(11, 15, 22, 0.85);
+    .os-note {
+      margin-top: 12px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      min-height: 1.4em;
+    }
+
+    .trust-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 24px;
+      margin-top: 28px;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+    .trust-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .trust-item svg {
+      width: 16px;
+      height: 16px;
+      color: var(--mint-bright);
+    }
+
+    /* Interactive Demo Showcase */
+    .demo-shell {
+      margin: 44px auto 0;
+      border-radius: 24px;
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+      border: 1px solid var(--border);
+      box-shadow: 0 32px 80px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+    }
+    .demo-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 14px 18px;
+      background: rgba(255, 255, 255, 0.03);
+      border-bottom: 1px solid var(--border);
+      justify-content: center;
+    }
+    .demo-tab {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 8px 15px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .demo-tab:hover { color: var(--text); background: rgba(255, 255, 255, 0.04); }
+    .demo-tab[aria-selected="true"] {
+      color: #06140e;
+      background: var(--mint-bright);
+    }
+    .demo-stage {
+      display: grid;
+      grid-template-columns: 0.9fr auto 1.3fr;
+      gap: 22px;
+      align-items: center;
+      padding: 28px;
+    }
+    .device-frame {
+      background: #0b1018;
       border: 1px solid var(--border);
       border-radius: 18px;
       padding: 18px;
       text-align: left;
     }
-    .device-header {
+    .device-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
       margin-bottom: 14px;
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
-    .device-title {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      color: var(--text);
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      font-size: 0.86rem;
       font-weight: 600;
     }
-    .status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.76rem;
+    .status-badge {
+      font-size: 0.75rem;
       padding: 3px 9px;
       border-radius: 999px;
       background: rgba(73, 182, 148, 0.14);
       color: var(--mint-bright);
     }
-    .status-pill::before {
-      content: "";
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--mint-bright);
+    .preview-box {
+      border-radius: 12px;
+      padding: 14px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 0.88rem;
     }
-    .mini-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 9px 11px;
-      border-radius: 10px;
-      background: rgba(255, 255, 255, 0.04);
-      font-size: 0.84rem;
-      margin-top: 8px;
-    }
-    .mini-row span:last-child {
+    .preview-label {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
       color: var(--sand);
+      margin-bottom: 6px;
+      font-weight: 700;
+    }
+    .preview-title {
       font-weight: 600;
-      font-size: 0.8rem;
+      margin-bottom: 4px;
+      color: var(--text);
+    }
+    .preview-meta {
+      color: var(--muted);
+      font-size: 0.82rem;
     }
     .bridge {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       color: var(--mint-bright);
       font-size: 0.78rem;
       font-weight: 600;
     }
-    .bridge-line {
+    .bridge-dots {
       display: flex;
       align-items: center;
       gap: 6px;
@@ -304,33 +368,37 @@
       height: 8px;
       border-radius: 50%;
       background: var(--mint-bright);
-      animation: pulse 2s infinite ease-in-out;
+      animation: pulse 1.8s infinite ease-in-out;
     }
     @keyframes pulse {
-      0%, 100% { opacity: 0.35; transform: scale(0.9); }
+      0%, 100% { opacity: 0.3; transform: scale(0.85); }
       50% { opacity: 1; transform: scale(1.2); }
     }
 
-    /* Section Headings */
+    /* Sections */
+    .section {
+      padding: 76px 0 0;
+    }
     .section-head {
       text-align: center;
-      margin: 68px 0 28px;
+      margin-bottom: 34px;
     }
     .section-head h2 {
-      font-size: clamp(1.5rem, 3vw, 2rem);
-      margin: 0 0 8px;
-      letter-spacing: -0.02em;
+      font-size: clamp(1.7rem, 3.2vw, 2.3rem);
+      margin: 0 0 10px;
+      letter-spacing: -0.025em;
     }
     .section-head p {
-      margin: 0;
+      margin: 0 auto;
+      max-width: 580px;
       color: var(--muted);
-      font-size: 1rem;
+      font-size: 1.02rem;
     }
 
     /* Feature Grid */
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
       gap: 16px;
     }
     .card {
@@ -338,17 +406,16 @@
       border: 1px solid var(--border);
       border-radius: 20px;
       padding: 24px;
-      backdrop-filter: blur(16px);
       transition: transform 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
     }
     .card:hover {
       transform: translateY(-2px);
       border-color: var(--border-strong);
-      background: var(--surface-hover);
+      background: var(--surface-strong);
     }
     .card-icon {
-      width: 40px;
-      height: 40px;
+      width: 42px;
+      height: 42px;
       border-radius: 12px;
       display: inline-flex;
       align-items: center;
@@ -363,60 +430,143 @@
       color: var(--sand);
       border-color: rgba(249, 223, 159, 0.25);
     }
-    .card-icon svg {
-      width: 20px;
-      height: 20px;
+    .card-icon svg { width: 20px; height: 20px; }
+    .card h3 { margin: 0 0 8px; font-size: 1.08rem; }
+    .card p { margin: 0; color: var(--muted); font-size: 0.94rem; }
+
+    /* Comparison Table */
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
     }
-    .card h2 {
-      margin: 0 0 8px;
-      font-size: 1.08rem;
-      color: var(--text);
+    .compare-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
     }
-    .card p {
+    .compare-card.highlight {
+      background: linear-gradient(170deg, rgba(73, 182, 148, 0.14), rgba(255, 255, 255, 0.03));
+      border-color: rgba(99, 223, 184, 0.45);
+    }
+    .compare-card h3 {
+      margin: 0 0 14px;
+      font-size: 1.12rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .compare-list {
+      list-style: none;
+      padding: 0;
       margin: 0;
+      display: grid;
+      gap: 10px;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+    .compare-card.highlight .compare-list { color: var(--text); }
+
+    /* Editions / Pricing */
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+      max-width: 820px;
+      margin: 0 auto;
+    }
+    .tier {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .tier.featured {
+      background: linear-gradient(165deg, rgba(249, 223, 159, 0.11), rgba(73, 182, 148, 0.09));
+      border-color: rgba(249, 223, 159, 0.42);
+    }
+    .tier-price {
+      font-size: 2rem;
+      font-weight: 800;
+      margin: 6px 0 8px;
+      letter-spacing: -0.02em;
+    }
+    .tier-price span {
+      font-size: 0.92rem;
+      font-weight: 500;
+      color: var(--muted);
+    }
+    .tier ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: 9px;
+      font-size: 0.93rem;
+      color: var(--muted);
+    }
+    .tier li::before {
+      content: "✓ ";
+      color: var(--mint-bright);
+      font-weight: 700;
+    }
+
+    /* FAQ */
+    .faq-list {
+      max-width: 760px;
+      margin: 0 auto;
+      display: grid;
+      gap: 12px;
+    }
+    details {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 20px;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 1rem;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    summary::after {
+      content: "+";
+      color: var(--mint-bright);
+      font-size: 1.25rem;
+      line-height: 1;
+    }
+    details[open] summary::after { content: "−"; }
+    details p {
+      margin: 12px 0 0;
       color: var(--muted);
       font-size: 0.94rem;
     }
 
-    /* Steps */
-    .steps {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 16px;
+    /* Bottom CTA */
+    .bottom-cta {
+      margin-top: 76px;
+      padding: 42px 28px;
+      border-radius: 24px;
+      text-align: center;
+      background: linear-gradient(135deg, rgba(73, 182, 148, 0.16), rgba(249, 223, 159, 0.12));
+      border: 1px solid var(--border-strong);
     }
-    .step {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 20px 22px;
-    }
-    .step-num {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
-      background: rgba(249, 223, 159, 0.16);
-      color: var(--sand);
-      font-weight: 700;
-      font-size: 0.85rem;
-      margin-bottom: 10px;
-    }
-    .step h3 {
-      margin: 0 0 6px;
-      font-size: 1rem;
-    }
-    .step p {
-      margin: 0;
-      color: var(--muted);
-      font-size: 0.9rem;
-    }
+    .bottom-cta h2 { margin: 0 0 10px; font-size: clamp(1.5rem, 3vw, 2rem); }
+    .bottom-cta p { margin: 0 0 24px; color: var(--muted); }
 
     footer {
       text-align: center;
-      margin-top: 72px;
-      padding-top: 28px;
+      margin-top: 56px;
+      padding: 28px 0 48px;
       border-top: 1px solid var(--border);
       color: var(--muted);
       font-size: 0.9rem;
@@ -425,198 +575,368 @@
       color: var(--mint-bright);
       text-decoration: none;
     }
-    footer a:hover {
-      text-decoration: underline;
-    }
+    footer a:hover { text-decoration: underline; }
 
-    @media (max-width: 780px) {
-      .showcase {
+    @media (max-width: 820px) {
+      .demo-stage,
+      .compare-grid,
+      .pricing-grid {
         grid-template-columns: 1fr;
-        padding: 20px;
       }
-      .bridge {
-        flex-direction: row;
-        justify-content: center;
-      }
-      .nav-links {
-        gap: 14px;
-        font-size: 0.85rem;
-      }
+      .bridge { flex-direction: row; justify-content: center; }
+      .nav-links a:not(.nav-cta) { display: none; }
     }
 
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
-      .btn, .card, .nav-links a { transition: none; }
+      .btn, .card, .demo-tab, .nav-links a { transition: none; }
       .btn:hover, .card:hover { transform: none; }
       .pulse-dot { animation: none; }
     }
   </style>
 </head>
 <body>
-  <div class="container">
+  <div class="nav-wrap">
     <nav class="topbar" aria-label="Primary">
       <a class="brand" href="#top">
-        <img src="icon.png" alt="" width="30" height="30" />
+        <img src="icon.png?v=2" alt="" width="30" height="30" />
         <span>Sync</span>
       </a>
       <div class="nav-links">
         <a href="#features">Features</a>
-        <a href="#setup">Setup</a>
-        <a href="https://github.com/SvishOps/Sync/releases">Releases</a>
-        <a href="https://github.com/SvishOps/Sync">GitHub</a>
+        <a href="#compare">Compare</a>
+        <a href="#editions">Editions</a>
+        <a href="#faq">FAQ</a>
+        <a class="nav-cta" href="https://github.com/SvishOps/Sync/releases/latest">Download</a>
       </div>
     </nav>
+  </div>
 
-    <main id="top">
-      <header class="hero">
-        <div class="badge">
-          <span class="badge-dot" aria-hidden="true"></span>
-          Open Source &bull; Built on KDE Connect
-        </div>
-        <br />
-        <div class="app-icon-wrap">
-          <img class="app-icon" src="icon.png" alt="Sync App Icon" width="104" height="104" />
-        </div>
-        <h1>Phone &amp; PC,<br />Effortlessly Connected</h1>
-        <p class="subtitle">
-          Wireless clipboard, fast local file sharing, synchronized notifications, and zero-setup screen mirroring between Android, Windows, and Linux.
-        </p>
-        <div class="cta-row">
-          <a class="btn btn-mint" href="https://github.com/SvishOps/Sync/releases/latest/download/sync-windows-setup.exe">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7.1H3V5.5Zm8.5-1.3L21 2.8v8.7h-9.5V4.2ZM3 12.5h7.5v7.1L3 18.5v-6Zm8.5 0H21v8.7l-9.5-1.4V12.5Z"/></svg>
-            Download for Windows (.exe)
-          </a>
-          <a class="btn btn-sand" href="https://github.com/SvishOps/Sync/releases/latest/download/sync-android.apk">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85-.29-.15-.65-.06-.83.22l-1.88 3.24a11.46 11.46 0 0 0-8.94 0L5.65 5.67c-.19-.29-.55-.38-.84-.22-.3.16-.42.54-.26.85l1.84 3.18C3.83 10.89 2.13 13.45 2 16.4h20c-.13-2.95-1.83-5.51-4.4-6.92ZM9 13.75a1 1 0 1 1 0-2 1 1 0 0 1 0 2Zm6 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"/></svg>
-            Download for Android (.apk)
-          </a>
-          <a class="btn btn-secondary" href="https://github.com/SvishOps/Sync/releases/latest/download/sync-linux-x86_64.tar.gz">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            Linux (.tar.gz)
-          </a>
-          <a class="btn btn-secondary" href="https://github.com/SvishOps/Sync">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"/></svg>
-            View on GitHub
-          </a>
-        </div>
+  <main id="top" class="container">
+    <header class="hero">
+      <div class="pill">
+        <span class="pill-dot" aria-hidden="true"></span>
+        Cross-Platform &bull; Android, Windows &amp; Linux
+      </div>
+      <br />
+      <div class="hero-icon-wrap">
+        <img class="app-icon" src="icon.png?v=2" alt="Sync App Icon" width="96" height="96" />
+      </div>
+      <h1>Your Phone &amp; PC,<br />Working as One.</h1>
+      <p class="subtitle">
+        Copy on your phone, paste on your PC. Mirror your Android screen over Wi-Fi without USB cables. Drop gigabyte files at full local network speed.
+      </p>
 
-        <div class="showcase" aria-label="Device connection overview">
-          <div class="device-card">
-            <div class="device-header">
-              <span class="device-title">Android Phone</span>
-              <span class="status-pill">Paired</span>
+      <div class="cta-row">
+        <a id="btn-windows" class="btn btn-mint" href="https://github.com/SvishOps/Sync/releases/latest/download/sync-windows-setup.exe">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7.1H3V5.5Zm8.5-1.3L21 2.8v8.7h-9.5V4.2ZM3 12.5h7.5v7.1L3 18.5v-6Zm8.5 0H21v8.7l-9.5-1.4V12.5Z"/></svg>
+          Download for Windows (.exe)
+        </a>
+        <a id="btn-android" class="btn btn-sand" href="https://github.com/SvishOps/Sync/releases/latest/download/sync-android.apk">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85-.29-.15-.65-.06-.83.22l-1.88 3.24a11.46 11.46 0 0 0-8.94 0L5.65 5.67c-.19-.29-.55-.38-.84-.22-.3.16-.42.54-.26.85l1.84 3.18C3.83 10.89 2.13 13.45 2 16.4h20c-.13-2.95-1.83-5.51-4.4-6.92ZM9 13.75a1 1 0 1 1 0-2 1 1 0 0 1 0 2Zm6 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"/></svg>
+          Download for Android (.apk)
+        </a>
+        <a id="btn-linux" class="btn btn-secondary" href="https://github.com/SvishOps/Sync/releases/latest/download/sync-linux-x86_64.tar.gz">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Linux (.tar.gz)
+        </a>
+        <a class="btn btn-secondary" href="https://github.com/SvishOps/Sync">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"/></svg>
+          GitHub
+        </a>
+      </div>
+      <div id="os-note" class="os-note"></div>
+
+      <div class="trust-strip">
+        <span class="trust-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          TLS Encrypted LAN
+        </span>
+        <span class="trust-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></svg>
+          Zero Cloud Accounts
+        </span>
+        <span class="trust-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          Open Source (KDE Connect)
+        </span>
+      </div>
+
+      <div class="demo-shell" aria-label="Interactive feature preview">
+        <div class="demo-tabs" role="tablist" aria-label="Preview modes">
+          <button class="demo-tab" role="tab" aria-selected="true" data-mode="mirror">Screen Mirroring</button>
+          <button class="demo-tab" role="tab" aria-selected="false" data-mode="clipboard">Clipboard Sync</button>
+          <button class="demo-tab" role="tab" aria-selected="false" data-mode="files">LAN File Drop</button>
+          <button class="demo-tab" role="tab" aria-selected="false" data-mode="notify">Notifications</button>
+        </div>
+        <div class="demo-stage">
+          <div class="device-frame">
+            <div class="device-top">
+              <span>Android Phone</span>
+              <span class="status-badge">Paired</span>
             </div>
-            <div class="mini-row"><span>Screen Mirror</span><span>Streaming 720p</span></div>
-            <div class="mini-row"><span>Clipboard</span><span>Auto-sync</span></div>
-            <div class="mini-row"><span>Battery</span><span>94%</span></div>
+            <div class="preview-box">
+              <div id="phone-label" class="preview-label">MediaProjection</div>
+              <div id="phone-title" class="preview-title">Streaming 720p over Wi-Fi</div>
+              <div id="phone-meta" class="preview-meta">No Developer Options or USB cable required</div>
+            </div>
           </div>
 
           <div class="bridge" aria-hidden="true">
-            <div class="bridge-line">
+            <div class="bridge-dots">
               <span class="pulse-dot"></span>
-              <span>Local Wi-Fi &bull; TLS</span>
+              <span id="bridge-text">Direct TLS</span>
               <span class="pulse-dot"></span>
             </div>
           </div>
 
-          <div class="device-card">
-            <div class="device-header">
-              <span class="device-title">Windows &amp; Linux Desktop</span>
-              <span class="status-pill">Connected</span>
+          <div class="device-frame">
+            <div class="device-top">
+              <span>Windows &amp; Linux Desktop</span>
+              <span class="status-badge">Connected</span>
             </div>
-            <div class="mini-row"><span>Incoming Notifications</span><span>Mirrored</span></div>
-            <div class="mini-row"><span>File Drop</span><span>LAN Speed</span></div>
-            <div class="mini-row"><span>scrcpy Pro Control</span><span>Optional</span></div>
+            <div class="preview-box">
+              <div id="pc-label" class="preview-label">Desktop Window</div>
+              <div id="pc-title" class="preview-title">Live Phone Mirror + scrcpy Pro Control</div>
+              <div id="pc-meta" class="preview-meta">Resize, view side-by-side, or launch full control</div>
+            </div>
           </div>
         </div>
-      </header>
+      </div>
+    </header>
 
-      <section id="features" aria-labelledby="features-heading">
-        <div class="section-head">
-          <h2 id="features-heading">Everything You Need Across Devices</h2>
-          <p>Zero cloud accounts. Direct encrypted local-network sync.</p>
-        </div>
-        <div class="grid">
-          <article class="card">
-            <div class="card-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
-            </div>
-            <h2>Native Screen Mirroring</h2>
-            <p>Stream your phone screen directly to your PC over Wi-Fi without Developer Options or USB cables, with optional scrcpy Pro Control.</p>
-          </article>
-
-          <article class="card">
-            <div class="card-icon sand" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
-            </div>
-            <h2>Shared Clipboard &amp; Files</h2>
-            <p>Copy text on one device and paste on the other instantly, or send photos and documents across devices at full local network speed.</p>
-          </article>
-
-          <article class="card">
-            <div class="card-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-            </div>
-            <h2>Synced Notifications</h2>
-            <p>See phone alerts on your desktop and reply or dismiss them without picking up your phone.</p>
-          </article>
-
-          <article class="card">
-            <div class="card-icon sand" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-            </div>
-            <h2>Remote Input &amp; Media</h2>
-            <p>Use your phone as a wireless touchpad and keyboard, or pause and skip desktop media from across the room.</p>
-          </article>
-
-          <article class="card">
-            <div class="card-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-            </div>
-            <h2>Private by Design</h2>
-            <p>All traffic stays on your local network over TLS-encrypted peer-to-peer connections with no sign-ups or telemetry.</p>
-          </article>
-
-          <article class="card">
-            <div class="card-icon sand" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-            </div>
-            <h2>Clean Unified Design</h2>
-            <p>Consistent translucent cards and matching mint-teal &amp; cream branding across Android, Windows, and Linux desktop.</p>
-          </article>
-        </div>
-      </section>
-
-      <section id="setup" aria-labelledby="setup-heading">
-        <div class="section-head">
-          <h2 id="setup-heading">Ready in 60 Seconds</h2>
-          <p>Install on both devices on the same Wi-Fi network and pair with one tap.</p>
-        </div>
-        <div class="steps">
-          <div class="step">
-            <div class="step-num">1</div>
-            <h3>Install Sync</h3>
-            <p>Run the Windows installer or Linux tarball on your PC, and install the APK on your Android phone.</p>
+    <section id="features" class="section" aria-labelledby="features-heading">
+      <div class="section-head">
+        <h2 id="features-heading">Built for Speed, Privacy, and Daily Flow</h2>
+        <p>Everything you expect from a seamless phone-to-PC ecosystem—without lock-in.</p>
+      </div>
+      <div class="grid">
+        <article class="card">
+          <div class="card-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
           </div>
-          <div class="step">
-            <div class="step-num">2</div>
-            <h3>Pair Over Wi-Fi</h3>
-            <p>Open Sync on both devices. Your PC appears automatically—tap Pair and accept the request.</p>
+          <h3>Zero-Setup Screen Mirroring</h3>
+          <p>Stream your phone screen to your desktop over Wi-Fi with one tap, plus optional scrcpy Pro Control.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon sand" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
           </div>
-          <div class="step">
-            <div class="step-num">3</div>
-            <h3>Mirror &amp; Share</h3>
-            <p>Start screen mirroring, drop files, or copy-paste seamlessly between your phone and desktop.</p>
+          <h3>Universal Clipboard</h3>
+          <p>Copy a 2FA code, link, or paragraph on one device and paste immediately on the other.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
           </div>
+          <h3>Full-Speed LAN File Drop</h3>
+          <p>Send photos, APKs, and large videos directly over local Wi-Fi with zero file-size caps.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon sand" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          </div>
+          <h3>Actionable Notifications</h3>
+          <p>Read phone alerts on your PC and reply or dismiss them without breaking focus.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          </div>
+          <h3>Remote Input &amp; Media</h3>
+          <p>Turn your phone into a wireless trackpad/keyboard and control desktop media playback.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon sand" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </div>
+          <h3>Private by Architecture</h3>
+          <p>Peer-to-peer TLS encryption on your own network—no sign-ups, no cloud storage, no telemetry.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="compare" class="section" aria-labelledby="compare-heading">
+      <div class="section-head">
+        <h2 id="compare-heading">Why Switch to Sync?</h2>
+        <p>Skip slow cloud uploads, messaging apps, and tangled USB cables.</p>
+      </div>
+      <div class="compare-grid">
+        <div class="compare-card">
+          <h3>Cloud Drives</h3>
+          <ul class="compare-list">
+            <li>Uploads &amp; re-downloads every file</li>
+            <li>Storage quotas &amp; compression</li>
+            <li>Requires internet &amp; account login</li>
+            <li>No live clipboard or screen mirror</li>
+          </ul>
         </div>
-      </section>
-    </main>
+        <div class="compare-card">
+          <h3>USB Cables</h3>
+          <ul class="compare-list">
+            <li>Requires physical cable &amp; drivers</li>
+            <li>Needs Developer Options for mirroring</li>
+            <li>Tied to your desk</li>
+            <li>No notification or media sync</li>
+          </ul>
+        </div>
+        <div class="compare-card highlight">
+          <h3>Sync <span class="status-badge">Best</span></h3>
+          <ul class="compare-list">
+            <li>Direct LAN speed, zero size limits</li>
+            <li>Instant clipboard &amp; notification sync</li>
+            <li>Wireless screen mirror with no USB</li>
+            <li>100% private TLS peer-to-peer</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="editions" class="section" aria-labelledby="editions-heading">
+      <div class="section-head">
+        <h2 id="editions-heading">Simple, Transparent Editions</h2>
+        <p>Free and open source for everyone, with self-hosted relay support for multi-network setups.</p>
+      </div>
+      <div class="pricing-grid">
+        <div class="tier">
+          <div>
+            <h3>Sync Personal</h3>
+            <div class="tier-price">$0 <span>Free &amp; Open Source</span></div>
+            <ul>
+              <li>Windows, Android &amp; Linux apps</li>
+              <li>Unlimited LAN file &amp; clipboard sync</li>
+              <li>Wireless screen mirroring</li>
+              <li>Notification &amp; media controls</li>
+            </ul>
+          </div>
+          <a class="btn btn-mint" href="https://github.com/SvishOps/Sync/releases/latest">Download Free</a>
+        </div>
+        <div class="tier featured">
+          <div>
+            <h3>Sync Cloud &amp; Relay</h3>
+            <div class="tier-price">Self-Hosted <span>Docker Ready</span></div>
+            <ul>
+              <li>Everything in Sync Personal</li>
+              <li>Connect devices across different networks</li>
+              <li>Included `cloud-server` Docker setup</li>
+              <li>Full GPL source code &amp; customization</li>
+            </ul>
+          </div>
+          <a class="btn btn-sand" href="https://github.com/SvishOps/Sync/tree/main/cloud-server">View Cloud Server Docs</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq" class="section" aria-labelledby="faq-heading">
+      <div class="section-head">
+        <h2 id="faq-heading">Frequently Asked Questions</h2>
+      </div>
+      <div class="faq-list">
+        <details>
+          <summary>Do my files or clipboard ever leave my local Wi-Fi?</summary>
+          <p>No. On the same network, Sync connects directly device-to-device over TLS. Nothing is uploaded to third-party servers.</p>
+        </details>
+        <details>
+          <summary>Does screen mirroring require USB debugging or Developer Options?</summary>
+          <p>No. Sync uses Android's built-in MediaProjection API over Wi-Fi, so you can mirror with one tap. Optional scrcpy Pro Control is also supported if you want full remote touch/keyboard control.</p>
+        </details>
+        <details>
+          <summary>What license does Sync use?</summary>
+          <p>Sync is built on KDE Connect and distributed under the GNU General Public License (GPL), so the source code is always inspectable and auditable on GitHub.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="bottom-cta" aria-label="Download Sync">
+      <h2>Ready to connect your devices?</h2>
+      <p>Install Sync on your PC and Android phone in under a minute.</p>
+      <div class="cta-row">
+        <a class="btn btn-mint" href="https://github.com/SvishOps/Sync/releases/latest/download/sync-windows-setup.exe">Windows (.exe)</a>
+        <a class="btn btn-sand" href="https://github.com/SvishOps/Sync/releases/latest/download/sync-android.apk">Android (.apk)</a>
+        <a class="btn btn-secondary" href="https://github.com/SvishOps/Sync/releases/latest/download/sync-linux-x86_64.tar.gz">Linux (.tar.gz)</a>
+      </div>
+    </section>
 
     <footer>
       Built on KDE Connect &bull;
       <a href="https://github.com/SvishOps/Sync/releases">All Releases</a> &bull;
       <a href="https://github.com/SvishOps/Sync" target="_blank" rel="noopener">GitHub<span class="sr-only"> (opens in a new tab)</span></a>
     </footer>
-  </div>
+  </main>
+
+  <script>
+    (function () {
+      const modes = {
+        mirror: {
+          phoneLabel: "MediaProjection",
+          phoneTitle: "Streaming 720p over Wi-Fi",
+          phoneMeta: "No Developer Options or USB cable required",
+          bridge: "Direct TLS",
+          pcLabel: "Desktop Window",
+          pcTitle: "Live Phone Mirror + scrcpy Pro Control",
+          pcMeta: "Resize, view side-by-side, or launch full control"
+        },
+        clipboard: {
+          phoneLabel: "Copied on Phone",
+          phoneTitle: "OTP: 482-910 • https://svishops.github.io/Sync/",
+          phoneMeta: "Synced automatically in < 20 ms",
+          bridge: "Instant Sync",
+          pcLabel: "Desktop Clipboard",
+          pcTitle: "Ready to Ctrl+V on Windows & Linux",
+          pcMeta: "Works seamlessly both ways between devices"
+        },
+        files: {
+          phoneLabel: "Selected 3 Files",
+          phoneTitle: "vacation_4k.mp4 (1.4 GB) + 2 photos",
+          phoneMeta: "Sending at full local Wi-Fi speed",
+          bridge: "LAN Transfer",
+          pcLabel: "Downloads Folder",
+          pcTitle: "Saved directly to ~/Downloads",
+          pcMeta: "Zero compression, zero cloud storage limits"
+        },
+        notify: {
+          phoneLabel: "Phone Notification",
+          phoneTitle: "Alex: \"Are we still on for 7 PM?\"",
+          phoneMeta: "Mirrored from Android notification shade",
+          bridge: "Encrypted Push",
+          pcLabel: "Desktop Toast",
+          pcTitle: "Reply inline from your PC keyboard",
+          pcMeta: "Dismissing on PC clears it on your phone"
+        }
+      };
+
+      const tabs = document.querySelectorAll(".demo-tab");
+      const el = (id) => document.getElementById(id);
+
+      tabs.forEach((tab) => {
+        tab.addEventListener("click", () => {
+          tabs.forEach((t) => t.setAttribute("aria-selected", "false"));
+          tab.setAttribute("aria-selected", "true");
+          const m = modes[tab.dataset.mode];
+          if (!m) return;
+          el("phone-label").textContent = m.phoneLabel;
+          el("phone-title").textContent = m.phoneTitle;
+          el("phone-meta").textContent = m.phoneMeta;
+          el("bridge-text").textContent = m.bridge;
+          el("pc-label").textContent = m.pcLabel;
+          el("pc-title").textContent = m.pcTitle;
+          el("pc-meta").textContent = m.pcMeta;
+        });
+      });
+
+      const ua = navigator.userAgent || "";
+      const osNote = el("os-note");
+      if (/Android/i.test(ua)) {
+        el("btn-android").classList.add("btn-recommended");
+        osNote.textContent = "Detected Android — tap Download for Android (.apk) above.";
+      } else if (/Windows/i.test(ua)) {
+        el("btn-windows").classList.add("btn-recommended");
+        osNote.textContent = "Detected Windows — Download for Windows (.exe) is highlighted.";
+      } else if (/Linux/i.test(ua)) {
+        el("btn-linux").classList.add("btn-recommended");
+        osNote.textContent = "Detected Linux — Linux (.tar.gz) is highlighted.";
+      }
+    })();
+  </script>
 </body>
 </html>
