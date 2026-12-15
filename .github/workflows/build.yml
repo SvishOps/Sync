@@ -130,7 +130,6 @@ jobs:
           Packager/UseCache = True
           Packager/RepositoryUrl = https://files.kde.org/craft/Qt6
           Packager/CacheVersion = 26.10
-          ContinuousIntegration/ClearBuildFolder = True
           ShortPath/DriveLetter = R:
           ShortPath/JunctionDir = C:/_
           "@
@@ -172,11 +171,12 @@ jobs:
         run: |
           $env:PATH = ($env:PATH -split ';' | Where-Object { $_ -notlike '*mingw*' }) -join ';'
           if (-not (Test-Path R:\)) { subst R: C:\CraftRoot }
-          python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c -i --no-cache --src-dir "$PWD\desktop" kde/applications/kdeconnect-kde
+          python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c --unmerge kde/applications/kdeconnect-kde
+          python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c --no-cache --options "kde/applications/kdeconnect-kde.srcDir=$PWD\desktop" kde/applications/kdeconnect-kde
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c nsis
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c --package --src-dir "$PWD\desktop" kde/applications/kdeconnect-kde
+          python C:\craftmaster\CraftMaster.py --config C:\craftmaster\CraftMaster.ini --target windows-cl-msvc2022-x86_64 -c --package --options "kde/applications/kdeconnect-kde.srcDir=$PWD\desktop" kde/applications/kdeconnect-kde
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Remove-Item -Force C:\CraftRoot\windows-cl-msvc2022-x86_64\tmp\kdeconnect-kde-*.exe -ErrorAction SilentlyContinue
           $archiveDir = "C:\CraftRoot\windows-cl-msvc2022-x86_64\build\kde\applications\kdeconnect-kde\archive"
