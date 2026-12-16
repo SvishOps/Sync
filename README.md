@@ -95,3 +95,4 @@ Sync/
 
 - Licensed under the **GNU General Public License** (`GPL-2.0-or-later` / `GPL-3.0-or-later`). See [LICENSE](LICENSE).
 - Built on [KDE Connect](https://kdeconnect.kde.org/).
+- App icon based on Sync icon by [Icons8](https://icons8.com).
