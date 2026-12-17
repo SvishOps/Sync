@@ -164,8 +164,8 @@
     /* Big, Colorful 3D Tilted Orbital Ecosystem Around Sync Icon */
     .hero-orbit {
       position: relative;
-      width: min(560px, 100%);
-      height: 290px;
+      width: min(740px, 100%);
+      height: 300px;
       margin: 0 auto 24px;
       display: flex;
       align-items: center;
@@ -219,15 +219,15 @@
       color: var(--ink);
       transform: translate(-50%, -50%);
       white-space: nowrap;
+      will-change: left, top, transform;
     }
     .orbit-node svg { width: 18px; height: 18px; flex-shrink: 0; }
     .orbit-node.n-android {
-      left: 12%;
+      left: 10%;
       top: 59%;
       background: #ecfdf5;
       border-color: rgba(16, 185, 129, 0.45);
       color: #065f46;
-      transform: translate(-50%, -50%) scale(1.03);
     }
     .orbit-node.n-cloud {
       left: 44%;
@@ -235,22 +235,20 @@
       background: #fffbeb;
       border-color: rgba(245, 158, 11, 0.5);
       color: #92400e;
-      transform: translate(-50%, -50%) scale(0.95);
     }
     .orbit-node.n-win {
-      left: 88%;
-      top: 38%;
+      left: 90%;
+      top: 40%;
       background: #eff6ff;
       border-color: rgba(37, 99, 235, 0.4);
       color: #1e40af;
     }
     .orbit-node.n-linux {
-      left: 72%;
-      top: 83%;
+      left: 56%;
+      top: 85%;
       background: #f5f3ff;
       border-color: rgba(124, 58, 237, 0.4);
       color: #5b21b6;
-      transform: translate(-50%, -50%) scale(1.05);
     }
 
     .hero h1 {
@@ -710,8 +708,8 @@
     <section class="hero-band">
       <div class="container">
         <div class="hero-orbit">
-          <!-- Back half of 3D tilted orbit (passes behind Sync icon) -->
-          <svg class="hero-orbit-svg back" viewBox="0 0 560 290" fill="none" aria-hidden="true">
+          <!-- Back half of wide 3D tilted orbit (passes behind Sync icon) -->
+          <svg class="hero-orbit-svg back" viewBox="0 0 740 300" fill="none" aria-hidden="true">
             <defs>
               <linearGradient id="orbitGradBack" x1="0" y1="0" x2="1" y2="0">
                 <stop offset="0%" stop-color="#10b981" stop-opacity="0.35"/>
@@ -719,9 +717,9 @@
                 <stop offset="100%" stop-color="#2563eb" stop-opacity="0.35"/>
               </linearGradient>
             </defs>
-            <g transform="rotate(-12 280 145)">
-              <path d="M 60 145 A 220 90 0 0 1 500 145" stroke="rgba(10,11,13,0.07)" stroke-width="2.5"/>
-              <path d="M 60 145 A 220 90 0 0 1 500 145" stroke="url(#orbitGradBack)" stroke-width="2.5" class="orbit-dash"/>
+            <g transform="rotate(-10 370 150)">
+              <path d="M 55 150 A 315 96 0 0 1 685 150" stroke="rgba(10,11,13,0.07)" stroke-width="2.5"/>
+              <path d="M 55 150 A 315 96 0 0 1 685 150" stroke="url(#orbitGradBack)" stroke-width="2.5" class="orbit-dash"/>
             </g>
           </svg>
 
@@ -729,8 +727,8 @@
             <img class="hero-icon" src="icon.png?v=2" alt="Sync App Icon" width="90" height="90" />
           </div>
 
-          <!-- Front half of 3D tilted orbit (passes in front of Sync icon) -->
-          <svg class="hero-orbit-svg front" viewBox="0 0 560 290" fill="none" aria-hidden="true">
+          <!-- Front half of wide 3D tilted orbit (passes in front of Sync icon) -->
+          <svg class="hero-orbit-svg front" viewBox="0 0 740 300" fill="none" aria-hidden="true">
             <defs>
               <linearGradient id="orbitGradFront" x1="0" y1="0" x2="1" y2="0">
                 <stop offset="0%" stop-color="#10b981"/>
@@ -738,9 +736,9 @@
                 <stop offset="100%" stop-color="#2563eb"/>
               </linearGradient>
             </defs>
-            <g transform="rotate(-12 280 145)">
-              <path d="M 500 145 A 220 90 0 0 1 60 145" stroke="rgba(10,11,13,0.08)" stroke-width="3"/>
-              <path d="M 500 145 A 220 90 0 0 1 60 145" stroke="url(#orbitGradFront)" stroke-width="3" class="orbit-dash"/>
+            <g transform="rotate(-10 370 150)">
+              <path d="M 685 150 A 315 96 0 0 1 55 150" stroke="rgba(10,11,13,0.08)" stroke-width="3"/>
+              <path d="M 685 150 A 315 96 0 0 1 55 150" stroke="url(#orbitGradFront)" stroke-width="3" class="orbit-dash"/>
             </g>
           </svg>
 
@@ -1073,6 +1071,56 @@
         osNote.textContent = "Windows (x64) detected • Free & Open Source (GPL)";
       } else if (/Linux/i.test(ua)) {
         osNote.textContent = "Linux (x64) detected • Free & Open Source (GPL)";
+      }
+
+      // Animate OS pills along the wide 3D tilted orbit
+      const orbitNodes = [
+        { el: document.querySelector(".orbit-node.n-android"), offset: Math.PI },
+        { el: document.querySelector(".orbit-node.n-cloud"), offset: Math.PI * 1.5 },
+        { el: document.querySelector(".orbit-node.n-win"), offset: 0 },
+        { el: document.querySelector(".orbit-node.n-linux"), offset: Math.PI * 0.5 }
+      ].filter((n) => n.el);
+
+      const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const tiltRad = (-10 * Math.PI) / 180;
+      const cosT = Math.cos(tiltRad);
+      const sinT = Math.sin(tiltRad);
+      const rx = 315;
+      const ry = 96;
+      const vw = 740;
+      const vh = 300;
+      const cx = vw / 2;
+      const cy = vh / 2;
+
+      function positionNodes(angleBase) {
+        orbitNodes.forEach((node) => {
+          const theta = angleBase + node.offset;
+          const x0 = rx * Math.cos(theta);
+          const y0 = ry * Math.sin(theta);
+          const x = cx + x0 * cosT - y0 * sinT;
+          const y = cy + x0 * sinT + y0 * cosT;
+          const depth = Math.sin(theta); // -1 (back) to +1 (front)
+          const scale = 0.92 + 0.14 * ((depth + 1) / 2);
+          node.el.style.left = ((x / vw) * 100).toFixed(2) + "%";
+          node.el.style.top = ((y / vh) * 100).toFixed(2) + "%";
+          node.el.style.zIndex = depth < 0 ? "1" : "4";
+          node.el.style.opacity = depth < 0 ? (0.85 + 0.15 * (depth + 1)).toFixed(2) : "1";
+          node.el.style.transform = `translate(-50%, -50%) scale(${scale.toFixed(3)})`;
+        });
+      }
+
+      if (orbitNodes.length > 0) {
+        positionNodes(0);
+        if (!reduceMotion) {
+          let start = null;
+          const speed = (Math.PI * 2) / 18000; // 18s per full orbit
+          function tick(ts) {
+            if (start === null) start = ts;
+            positionNodes((ts - start) * speed);
+            requestAnimationFrame(tick);
+          }
+          requestAnimationFrame(tick);
+        }
       }
     })();
   </script>
