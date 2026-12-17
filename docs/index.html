@@ -1044,37 +1044,45 @@
           starCanvas.width = w * dpr;
           starCanvas.height = h * dpr;
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-          stars = Array.from({ length: 34 }, (_, i) => ({
+          stars = Array.from({ length: 42 }, (_, i) => ({
             x: Math.random() * w,
             y: Math.random() * h,
             r: 1.2 + Math.random() * 1.8,
             vx: (Math.random() - 0.5) * 0.22,
             vy: -0.08 - Math.random() * 0.18,
             phase: Math.random() * Math.PI * 2,
-            color: palette[i % palette.length]
+            color: palette[i % palette.length],
+            bit: i % 5 < 2 ? (i % 2 === 0 ? "0" : "1") : null
           }));
         }
 
         function drawStars(t) {
           ctx.clearRect(0, 0, w, h);
           const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+          ctx.font = "600 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
           for (const s of stars) {
             if (!reduceMotion) {
               s.x += s.vx;
               s.y += s.vy;
-              if (s.y < -10) s.y = h + 10;
-              if (s.x < -10) s.x = w + 10;
-              if (s.x > w + 10) s.x = -10;
+              if (s.y < -14) s.y = h + 14;
+              if (s.x < -14) s.x = w + 14;
+              if (s.x > w + 14) s.x = -14;
             }
-            const alpha = (isDark ? 0.55 : 0.42) + 0.28 * Math.sin(t * 0.0018 + s.phase);
+            const alpha = (isDark ? 0.52 : 0.38) + 0.26 * Math.sin(t * 0.0018 + s.phase);
             ctx.save();
             ctx.globalAlpha = Math.max(0.12, alpha);
             ctx.fillStyle = s.color;
             ctx.shadowColor = s.color;
             ctx.shadowBlur = isDark ? 10 : 6;
-            ctx.beginPath();
-            ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-            ctx.fill();
+            if (s.bit !== null) {
+              ctx.fillText(s.bit, s.x, s.y);
+            } else {
+              ctx.beginPath();
+              ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+              ctx.fill();
+            }
             ctx.restore();
           }
           if (!reduceMotion) requestAnimationFrame(drawStars);
