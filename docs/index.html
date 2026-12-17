@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sync — Drop anything. Mirror everything.</title>
-  <meta name="description" content="Stop emailing files to yourself. Sync connects Android, Windows, Linux, and Cloud over encrypted local Wi-Fi for instant file drop, universal clipboard, notifications, and wireless screen mirroring." />
-  <meta name="theme-color" content="#0a0d14" />
-  <meta property="og:title" content="Sync — Drop anything. Mirror everything." />
-  <meta property="og:description" content="Instant wireless file drop, universal clipboard, synced notifications, and screen mirroring across Android, Windows, and Linux." />
+  <title>Sync — One unified bridge for Android, Windows, and Linux.</title>
+  <meta name="description" content="Share files at local Wi-Fi speed, sync your clipboard and notifications, control desktop media and input, and mirror your Android screen—over encrypted LAN or your own cloud relay." />
+  <meta name="theme-color" content="#f6f1e7" />
+  <meta property="og:title" content="Sync — One unified bridge for Android, Windows, and Linux." />
+  <meta property="og:description" content="Share files at local Wi-Fi speed, sync your clipboard and notifications, control desktop media and input, and mirror your Android screen—over encrypted LAN or your own cloud relay." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://svishops.github.io/Sync/" />
   <meta property="og:image" content="https://svishops.github.io/Sync/icon.png?v=2" />
@@ -17,29 +17,48 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #ffffff;
-      --bg-subtle: #f5f7fb;
-      --bg-dark: #07090f;
-      --bg-dark-card: #101420;
-      --ink: #090b10;
-      --ink-secondary: #475063;
-      --ink-muted: #6c7589;
+      --bg: #f6f1e7;
+      --bg-subtle: #ede6d8;
+      --bg-card: #fbf8f2;
+      --bg-nav: rgba(246, 241, 231, 0.86);
+      --bg-dark: #0c0f16;
+      --bg-dark-card: #141925;
+      --ink: #1a1815;
+      --ink-secondary: #524d44;
+      --ink-muted: #756e62;
       --ink-on-dark: #f8fafc;
       --ink-on-dark-muted: #9aa5ba;
-      --border: #e3e7ef;
+      --border: #dfd6c5;
       --border-dark: rgba(255, 255, 255, 0.12);
       --emerald: #10b981;
-      --emerald-deep: #059669;
-      --emerald-soft: #e7faf3;
+      --emerald-deep: #0f7a5b;
+      --emerald-soft: #e2f5ee;
       --azure: #2563eb;
-      --azure-soft: #eaf1ff;
-      --amber: #f59e0b;
-      --amber-soft: #fef6e2;
+      --azure-soft: #e8f0fe;
+      --amber: #d97706;
+      --amber-soft: #faefd4;
       --violet: #7c3aed;
-      --violet-soft: #f2ecff;
-      --rose: #e11d48;
+      --violet-soft: #efe9fc;
+      --grid-dot: rgba(26, 24, 21, 0.06);
       --radius: 18px;
       --radius-lg: 26px;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #0a0d14;
+      --bg-subtle: #111622;
+      --bg-card: #151b29;
+      --bg-nav: rgba(10, 13, 20, 0.86);
+      --ink: #f3f5f8;
+      --ink-secondary: #a8b2c4;
+      --ink-muted: #7c879b;
+      --border: rgba(255, 255, 255, 0.11);
+      --emerald-deep: #34d399;
+      --emerald-soft: rgba(16, 185, 129, 0.16);
+      --azure-soft: rgba(37, 99, 235, 0.16);
+      --amber-soft: rgba(245, 158, 11, 0.16);
+      --violet-soft: rgba(124, 58, 237, 0.18);
+      --grid-dot: rgba(255, 255, 255, 0.055);
     }
 
     * { box-sizing: border-box; }
@@ -48,12 +67,15 @@
     body {
       margin: 0;
       font-family: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
+      background-size: 26px 26px;
       color: var(--ink);
       line-height: 1.55;
       font-size: 16px;
       -webkit-font-smoothing: antialiased;
       text-rendering: optimizeLegibility;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
 
     ::selection {
@@ -97,7 +119,7 @@
       position: sticky;
       top: 0;
       z-index: 50;
-      background: rgba(255, 255, 255, 0.86);
+      background: var(--bg-nav);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
       border-bottom: 1px solid var(--border);
@@ -129,7 +151,7 @@
     .nav-links {
       display: flex;
       align-items: center;
-      gap: 28px;
+      gap: 22px;
       font-size: 0.92rem;
       font-weight: 500;
     }
@@ -139,26 +161,40 @@
       transition: color 0.15s ease;
     }
     .nav-links a:hover { color: var(--ink); }
+    .theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--ink);
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .theme-toggle:hover { background: var(--bg-subtle); }
+    .theme-toggle svg { width: 17px; height: 17px; }
     .nav-cta {
       padding: 9px 18px;
       border-radius: 999px;
       background: var(--ink);
-      color: #ffffff !important;
+      color: var(--bg) !important;
       font-weight: 600;
     }
-    .nav-cta:hover { background: #1e2430; }
+    .nav-cta:hover { opacity: 0.88; }
 
-    /* Hero: High-Contrast Colorful Focal Stage (Von Restorff + Fitts's Law) */
+    /* Hero: Warm Beige / Dark Layered Canvas */
     .hero-band {
       position: relative;
       overflow: hidden;
       padding: 46px 0 68px;
       text-align: center;
       background:
-        radial-gradient(ellipse 60% 48% at 20% 8%, rgba(16, 185, 129, 0.15), transparent 65%),
-        radial-gradient(ellipse 55% 45% at 82% 12%, rgba(37, 99, 235, 0.13), transparent 62%),
-        radial-gradient(ellipse 50% 40% at 52% 28%, rgba(245, 158, 11, 0.12), transparent 65%),
-        linear-gradient(180deg, #ffffff 0%, #f8faff 100%);
+        radial-gradient(ellipse 62% 48% at 22% 10%, rgba(16, 185, 129, 0.16), transparent 65%),
+        radial-gradient(ellipse 56% 45% at 80% 14%, rgba(37, 99, 235, 0.14), transparent 62%),
+        radial-gradient(ellipse 52% 42% at 50% 30%, rgba(245, 158, 11, 0.14), transparent 65%);
     }
 
     /* Big, Colorful 3D Tilted Orbital Ecosystem Around Sync Icon */
@@ -211,9 +247,9 @@
       gap: 9px;
       padding: 10px 16px;
       border-radius: 999px;
-      background: #ffffff;
-      border: 1px solid rgba(10, 11, 13, 0.1);
-      box-shadow: 0 14px 34px rgba(10, 11, 13, 0.12);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      box-shadow: 0 14px 34px rgba(10, 11, 13, 0.14);
       font-size: 0.88rem;
       font-weight: 600;
       color: var(--ink);
@@ -297,14 +333,14 @@
       box-shadow: 0 18px 38px rgba(16, 185, 129, 0.44);
     }
     .btn-outline {
-      background: #ffffff;
+      background: var(--bg-card);
       color: var(--ink);
       border-color: var(--border);
-      box-shadow: 0 4px 12px rgba(10, 11, 13, 0.04);
+      box-shadow: 0 4px 12px rgba(10, 11, 13, 0.05);
     }
     .btn-outline:hover {
       background: var(--bg-subtle);
-      border-color: #c7d0df;
+      border-color: var(--ink-muted);
     }
 
     .trust-bar {
@@ -329,8 +365,8 @@
       margin-top: 48px;
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
-      background: #ffffff;
-      box-shadow: 0 28px 70px -20px rgba(10, 11, 13, 0.14);
+      background: var(--bg-card);
+      box-shadow: 0 28px 70px -20px rgba(10, 11, 13, 0.16);
       overflow: hidden;
       text-align: left;
     }
@@ -363,17 +399,17 @@
     }
     .spec-tab:hover {
       color: var(--ink);
-      background: rgba(10, 11, 13, 0.05);
+      background: rgba(127, 127, 127, 0.1);
     }
     .spec-tab[aria-selected="true"] {
       background: var(--ink);
-      color: #ffffff;
+      color: var(--bg);
       box-shadow: 0 4px 12px rgba(10, 11, 13, 0.16);
     }
     .stage-badge {
       font-size: 0.8rem;
       font-weight: 600;
-      color: #065f46;
+      color: var(--emerald-deep);
       background: var(--emerald-soft);
       padding: 6px 13px;
       border-radius: 999px;
@@ -465,7 +501,7 @@
       gap: 18px;
     }
     .feature-cell {
-      background: #ffffff;
+      background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
       padding: 32px;
@@ -542,7 +578,7 @@
       overflow-x: auto;
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      background: #ffffff;
+      background: var(--bg-card);
       box-shadow: 0 12px 32px -18px rgba(10, 11, 13, 0.1);
     }
     table {
@@ -563,7 +599,7 @@
     }
     .col-sync {
       background: var(--emerald-soft);
-      color: #064e3b;
+      color: var(--emerald-deep);
       font-weight: 600;
     }
 
@@ -575,7 +611,7 @@
       gap: 12px;
     }
     details {
-      background: #ffffff;
+      background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 18px 22px;
@@ -691,6 +727,9 @@
         <a href="#architecture">Security</a>
         <a href="#compare">Compare</a>
         <a href="#faq">FAQ</a>
+        <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Toggle light or dark theme" title="Toggle theme">
+          <svg id="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
         <a class="nav-cta" href="https://github.com/SvishOps/Sync/releases/latest">Download</a>
       </div>
     </nav>
@@ -774,9 +813,9 @@
           </span>
         </div>
 
-        <h1>Drop anything. <span class="accent-word">Mirror everything.</span></h1>
+        <h1>One unified bridge for <span class="accent-word">every device.</span></h1>
         <p class="hero-sub">
-          Stop emailing files to yourself. Connect Android, Windows, Linux, and Cloud over encrypted Wi-Fi—with zero cables and zero size limits.
+          Share files at local Wi-Fi speed, sync your clipboard and notifications, control desktop media and input, and mirror your Android screen—over encrypted LAN or your own cloud relay.
         </p>
 
         <div class="cta-group">
@@ -1090,6 +1129,29 @@
           el("p2-k").textContent = m.p2k; el("p2-v").textContent = m.p2v;
         });
       });
+
+      // Light (warm beige) / Dark mode with system preference + toggle
+      const themeBtn = el("theme-toggle");
+      const themeIcon = el("theme-icon");
+      const sunSvg = '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>';
+      const moonSvg = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+
+      function applyTheme(mode) {
+        document.documentElement.setAttribute("data-theme", mode);
+        if (themeIcon) themeIcon.innerHTML = mode === "dark" ? sunSvg : moonSvg;
+      }
+
+      const savedTheme = (() => { try { return localStorage.getItem("sync-theme"); } catch (_) { return null; } })();
+      const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      applyTheme(savedTheme || (prefersDark ? "dark" : "light"));
+
+      if (themeBtn) {
+        themeBtn.addEventListener("click", () => {
+          const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+          applyTheme(next);
+          try { localStorage.setItem("sync-theme", next); } catch (_) {}
+        });
+      }
 
       const ua = navigator.userAgent || "";
       const osNote = el("os-note");
