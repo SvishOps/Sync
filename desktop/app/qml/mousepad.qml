@@ -150,7 +150,7 @@ Kirigami.Page
             }
 
             Keys.onPressed: (event) => {
-                if (event.key == Qt.Key_X) {
+                if (event.key === Qt.Key_X && (event.modifiers & Qt.AltModifier)) {
                     PointerLocker.isLocked = false
                     event.accepted = true;
                 }

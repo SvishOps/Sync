@@ -6,6 +6,7 @@
 package org.kde.kdeconnect.plugins.screenmirror
 
 import android.app.Activity
+import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -45,11 +46,28 @@ class ScreenMirrorService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) {
+            releaseCapture()
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
+        val stopIntent = Intent(this, ScreenMirrorService::class.java).apply {
+            action = ACTION_STOP
+        }
+        val stopPendingIntent = PendingIntent.getService(
+            this,
+            0,
+            stopIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
         val notification = NotificationCompat.Builder(this, NotificationHelper.Channels.DEFAULT)
             .setContentTitle(getString(R.string.kde_connect))
             .setContentText(getString(R.string.pref_plugin_screenmirror_desc))
             .setSmallIcon(R.drawable.ic_notification)
             .setOngoing(true)
+            .addAction(0, getString(R.string.cancel), stopPendingIntent)
             .build()
 
         try {
@@ -213,6 +231,7 @@ class ScreenMirrorService : Service() {
         const val EXTRA_RESULT_CODE = "result_code"
         const val EXTRA_DATA = "data"
         const val EXTRA_DEVICE_ID = "device_id"
+        const val ACTION_STOP = "org.kde.kdeconnect.plugins.screenmirror.STOP"
         private const val NOTIFICATION_ID = 9482
     }
 }

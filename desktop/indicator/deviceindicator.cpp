@@ -94,14 +94,14 @@ DeviceIndicator::DeviceIndicator(DeviceDbusInterface *device)
         },
         this);
 
-    // Mirror Screen (scrcpy)
-    auto mirrorAction = addAction(QIcon::fromTheme(QStringLiteral("video-display")), i18n("Mirror Screen (scrcpy)"));
-    connect(mirrorAction, &QAction::triggered, device, [device]() {
-        const QString scrcpyExecutable = QStandardPaths::findExecutable(QStringLiteral("scrcpy"));
-        if (!scrcpyExecutable.isEmpty()) {
+    // Mirror Screen (scrcpy) — only show when scrcpy is installed
+    const QString scrcpyExecutable = QStandardPaths::findExecutable(QStringLiteral("scrcpy"));
+    if (!scrcpyExecutable.isEmpty()) {
+        auto mirrorAction = addAction(QIcon::fromTheme(QStringLiteral("video-display")), i18n("Mirror Screen (scrcpy)"));
+        connect(mirrorAction, &QAction::triggered, device, [device, scrcpyExecutable]() {
             ProcessHelper::startDetached(scrcpyExecutable, {QStringLiteral("--window-title"), QStringLiteral("Sync — ") + device->name()});
-        }
-    });
+        });
+    }
 
     // Send file
     auto sendFile = addAction(QIcon::fromTheme(QStringLiteral("document-share")), i18n("Send files"));

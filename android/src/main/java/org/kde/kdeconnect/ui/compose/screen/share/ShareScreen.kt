@@ -96,6 +96,16 @@ private fun ShareScreenContent(
             item {
                 SectionHeader(title = sectionTitle)
             }
+            if (devices.isEmpty()) {
+                item {
+                    Text(
+                        text = "No reachable devices found. Open Sync on your desktop on the same Wi-Fi network.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp)
+                    )
+                }
+            }
             items(
                 items = devices,
                 key = { device -> device.id }
@@ -116,9 +126,9 @@ private fun ShareScreenContent(
 private fun ShareScreenCardContent(device: DeviceUiModel) {
     Row(
         modifier = Modifier
-            .wrapContentSize()
+            .fillMaxWidth()
             .defaultMinSize(minHeight = 48.dp)
-            .padding(all = 32.dp),
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (device.icon > 0) {
@@ -146,7 +156,7 @@ private fun ShareScreenCardContent(device: DeviceUiModel) {
                 Text(
                     text = stringResource(id = R.string.runcommand_notreachable),
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFFCC2222),
+                    color = MaterialTheme.colorScheme.error,
                     fontSize = 14.sp,
                     maxLines = 1
                 )

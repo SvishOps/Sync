@@ -26,13 +26,13 @@ static void cleanup_service()
 }
 
 void registerServices() {
-    NSLog(@"Registering KDE Connect Send File Service");
+    NSLog(@"Registering Sync Send File Service");
     KDEConnectSendFileService *sendFileService = [[KDEConnectSendFileService alloc] init]; 
     qAddPostRoutine(cleanup_service);   // Remove after quit
 
     NSRegisterServicesProvider(sendFileService, @"SendViaKDEConnect");
 
-    NSLog(@"KDE Connect Send File Service registered");
+    NSLog(@"Sync Send File Service registered");
 }
 
 @implementation KDEConnectSendFileService
@@ -48,14 +48,14 @@ void registerServices() {
         BOOL isDirectory = NO;
         if ([[NSFileManager defaultManager] fileExistsAtPath:path isDirectory:&isDirectory]) {
             if (!isDirectory) {
-                if (QFile::exists(QCoreApplication::applicationDirPath() + QStringLiteral("/kdeconnect-handler"))) {
-                    QProcess kdeconnect_handler;
-                    kdeconnect_handler.setProgram(QCoreApplication::applicationDirPath() + QStringLiteral("/kdeconnect-handler"));
-                    kdeconnect_handler.setArguments({QString::fromNSString(path)});
-                    kdeconnect_handler.startDetached();
+                if (QFile::exists(QCoreApplication::applicationDirPath() + QStringLiteral("/sync-handler"))) {
+                    QProcess sync_handler;
+                    sync_handler.setProgram(QCoreApplication::applicationDirPath() + QStringLiteral("/sync-handler"));
+                    sync_handler.setArguments({QString::fromNSString(path)});
+                    sync_handler.startDetached();
                 } else {
                     alert = [[NSAlert alloc] init];
-                    [alert setInformativeText:@"Cannot find kdeconnect-handler"];
+                    [alert setInformativeText:@"Cannot find sync-handler"];
                 }
             } else {
                 alert = [[NSAlert alloc] init];

@@ -192,7 +192,7 @@ Kirigami.Page
             LayoutMirroring.enabled: false
             LayoutMirroring.childrenInherit: true
             Label {
-                text: msToTime(positionIndicator.item.value)
+                text: msToTime(positionIndicator.item ? positionIndicator.item.value : 0)
             }
 
             MprisSlider {

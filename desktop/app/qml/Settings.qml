@@ -171,14 +171,6 @@ Kirigami.ScrollablePage
                 onClicked: applicationWindow().pageStack.layers.push(Qt.createComponent("org.kde.kirigamiaddons.formcard", "AboutPage"))
                 icon.name: 'kdeconnect'
             }
-
-            FormCard.FormDelegateSeparator {}
-
-            FormCard.FormButtonDelegate {
-                text: i18n("About KDE")
-                onClicked: applicationWindow().pageStack.layers.push(Qt.createComponent("org.kde.kirigamiaddons.formcard", "AboutKDEPage"))
-                icon.name: 'kde'
-            }
         }
     }
 

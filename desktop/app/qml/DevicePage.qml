@@ -16,7 +16,7 @@ import org.kde.kdeconnect
 Kirigami.ScrollablePage {
     id: root
     property QtObject currentDevice
-    title: currentDevice.name
+    title: root.currentDevice ? root.currentDevice.name : ""
 
     BatteryInfo {
         id: batteryInfo

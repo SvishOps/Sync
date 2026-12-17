@@ -56,6 +56,8 @@ Loader {
         repeat: true
         running: updatePositionSlider && plugin.isPlaying
 
-        onTriggered: item.value = lastPosition + (new Date().getTime() - lastPositionTime.getTime()) * playbackRate
+        onTriggered: if (item) {
+            item.value = lastPosition + (new Date().getTime() - lastPositionTime.getTime()) * playbackRate
+        }
     }
 }

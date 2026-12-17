@@ -19,10 +19,6 @@ Kirigami.ScrollablePage {
     required property var device
 
     title: i18nc("@title:window", "Notifications")
-    Component.onCompleted: {
-        console.log("device =", device.id());
-        console.log("pluginInterface =", pluginInterface);
-    }
 
     Kirigami.PlaceholderMessage {
         parent: page
@@ -171,6 +167,7 @@ Kirigami.ScrollablePage {
                                     icon.width: Kirigami.Units.iconSizes.smallMedium
                                     icon.height: Kirigami.Units.iconSizes.smallMedium
                                     ToolTip.text: i18n("Reply")
+                                    ToolTip.visible: hovered
                                     onClicked: {
                                         listitem.replying = true;
                                         replyTextField.forceActiveFocus();
@@ -186,6 +183,7 @@ Kirigami.ScrollablePage {
                                     icon.width: Kirigami.Units.iconSizes.smallMedium
                                     icon.height: Kirigami.Units.iconSizes.smallMedium
                                     ToolTip.text: i18n("Dismiss")
+                                    ToolTip.visible: hovered
                                     onClicked: dismissAnimation.start()
                                 }
 
@@ -223,6 +221,7 @@ Kirigami.ScrollablePage {
 
                             ToolTip {
                                 text: replyCancelButton.text
+                                visible: replyCancelButton.hovered
                             }
 
                         }

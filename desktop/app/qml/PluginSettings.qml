@@ -22,8 +22,7 @@ Kirigami.ScrollablePage {
 
     function openConfiguration(pluginName) {
         let source = pluginModel.pluginSource(pluginName);
-        console.log("source", source);
-        return devicePage = pageStack.push(source, {
+        return pageStack.push(source, {
             title: pluginModel.pluginDisplayName(pluginName),
             device: root.device,
         });

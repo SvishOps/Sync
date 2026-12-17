@@ -14,12 +14,12 @@ import org.kde.kdeconnect_tp.R
  */
 val applicationAboutData = AboutData(
         name = R.string.kde_connect,
-        icon = R.drawable.icon,
+        icon = R.mipmap.ic_launcher,
         versionName = BuildConfig.VERSION_NAME,
         bugURL = "https://github.com/SvishOps/Sync/issues",
         websiteURL = "https://svishops.github.io/Sync/",
         sourceCodeURL = "https://github.com/SvishOps/Sync",
-        donateURL = "https://kde.org/community/donations/?app=kdeconnect-android",
+        donateURL = null,
         authorsFooterText = R.string.everyone_else,
         authors = listOf(
             // Have you made some contributions and think your name should be here? Open a MR to add yourself to the list :)

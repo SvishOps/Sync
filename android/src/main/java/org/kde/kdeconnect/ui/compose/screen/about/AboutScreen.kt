@@ -144,7 +144,8 @@ private fun AppInfoCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
-            verticalAlignment = Alignment.Top
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Image(
                 painter = painterResource(id = aboutData.icon),
@@ -215,13 +216,6 @@ private fun ActionButtons(
                 textRes = R.string.licenses,
                 iconRes = R.drawable.ic_baseline_gavel_24,
                 onClick = onLicensesClicked
-            )
-        }
-        list.add {
-            ActionIconTextButton(
-                textRes = R.string.about_kde,
-                iconRes = R.drawable.ic_kde_24dp,
-                onClick = onAboutKdeClicked
             )
         }
 

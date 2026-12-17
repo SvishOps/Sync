@@ -17,6 +17,14 @@ Kirigami.Page
     property QtObject pluginInterface
     property QtObject device
 
+    Kirigami.PlaceholderMessage {
+        anchors.centerIn: parent
+        width: parent.width - Kirigami.Units.gridUnit * 4
+        visible: sinkList.count === 0
+        icon.name: "audio-volume-muted"
+        text: i18nd("kdeconnect-app", "No audio outputs available")
+    }
+
     ListView {
         id: sinkList
         anchors.fill: parent
