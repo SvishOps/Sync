@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sync — Android and desktop, seamlessly connected.</title>
-  <meta name="description" content="Sync connects Android with Windows and Linux over encrypted local Wi-Fi for universal clipboard, LAN-speed file transfer, notifications, and wireless screen mirroring." />
+  <title>Sync — Android, Windows, and Linux, seamlessly connected.</title>
+  <meta name="description" content="Sync connects Android with Windows and Linux over encrypted local Wi-Fi or optional self-hosted cloud relay for instant file drop, universal clipboard, notifications, and wireless screen mirroring." />
   <meta name="theme-color" content="#ffffff" />
-  <meta property="og:title" content="Sync — Android and desktop, seamlessly connected." />
-  <meta property="og:description" content="Instant wireless file drop, universal clipboard, synced notifications, and screen mirroring for Android, Windows, and Linux." />
+  <meta property="og:title" content="Sync — Android, Windows, and Linux, seamlessly connected." />
+  <meta property="og:description" content="Instant wireless file drop, universal clipboard, synced notifications, and screen mirroring across Android, Windows, and Linux." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://svishops.github.io/Sync/" />
   <meta property="og:image" content="https://svishops.github.io/Sync/icon.png?v=2" />
@@ -20,7 +20,7 @@
       --bg: #ffffff;
       --bg-subtle: #f6f7f9;
       --bg-dark: #0a0b0d;
-      --bg-dark-elevated: #12141a;
+      --bg-dark-elevated: #12151c;
       --ink: #0a0b0d;
       --ink-secondary: #4e5563;
       --ink-muted: #717784;
@@ -84,7 +84,7 @@
     }
 
     .container {
-      max-width: 1080px;
+      max-width: 1100px;
       margin: 0 auto;
       padding: 0 24px;
     }
@@ -100,7 +100,7 @@
       border-bottom: 1px solid var(--border);
     }
     .topbar {
-      max-width: 1080px;
+      max-width: 1100px;
       margin: 0 auto;
       padding: 14px 24px;
       display: flex;
@@ -147,31 +147,30 @@
 
     /* Hero */
     .hero {
-      padding: 76px 0 64px;
+      padding: 68px 0 60px;
       text-align: center;
-      background:
-        radial-gradient(ellipse 65% 45% at 50% 0%, rgba(25, 135, 105, 0.07), transparent 70%);
+      background: radial-gradient(ellipse 65% 45% at 50% 0%, rgba(25, 135, 105, 0.07), transparent 70%);
     }
     .hero-icon {
-      width: 72px;
-      height: 72px;
-      border-radius: 19px;
+      width: 68px;
+      height: 68px;
+      border-radius: 18px;
       box-shadow: 0 14px 32px rgba(10, 11, 13, 0.11);
-      margin-bottom: 24px;
+      margin-bottom: 22px;
     }
     .hero h1 {
-      font-size: clamp(2.5rem, 5.2vw, 3.9rem);
+      font-size: clamp(2.45rem, 5vw, 3.8rem);
       font-weight: 700;
-      line-height: 1.06;
+      line-height: 1.07;
       letter-spacing: -0.034em;
       max-width: 760px;
-      margin: 0 auto 18px;
+      margin: 0 auto 16px;
     }
     .hero-sub {
-      font-size: clamp(1.05rem, 1.6vw, 1.2rem);
+      font-size: clamp(1.04rem, 1.55vw, 1.18rem);
       color: var(--ink-secondary);
-      max-width: 600px;
-      margin: 0 auto 32px;
+      max-width: 620px;
+      margin: 0 auto 30px;
     }
 
     .cta-group {
@@ -218,7 +217,7 @@
     }
 
     .meta-row {
-      margin-top: 18px;
+      margin-top: 16px;
       font-size: 0.86rem;
       color: var(--ink-muted);
       display: flex;
@@ -236,13 +235,13 @@
       text-underline-offset: 3px;
     }
 
-    /* Product Visual Stage */
+    /* Interactive Ecosystem Topology Stage */
     .stage-panel {
-      margin-top: 52px;
+      margin-top: 48px;
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
       background: #ffffff;
-      box-shadow: 0 24px 64px -20px rgba(10, 11, 13, 0.12);
+      box-shadow: 0 24px 64px -20px rgba(10, 11, 13, 0.13);
       overflow: hidden;
       text-align: left;
     }
@@ -265,7 +264,7 @@
       background: transparent;
       border: none;
       border-radius: 999px;
-      padding: 8px 16px;
+      padding: 8px 15px;
       font-family: inherit;
       font-size: 0.88rem;
       font-weight: 500;
@@ -290,22 +289,145 @@
       border-radius: 999px;
     }
 
-    .stage-body {
-      padding: 36px;
+    /* Visual Diagram Canvas: Android Phone <-> Cloud/Wi-Fi <-> Windows & Linux Desktop */
+    .diagram-canvas {
+      background: var(--bg-dark);
+      color: var(--ink-on-dark);
+      padding: 36px 28px;
+      position: relative;
+      overflow: hidden;
+    }
+    .diagram-canvas::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 18% 50%, rgba(52, 199, 155, 0.14), transparent 50%),
+        radial-gradient(circle at 50% 25%, rgba(245, 216, 130, 0.1), transparent 45%),
+        radial-gradient(circle at 85% 55%, rgba(52, 199, 155, 0.12), transparent 50%);
+      pointer-events: none;
+    }
+    .topology {
+      position: relative;
+      z-index: 1;
       display: grid;
-      grid-template-columns: 1.05fr 1fr;
-      gap: 36px;
+      grid-template-columns: 1fr auto 1fr auto 1fr;
       align-items: center;
+      gap: 14px;
     }
-    .stage-copy h2 {
-      font-size: 1.55rem;
+
+    .device-node {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px;
+      padding: 20px 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 10px;
+    }
+    .device-node.center-hub {
+      background: rgba(255, 255, 255, 0.035);
+      border-color: rgba(52, 199, 155, 0.3);
+    }
+    .os-badges {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .os-chip {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+    }
+    .os-chip.mint {
+      background: rgba(52, 199, 155, 0.16);
+      border-color: rgba(52, 199, 155, 0.35);
+      color: var(--accent-bright);
+    }
+    .os-chip.sand {
+      background: rgba(245, 216, 130, 0.15);
+      border-color: rgba(245, 216, 130, 0.35);
+      color: var(--sand);
+    }
+    .os-chip svg { width: 22px; height: 22px; }
+    .node-title {
+      font-size: 0.98rem;
       font-weight: 600;
-      margin-bottom: 10px;
+      color: #ffffff;
     }
-    .stage-copy p {
-      margin: 0 0 22px;
+    .node-sub {
+      font-size: 0.82rem;
+      color: var(--ink-on-dark-muted);
+    }
+
+    .wire {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      min-width: 62px;
+    }
+    .wire-track {
+      width: 100%;
+      height: 2px;
+      background: linear-gradient(90deg, rgba(52, 199, 155, 0.25), var(--accent-bright), rgba(245, 216, 130, 0.45));
+      position: relative;
+      border-radius: 999px;
+    }
+    .wire-pulse {
+      position: absolute;
+      top: -3px;
+      left: 0;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 0 10px var(--accent-bright);
+      animation: travel 2.2s infinite ease-in-out;
+    }
+    @keyframes travel {
+      0% { left: 0%; opacity: 0; }
+      20% { opacity: 1; }
+      80% { opacity: 1; }
+      100% { left: calc(100% - 8px); opacity: 0; }
+    }
+    .wire-label {
+      font-size: 0.72rem;
+      color: var(--accent-bright);
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    .stage-footer-bar {
+      padding: 22px 28px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      border-top: 1px solid var(--border);
+      background: #ffffff;
+    }
+    .stage-copy-inline h2 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .stage-copy-inline p {
+      margin: 0;
       color: var(--ink-secondary);
-      font-size: 0.96rem;
+      font-size: 0.93rem;
+      max-width: 60ch;
     }
     .spec-pills {
       display: flex;
@@ -323,90 +445,6 @@
     .spec-pill strong {
       color: var(--ink);
       font-weight: 600;
-    }
-
-    /* Clean Architectural Device Visual */
-    .stage-visual {
-      background: var(--bg-dark);
-      border-radius: 18px;
-      padding: 28px 24px;
-      color: var(--ink-on-dark);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      min-height: 220px;
-      position: relative;
-      overflow: hidden;
-    }
-    .stage-visual::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background:
-        radial-gradient(circle at 20% 50%, rgba(52, 199, 155, 0.14), transparent 55%),
-        radial-gradient(circle at 85% 30%, rgba(245, 216, 130, 0.1), transparent 50%);
-      pointer-events: none;
-    }
-    .node-card {
-      position: relative;
-      z-index: 1;
-      flex: 1;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 14px;
-      padding: 18px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .node-icon {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      background: rgba(52, 199, 155, 0.14);
-      color: var(--accent-bright);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .node-icon.sand {
-      background: rgba(245, 216, 130, 0.14);
-      color: var(--sand);
-    }
-    .node-icon svg { width: 18px; height: 18px; }
-    .node-label {
-      font-size: 0.74rem;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--ink-on-dark-muted);
-      font-weight: 600;
-    }
-    .node-val {
-      font-size: 0.96rem;
-      font-weight: 600;
-      color: #ffffff;
-    }
-    .link-bridge {
-      position: relative;
-      z-index: 1;
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      color: var(--accent-bright);
-    }
-    .link-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--accent-bright);
-      animation: pulse 1.8s infinite ease-in-out;
-    }
-    .link-dot:nth-child(2) { animation-delay: 0.25s; }
-    .link-dot:nth-child(3) { animation-delay: 0.5s; }
-    @keyframes pulse {
-      0%, 100% { opacity: 0.25; transform: scale(0.85); }
-      50% { opacity: 1; transform: scale(1.15); }
     }
 
     /* Sections */
@@ -638,18 +676,20 @@
     footer a:hover { color: var(--ink); }
 
     @media (max-width: 860px) {
-      .stage-body,
+      .topology,
       .feature-grid,
       .arch-grid {
         grid-template-columns: 1fr;
       }
-      .stage-visual {
-        flex-direction: column;
-        align-items: stretch;
-      }
-      .link-bridge {
-        justify-content: center;
+      .wire {
         padding: 4px 0;
+      }
+      .wire-track {
+        width: 2px;
+        height: 28px;
+      }
+      .wire-pulse {
+        display: none;
       }
       .nav-links a:not(.nav-cta) { display: none; }
     }
@@ -658,7 +698,7 @@
       html { scroll-behavior: auto; }
       .btn, .spec-tab, .nav-links a { transition: none; }
       .btn:hover { transform: none; }
-      .link-dot { animation: none; }
+      .wire-pulse { animation: none; display: none; }
     }
   </style>
 </head>
@@ -681,10 +721,10 @@
 
   <main id="top">
     <section class="hero container">
-      <img class="hero-icon" src="icon.png?v=2" alt="Sync App Icon" width="72" height="72" />
-      <h1>Android and desktop, seamlessly connected.</h1>
+      <img class="hero-icon" src="icon.png?v=2" alt="Sync App Icon" width="68" height="68" />
+      <h1>Android, Windows, and Linux, seamlessly connected.</h1>
       <p class="hero-sub">
-        Instant wireless file drop, universal clipboard, synced notifications, and screen mirroring—bringing seamless device-to-device sharing to Android, Windows, and Linux.
+        Instant wireless file drop, universal clipboard, synced notifications, and screen mirroring—built on KDE Connect with optional cloud relay.
       </p>
 
       <div class="cta-group">
@@ -697,61 +737,91 @@
           Android (.apk)
         </a>
         <a id="btn-linux" class="btn btn-outline" href="https://github.com/SvishOps/Sync/releases/latest/download/sync-linux-x86_64.tar.gz">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c-2.1 0-3.7 1.7-3.7 4.3 0 1.4.3 2.5.1 3.4-.4 1.3-1.8 2.8-2.4 4.8-.5 1.6-.2 3.3.7 4.3-.4.4-.7.9-.7 1.4 0 .9 1.1 1.6 2.6 1.6 1 0 1.9-.3 2.4-.8.3.1.7.1 1 .1s.7 0 1-.1c.5.5 1.4.8 2.4.8 1.5 0 2.6-.7 2.6-1.6 0-.5-.3-1-.7-1.4.9-1 1.2-2.7.7-4.3-.6-2-2-3.5-2.4-4.8-.2-.9.1-2 .1-3.4C15.7 3.7 14.1 2 12 2Zm-1.3 4.2a.7.7 0 1 1 0 1.4.7.7 0 0 1 0-1.4Zm2.6 0a.7.7 0 1 1 0 1.4.7.7 0 0 1 0-1.4Zm-1.3 2c.9 0 1.6.5 1.6 1 0 .6-.7 1.1-1.6 1.1s-1.6-.5-1.6-1.1c0-.5.7-1 1.6-1Z"/></svg>
           Linux (.tar.gz)
         </a>
       </div>
 
       <div class="meta-row">
-        <span id="os-note">Free &amp; open source (GPL)</span>
+        <span id="os-note">Built on KDE Connect &bull; Open source (GPL)</span>
         <a href="https://github.com/SvishOps/Sync/releases">All Releases &amp; SHA-256 Checksums</a>
         <a href="https://github.com/SvishOps/Sync">GitHub Repository</a>
       </div>
 
-      <div class="stage-panel" aria-label="Interactive product overview">
+      <div class="stage-panel" aria-label="Connected device ecosystem">
         <div class="stage-tabs">
           <div class="tab-list" role="tablist" aria-label="Capability details">
             <button class="spec-tab" role="tab" aria-selected="true" data-mode="mirror">Screen Mirroring</button>
-            <button class="spec-tab" role="tab" aria-selected="false" data-mode="clipboard">Clipboard</button>
             <button class="spec-tab" role="tab" aria-selected="false" data-mode="files">File Drop</button>
-            <button class="spec-tab" role="tab" aria-selected="false" data-mode="notify">Notifications</button>
+            <button class="spec-tab" role="tab" aria-selected="false" data-mode="clipboard">Clipboard</button>
+            <button class="spec-tab" role="tab" aria-selected="false" data-mode="cloud">Cloud Relay</button>
           </div>
           <span class="stage-badge" id="stage-badge">Direct TLS</span>
         </div>
 
-        <div class="stage-body">
-          <div class="stage-copy">
-            <h2 id="spec-title">Zero-setup wireless screen mirroring.</h2>
-            <p id="spec-desc">Stream your Android display to Windows or Linux over Wi-Fi using Android's native MediaProjection API—no USB cable or Developer Options needed. Optional scrcpy Pro Control is built in when you want full mouse and keyboard input.</p>
-            <div class="spec-pills">
-              <span class="spec-pill"><strong id="p1-k">Transport:</strong> <span id="p1-v">Local Wi-Fi</span></span>
-              <span class="spec-pill"><strong id="p2-k">USB Debugging:</strong> <span id="p2-v">Not required</span></span>
-              <span class="spec-pill"><strong id="p3-k">Control:</strong> <span id="p3-v">Optional scrcpy</span></span>
+        <div class="diagram-canvas">
+          <div class="topology">
+            <!-- Phone Node -->
+            <div class="device-node">
+              <div class="os-badges">
+                <span class="os-chip mint" title="Android">
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85-.29-.15-.65-.06-.83.22l-1.88 3.24a11.46 11.46 0 0 0-8.94 0L5.65 5.67c-.19-.29-.55-.38-.84-.22-.3.16-.42.54-.26.85l1.84 3.18C3.83 10.89 2.13 13.45 2 16.4h20c-.13-2.95-1.83-5.51-4.4-6.92ZM9 13.75a1 1 0 1 1 0-2 1 1 0 0 1 0 2Zm6 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"/></svg>
+                </span>
+              </div>
+              <div class="node-title">Android Phone</div>
+              <div class="node-sub" id="node-phone-sub">MediaProjection &bull; Share Sheet</div>
+            </div>
+
+            <!-- Wire 1 -->
+            <div class="wire" aria-hidden="true">
+              <div class="wire-track"><span class="wire-pulse"></span></div>
+              <span class="wire-label" id="wire1-label">TLS 1.3</span>
+            </div>
+
+            <!-- Center Network / Cloud Hub -->
+            <div class="device-node center-hub">
+              <div class="os-badges">
+                <span class="os-chip mint" title="Local Wi-Fi">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></svg>
+                </span>
+                <span class="os-chip sand" title="Optional Self-Hosted Cloud Relay">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
+                </span>
+              </div>
+              <div class="node-title" id="node-hub-title">Local Wi-Fi + Cloud Relay</div>
+              <div class="node-sub" id="node-hub-sub">Direct LAN or Docker relay</div>
+            </div>
+
+            <!-- Wire 2 -->
+            <div class="wire" aria-hidden="true">
+              <div class="wire-track"><span class="wire-pulse"></span></div>
+              <span class="wire-label" id="wire2-label">Instant Sync</span>
+            </div>
+
+            <!-- Desktop Node (Windows + Linux Penguin) -->
+            <div class="device-node">
+              <div class="os-badges">
+                <span class="os-chip" title="Windows">
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7.1H3V5.5Zm8.5-1.3L21 2.8v8.7h-9.5V4.2ZM3 12.5h7.5v7.1L3 18.5v-6Zm8.5 0H21v8.7l-9.5-1.4V12.5Z"/></svg>
+                </span>
+                <span class="os-chip sand" title="Linux (Tux)">
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c-2.1 0-3.7 1.7-3.7 4.3 0 1.4.3 2.5.1 3.4-.4 1.3-1.8 2.8-2.4 4.8-.5 1.6-.2 3.3.7 4.3-.4.4-.7.9-.7 1.4 0 .9 1.1 1.6 2.6 1.6 1 0 1.9-.3 2.4-.8.3.1.7.1 1 .1s.7 0 1-.1c.5.5 1.4.8 2.4.8 1.5 0 2.6-.7 2.6-1.6 0-.5-.3-1-.7-1.4.9-1 1.2-2.7.7-4.3-.6-2-2-3.5-2.4-4.8-.2-.9.1-2 .1-3.4C15.7 3.7 14.1 2 12 2Zm-1.3 4.2a.7.7 0 1 1 0 1.4.7.7 0 0 1 0-1.4Zm2.6 0a.7.7 0 1 1 0 1.4.7.7 0 0 1 0-1.4Zm-1.3 2c.9 0 1.6.5 1.6 1 0 .6-.7 1.1-1.6 1.1s-1.6-.5-1.6-1.1c0-.5.7-1 1.6-1Z"/></svg>
+                </span>
+              </div>
+              <div class="node-title">Windows &amp; Linux</div>
+              <div class="node-sub" id="node-pc-sub">Live Mirror &bull; Explorer Send</div>
             </div>
           </div>
+        </div>
 
-          <div class="stage-visual" aria-hidden="true">
-            <div class="node-card">
-              <span class="node-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
-              </span>
-              <span class="node-label" id="vis-left-k">Android</span>
-              <span class="node-val" id="vis-left-v">MediaProjection</span>
-            </div>
-
-            <div class="link-bridge">
-              <span class="link-dot"></span>
-              <span class="link-dot"></span>
-              <span class="link-dot"></span>
-            </div>
-
-            <div class="node-card">
-              <span class="node-icon sand">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
-              </span>
-              <span class="node-label" id="vis-right-k">Desktop</span>
-              <span class="node-val" id="vis-right-v">Live Mirror Window</span>
-            </div>
+        <div class="stage-footer-bar">
+          <div class="stage-copy-inline">
+            <h2 id="spec-title">Zero-setup wireless screen mirroring.</h2>
+            <p id="spec-desc">Cast your Android screen to Windows or Linux over Wi-Fi via MediaProjection—no USB cable or Developer Options needed, plus optional scrcpy Pro Control.</p>
+          </div>
+          <div class="spec-pills">
+            <span class="spec-pill"><strong id="p1-k">Protocol:</strong> <span id="p1-v">KDE Connect TLS</span></span>
+            <span class="spec-pill"><strong id="p2-k">USB Debugging:</strong> <span id="p2-v">Not required</span></span>
           </div>
         </div>
       </div>
@@ -912,16 +982,16 @@
 
         <div class="faq-list">
           <details>
+            <summary>Is Sync built on KDE Connect or Google Quick Share?</summary>
+            <p>Sync is built on <strong>KDE Connect</strong> (GPL), using its encrypted local TLS protocol and plugin architecture, extended with native MediaProjection screen mirroring, Windows Explorer integration, and an optional self-hosted cloud relay.</p>
+          </details>
+          <details>
             <summary>Do my files or clipboard ever leave my local network?</summary>
             <p>No. On the same Wi-Fi network, Sync communicates directly between your phone and desktop over TLS. Nothing is sent to external servers unless you configure your own self-hosted relay.</p>
           </details>
           <details>
             <summary>Does screen mirroring require Developer Options or USB debugging?</summary>
             <p>No. Sync uses Android's standard MediaProjection API over Wi-Fi. Optional scrcpy Pro Control is supported if you want full remote mouse and keyboard control.</p>
-          </details>
-          <details>
-            <summary>What license does Sync use?</summary>
-            <p>Sync is built on KDE Connect and licensed under the GNU General Public License (GPL-2.0-or-later / GPL-3.0-or-later).</p>
           </details>
         </div>
       </div>
@@ -930,7 +1000,7 @@
     <div class="container" style="padding-top: 64px;">
       <section class="closing-cta" aria-label="Download Sync">
         <h2>Start sharing in seconds.</h2>
-        <p>Install Sync on your desktop and Android phone—pair once over Wi-Fi and drop files anywhere.</p>
+        <p>Install Sync on Android, Windows, or Linux—pair once over Wi-Fi and drop files anywhere.</p>
         <div class="cta-group">
           <a class="btn btn-accent" href="https://github.com/SvishOps/Sync/releases/latest/download/sync-windows-setup.exe">Windows (.exe)</a>
           <a class="btn btn-outline" href="https://github.com/SvishOps/Sync/releases/latest/download/sync-android.apk">Android (.apk)</a>
@@ -956,43 +1026,55 @@
       const modes = {
         mirror: {
           badge: "Direct TLS",
+          phoneSub: "MediaProjection • Share Sheet",
+          w1: "TLS 1.3",
+          hubTitle: "Local Wi-Fi + Cloud Relay",
+          hubSub: "Direct LAN or Docker relay",
+          w2: "720p Stream",
+          pcSub: "Live Mirror • Explorer Send",
           title: "Zero-setup wireless screen mirroring.",
-          desc: "Stream your Android display to Windows or Linux over Wi-Fi using Android's native MediaProjection API—no USB cable or Developer Options needed. Optional scrcpy Pro Control is built in when you want full mouse and keyboard input.",
-          p1k: "Transport:", p1v: "Local Wi-Fi",
-          p2k: "USB Debugging:", p2v: "Not required",
-          p3k: "Control:", p3v: "Optional scrcpy",
-          vlk: "Android", vlv: "MediaProjection",
-          vrk: "Desktop", vrv: "Live Mirror Window"
-        },
-        clipboard: {
-          badge: "Two-Way Sync",
-          title: "Instant two-way clipboard.",
-          desc: "Copy a verification code, URL, or text snippet on Android and paste immediately on Windows or Linux—or copy on desktop and paste on your phone.",
-          p1k: "Direction:", p1v: "Two-way",
-          p2k: "Encryption:", p2v: "TLS peer-to-peer",
-          p3k: "Accounts:", p3v: "None required",
-          vlk: "Source", vlv: "Copy Text or Link",
-          vrk: "Target", vrv: "Instant Paste"
+          desc: "Cast your Android screen to Windows or Linux over Wi-Fi via MediaProjection—no USB cable or Developer Options needed, plus optional scrcpy Pro Control.",
+          p1k: "Protocol:", p1v: "KDE Connect TLS",
+          p2k: "USB Debugging:", p2v: "Not required"
         },
         files: {
           badge: "Full Wi-Fi Speed",
+          phoneSub: "Android Share Sheet • Receive",
+          w1: "Direct LAN",
+          hubTitle: "Local Wi-Fi + Cloud Relay",
+          hubSub: "Zero compression, no size limits",
+          w2: "File Drop",
+          pcSub: "Right-Click Send • Drag & Drop",
           title: "Full-speed local file drop.",
           desc: "Right-click any file in Windows Explorer (Send via Sync), drag and drop onto the Sync window, or tap your desktop in Android's Share Sheet.",
           p1k: "Compression:", p1v: "None (original)",
-          p2k: "Size Limit:", p2v: "Unlimited",
-          p3k: "Explorer:", p3v: "Right-click menu",
-          vlk: "Send", vlv: "Share Sheet / Drop",
-          vrk: "Receive", vrv: "Direct LAN Save"
+          p2k: "Size Limit:", p2v: "Unlimited"
         },
-        notify: {
-          badge: "Encrypted Push",
-          title: "Synced desktop notifications.",
-          desc: "Receive Android notifications on your Windows or Linux desktop and reply or dismiss them without picking up your phone.",
-          p1k: "Actions:", p1v: "Reply & dismiss",
-          p2k: "Media:", p2v: "Pause & skip",
-          p3k: "Privacy:", p3v: "Local network",
-          vlk: "Phone", vlv: "Notification Shade",
-          vrk: "Desktop", vrv: "Inline Reply"
+        clipboard: {
+          badge: "Two-Way Sync",
+          phoneSub: "Copy OTPs, Links & Text",
+          w1: "Encrypted",
+          hubTitle: "Local Wi-Fi + Cloud Relay",
+          hubSub: "Automatic background sync",
+          w2: "Ctrl+V Ready",
+          pcSub: "Windows & Linux Clipboard",
+          title: "Instant two-way clipboard.",
+          desc: "Copy a verification code, URL, or text snippet on Android and paste immediately on Windows or Linux—or copy on desktop and paste on your phone.",
+          p1k: "Direction:", p1v: "Two-way",
+          p2k: "Accounts:", p2v: "None required"
+        },
+        cloud: {
+          badge: "Cross-Network",
+          phoneSub: "Connect Outside Home Wi-Fi",
+          w1: "TLS Tunnel",
+          hubTitle: "Self-Hosted Cloud Relay",
+          hubSub: "Included Docker cloud-server",
+          w2: "Remote Sync",
+          pcSub: "Windows & Linux Anywhere",
+          title: "Optional self-hosted cloud relay.",
+          desc: "When your phone and desktop aren't on the same Wi-Fi network, bridge them securely through your own Docker-hosted Sync relay server.",
+          p1k: "Hosting:", p1v: "Docker / Self-hosted",
+          p2k: "Privacy:", p2v: "Your own server"
         }
       };
 
@@ -1005,13 +1087,16 @@
           const m = modes[tab.dataset.mode];
           if (!m) return;
           el("stage-badge").textContent = m.badge;
+          el("node-phone-sub").textContent = m.phoneSub;
+          el("wire1-label").textContent = m.w1;
+          el("node-hub-title").textContent = m.hubTitle;
+          el("node-hub-sub").textContent = m.hubSub;
+          el("wire2-label").textContent = m.w2;
+          el("node-pc-sub").textContent = m.pcSub;
           el("spec-title").textContent = m.title;
           el("spec-desc").textContent = m.desc;
           el("p1-k").textContent = m.p1k; el("p1-v").textContent = m.p1v;
           el("p2-k").textContent = m.p2k; el("p2-v").textContent = m.p2v;
-          el("p3-k").textContent = m.p3k; el("p3-v").textContent = m.p3v;
-          el("vis-left-k").textContent = m.vlk; el("vis-left-v").textContent = m.vlv;
-          el("vis-right-k").textContent = m.vrk; el("vis-right-v").textContent = m.vrv;
         });
       });
 
@@ -1022,17 +1107,17 @@
         el("btn-android").classList.add("btn-accent");
         el("btn-windows").classList.remove("btn-primary");
         el("btn-windows").classList.add("btn-outline");
-        osNote.textContent = "Android detected • Free & open source (GPL)";
+        osNote.textContent = "Android detected • Built on KDE Connect (GPL)";
       } else if (/Windows/i.test(ua)) {
         el("btn-windows").classList.remove("btn-primary");
         el("btn-windows").classList.add("btn-accent");
-        osNote.textContent = "Windows (x64) detected • Free & open source (GPL)";
+        osNote.textContent = "Windows (x64) detected • Built on KDE Connect (GPL)";
       } else if (/Linux/i.test(ua)) {
         el("btn-linux").classList.remove("btn-outline");
         el("btn-linux").classList.add("btn-accent");
         el("btn-windows").classList.remove("btn-primary");
         el("btn-windows").classList.add("btn-outline");
-        osNote.textContent = "Linux (x64) detected • Free & open source (GPL)";
+        osNote.textContent = "Linux (x64) detected • Built on KDE Connect (GPL)";
       }
     })();
   </script>
