@@ -459,6 +459,34 @@ Kirigami.ScrollablePage {
                 fileDialog.shareIface.shareUrls(drop.urls)
                 drop.accept(Qt.CopyAction)
             }
+
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: Kirigami.Units.largeSpacing
+                radius: 20
+                visible: dropArea.containsDrag
+                color: Qt.rgba(0.11, 0.53, 0.41, 0.16)
+                border.width: 2
+                border.color: Qt.rgba(0.29, 0.71, 0.58, 0.85)
+                z: 10
+
+                ColumnLayout {
+                    anchors.centerIn: parent
+                    spacing: Kirigami.Units.smallSpacing
+                    Kirigami.Icon {
+                        source: "document-send"
+                        Layout.alignment: Qt.AlignHCenter
+                        implicitWidth: Kirigami.Units.iconSizes.large
+                        implicitHeight: Kirigami.Units.iconSizes.large
+                    }
+                    QQC2.Label {
+                        text: i18nd("kdeconnect-app", "Drop to send to %1", root.currentDevice ? root.currentDevice.name : "Sync")
+                        font.bold: true
+                        font.pixelSize: 16
+                        Layout.alignment: Qt.AlignHCenter
+                    }
+                }
+            }
         }
 
         Kirigami.PlaceholderMessage {

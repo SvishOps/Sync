@@ -55,6 +55,11 @@ Section "Sync" SecMain
   nsExec::ExecToLog 'netsh advfirewall firewall add rule name="Sync (TCP 1714-1764)" dir=in action=allow protocol=TCP localport=1714-1764 profile=any enable=yes'
   nsExec::ExecToLog 'netsh advfirewall firewall add rule name="Sync (UDP 1714-1764)" dir=in action=allow protocol=UDP localport=1714-1764 profile=any enable=yes'
 
+  ; Windows Explorer "Send via Sync" right-click context menu
+  WriteRegStr HKLM "Software\Classes\*\shell\SendViaSync" "" "Send via Sync"
+  WriteRegStr HKLM "Software\Classes\*\shell\SendViaSync" "Icon" "$INSTDIR\bin\sync-app.exe"
+  WriteRegStr HKLM "Software\Classes\*\shell\SendViaSync\command" "" "$\"$INSTDIR\bin\sync-handler.exe$\" $\"%1$\""
+
   ; Uninstaller & Add/Remove Programs registration
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Sync" "DisplayName" "Sync"
@@ -82,5 +87,6 @@ Section "Uninstall"
   Delete "$DESKTOP\Sync.lnk"
   RMDir /r "$SMPROGRAMS\Sync"
   RMDir /r "$INSTDIR"
+  DeleteRegKey HKLM "Software\Classes\*\shell\SendViaSync"
   DeleteRegKey HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Sync"
 SectionEnd

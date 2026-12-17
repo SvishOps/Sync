@@ -54,7 +54,7 @@ int main(int argc, char **argv)
 #endif
     QApplication app(argc, argv);
     app.setWindowIcon(QIcon::fromTheme(QStringLiteral("kdeconnect")));
-    const QString description = i18n("KDE Connect URL handler");
+    const QString description = i18n("Send via Sync");
     KAboutData aboutData(QStringLiteral("kdeconnect.handler"),
                          description,
                          QStringLiteral(KDECONNECT_VERSION_STRING),
