@@ -23,7 +23,7 @@ Sync connects your Android phone with Windows and Linux over **TLS-encrypted loc
 | :--- | :--- |
 | **Zero-Setup Screen Mirroring** | Cast your phone screen to your desktop over Wi-Fi via Android `MediaProjection`—no Developer Options or USB debugging required (plus optional `scrcpy` Pro Control). |
 | **Universal Clipboard** | Copy text, links, or 2FA codes on one device and paste immediately on the other. |
-| **LAN-Speed File Drop** | Transfer photos, APKs, and large videos directly over local Wi-Fi with zero compression. |
+| **LAN-Speed File Drop** | Right-click any file in Windows Explorer (**Send via Sync**), drag and drop onto the Sync window, or tap your desktop in Android's Share Sheet. |
 | **Actionable Notifications** | Read phone notifications on your PC and reply or dismiss them without picking up your phone. |
 | **Remote Input & Media** | Use your phone as a wireless touchpad/keyboard and control desktop media playback. |
 | **Optional Cloud Relay** | Bridge devices across separate networks using the included Docker `cloud-server`. |
