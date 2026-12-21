@@ -5,6 +5,7 @@ qt_add_resources(kdeconnect_custom_icons_SRCS ${CMAKE_SOURCE_DIR}/icons/custom_i
 set(indicator_SRCS
     main.cpp
     deviceindicator.cpp
+    trayflyout.cpp
     ${kdeconnect_custom_icons_SRCS}
     ${CMAKE_CURRENT_SOURCE_DIR}/systray_actions/battery_action.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/systray_actions/connectivity_action.cpp

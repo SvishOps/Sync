@@ -42,6 +42,7 @@
 
 #include "indicatorhelper.h"
 #include "openconfig.h"
+#include "trayflyout.h"
 
 #if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
 #include "desktop_daemon.h"
@@ -104,6 +105,19 @@ int main(int argc, char **argv)
     // Force breeze icon theme to ensure we can correctly adapt icons to color changes WRT dark/light mode.
     // Without this we may end up with hicolor and fail to support icon recoloring.
     QIcon::setThemeName(QStringLiteral("breeze"));
+    // Replace Breeze's default blue accent with Sync's neutral/emerald Apple-like accent.
+    {
+        QPalette pal = app.palette();
+        const QColor emerald(QStringLiteral("#2E9B77"));
+        pal.setColor(QPalette::Highlight, emerald);
+        pal.setColor(QPalette::HighlightedText, Qt::white);
+        pal.setColor(QPalette::Link, emerald);
+        pal.setColor(QPalette::LinkVisited, QColor(QStringLiteral("#247D60")));
+#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
+        pal.setColor(QPalette::Accent, emerald);
+#endif
+        app.setPalette(pal);
+    }
 #else
     QIcon::setFallbackThemeName(QStringLiteral("breeze"));
 #endif
@@ -191,17 +205,21 @@ int main(int argc, char **argv)
     QObject::connect(&model, &DevicesModel::rowsRemoved, &model, refreshMenu);
 
 #ifdef Q_OS_WIN
+    TrayFlyout flyout(&proxyModel, &iface);
     QSystemTrayIcon systray;
     helper.systrayIconHook(systray);
     systray.setVisible(true);
     systray.setToolTip(QStringLiteral("Sync"));
-    QObject::connect(&model, &DevicesModel::rowsChanged, &model, [&systray, &model]() {
+    QObject::connect(&model, &DevicesModel::rowsChanged, &model, [&systray, &model, &flyout]() {
         systray.setToolTip(i18np("%1 device connected", "%1 devices connected", model.rowCount()));
+        if (flyout.isVisible()) {
+            flyout.rebuild();
+        }
     });
-    QObject::connect(&systray, &QSystemTrayIcon::activated, &systray, [](QSystemTrayIcon::ActivationReason reason) {
+    QObject::connect(&iface, &DaemonDbusInterface::pairingRequestsChanged, &flyout, &TrayFlyout::rebuild);
+    QObject::connect(&systray, &QSystemTrayIcon::activated, &systray, [&systray, &flyout](QSystemTrayIcon::ActivationReason reason) {
         if (reason == QSystemTrayIcon::Trigger) {
-            OpenConfig oc;
-            oc.openConfiguration();
+            flyout.toggleAtTray(systray.geometry());
         }
     });
 

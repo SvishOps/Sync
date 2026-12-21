@@ -108,6 +108,24 @@ void ScreenMirrorPlugin::stopMirror()
 
 void ScreenMirrorPlugin::receivePacket(const NetworkPacket &np)
 {
+    if (np.type() == PACKET_TYPE_SCREENMIRROR_STATUS) {
+        if (!m_videoLabel) {
+            return;
+        }
+        const QString status = np.get<QString>(QStringLiteral("status"));
+        const QString msg = np.get<QString>(QStringLiteral("message"));
+        if (status == QStringLiteral("waiting")) {
+            m_videoLabel->setText(msg.isEmpty() ? i18n("Check your phone notification to allow screen mirroring…") : msg);
+        } else if (status == QStringLiteral("denied")) {
+            m_videoLabel->setText(msg.isEmpty() ? i18n("Screen mirroring permission was declined on your phone.") : msg);
+        } else if (status == QStringLiteral("stopped")) {
+            m_videoLabel->setText(i18n("Screen mirroring stopped."));
+        } else if (status == QStringLiteral("started")) {
+            m_videoLabel->setText(i18n("Starting stream…"));
+        }
+        return;
+    }
+
     if (np.type() != PACKET_TYPE_SCREENMIRROR_FRAME || !np.hasPayload()) {
         return;
     }

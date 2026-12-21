@@ -77,6 +77,37 @@ int main(int argc, char *argv[])
     // Force breeze icon theme to ensure we can correctly adapt icons to color changes WRT dark/light mode.
     // Without this we may end up with hicolor and fail to support icon recoloring.
     QIcon::setThemeName(QStringLiteral("breeze"));
+    // Replace Breeze's default blue accent with Sync's neutral/emerald Apple-like accent.
+    {
+        QPalette pal = app.palette();
+        const QColor emerald(QStringLiteral("#2E9B77"));
+        const bool isDark = pal.color(QPalette::Window).lightnessF() < 0.5;
+        pal.setColor(QPalette::Highlight, emerald);
+        pal.setColor(QPalette::HighlightedText, Qt::white);
+        pal.setColor(QPalette::Link, emerald);
+        pal.setColor(QPalette::LinkVisited, QColor(QStringLiteral("#247D60")));
+#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
+        pal.setColor(QPalette::Accent, emerald);
+#endif
+        if (isDark) {
+            pal.setColor(QPalette::Window, QColor(QStringLiteral("#141416")));
+            pal.setColor(QPalette::Base, QColor(QStringLiteral("#1C1C1E")));
+            pal.setColor(QPalette::AlternateBase, QColor(QStringLiteral("#232326")));
+            pal.setColor(QPalette::Button, QColor(QStringLiteral("#2A2A2E")));
+            pal.setColor(QPalette::WindowText, QColor(QStringLiteral("#F5F5F7")));
+            pal.setColor(QPalette::Text, QColor(QStringLiteral("#F5F5F7")));
+            pal.setColor(QPalette::ButtonText, QColor(QStringLiteral("#F5F5F7")));
+        } else {
+            pal.setColor(QPalette::Window, QColor(QStringLiteral("#F5F5F7")));
+            pal.setColor(QPalette::Base, QColor(QStringLiteral("#FFFFFF")));
+            pal.setColor(QPalette::AlternateBase, QColor(QStringLiteral("#EFEFF4")));
+            pal.setColor(QPalette::Button, QColor(QStringLiteral("#E9E9EE")));
+            pal.setColor(QPalette::WindowText, QColor(QStringLiteral("#1D1D1F")));
+            pal.setColor(QPalette::Text, QColor(QStringLiteral("#1D1D1F")));
+            pal.setColor(QPalette::ButtonText, QColor(QStringLiteral("#1D1D1F")));
+        }
+        app.setPalette(pal);
+    }
 #else
     QIcon::setFallbackThemeName(QStringLiteral("breeze"));
 #endif

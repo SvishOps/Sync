@@ -230,6 +230,13 @@ jobs:
               )
               Get-ChildItem -Path $archiveDir -Recurse -Include $devPatterns -File -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
               Remove-Item -Recurse -Force "$archiveDir\bin\data\doc" -ErrorAction SilentlyContinue
+              @"
+[Paths]
+Prefix = ..
+Libraries = bin
+Plugins = plugins
+QmlImports = qml
+"@ | Set-Content -Path "$archiveDir\bin\qt.conf" -Encoding ASCII
               $stagedMb = [math]::Round(((Get-ChildItem -Path $archiveDir -Recurse -File | Measure-Object -Property Length -Sum).Sum / 1MB), 1)
               Write-Host "Staged archive size: $stagedMb MB"
           }

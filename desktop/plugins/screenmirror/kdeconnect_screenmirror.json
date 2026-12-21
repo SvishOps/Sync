@@ -17,6 +17,7 @@
         "kdeconnect.screenmirror.request"
     ],
     "X-KdeConnect-SupportedPackageType": [
-        "kdeconnect.screenmirror.frame"
+        "kdeconnect.screenmirror.frame",
+        "kdeconnect.screenmirror.status"
     ]
 }

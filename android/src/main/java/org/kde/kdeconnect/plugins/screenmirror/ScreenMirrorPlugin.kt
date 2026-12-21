@@ -5,8 +5,12 @@
  */
 package org.kde.kdeconnect.plugins.screenmirror
 
+import android.app.PendingIntent
 import android.content.Intent
+import android.util.Log
+import androidx.core.app.NotificationCompat
 import org.kde.kdeconnect.NetworkPacket
+import org.kde.kdeconnect.helpers.NotificationHelper
 import org.kde.kdeconnect.plugins.Plugin
 import org.kde.kdeconnect.plugins.PluginFactory.LoadablePlugin
 import org.kde.kdeconnect_tp.R
@@ -26,13 +30,47 @@ class ScreenMirrorPlugin : Plugin() {
         if (np.type != PACKET_TYPE_SCREENMIRROR_REQUEST) return false
         when (np.getString("action", "")) {
             "start" -> {
+                Log.i(TAG, "Received screen mirror start request from ${device.deviceId}")
                 val intent = Intent(context, ScreenMirrorActivity::class.java).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
                     putExtra(ScreenMirrorService.EXTRA_DEVICE_ID, device.deviceId)
                 }
-                context.startActivity(intent)
+
+                // Always post a high-priority notification so Android 10+/OEM ROMs
+                // never silently block the screen capture prompt from the background.
+                val pendingIntent = PendingIntent.getActivity(
+                    context,
+                    REQUEST_NOTIFICATION_ID,
+                    intent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                val notification = NotificationCompat.Builder(context, NotificationHelper.Channels.DEFAULT)
+                    .setSmallIcon(R.drawable.ic_notification)
+                    .setContentTitle(displayName)
+                    .setContentText("Tap to allow ${device.name} to view your screen")
+                    .setPriority(NotificationCompat.PRIORITY_HIGH)
+                    .setCategory(NotificationCompat.CATEGORY_CALL)
+                    .setAutoCancel(true)
+                    .setContentIntent(pendingIntent)
+                    .setFullScreenIntent(pendingIntent, true)
+                    .build()
+                val nm = context.getSystemService(android.app.NotificationManager::class.java)
+                nm?.notify(REQUEST_NOTIFICATION_ID, notification)
+
+                val status = NetworkPacket(PACKET_TYPE_SCREENMIRROR_STATUS).apply {
+                    this["status"] = "waiting"
+                    this["message"] = "Check your phone notification or prompt to allow screen mirroring."
+                }
+                device.sendPacket(status)
+
+                try {
+                    context.startActivity(intent)
+                } catch (e: Exception) {
+                    Log.w(TAG, "Direct startActivity blocked; relying on notification: ${e.message}")
+                }
             }
             "stop" -> {
+                context.getSystemService(android.app.NotificationManager::class.java)?.cancel(REQUEST_NOTIFICATION_ID)
                 context.stopService(Intent(context, ScreenMirrorService::class.java))
             }
         }
@@ -40,11 +78,14 @@ class ScreenMirrorPlugin : Plugin() {
     }
 
     override fun onDestroy() {
+        context.getSystemService(android.app.NotificationManager::class.java)?.cancel(REQUEST_NOTIFICATION_ID)
         context.stopService(Intent(context, ScreenMirrorService::class.java))
         super.onDestroy()
     }
 
     companion object {
+        private const val TAG = "ScreenMirrorPlugin"
+        const val REQUEST_NOTIFICATION_ID = 9483
         const val PACKET_TYPE_SCREENMIRROR_REQUEST = "kdeconnect.screenmirror.request"
         const val PACKET_TYPE_SCREENMIRROR_FRAME = "kdeconnect.screenmirror.frame"
         const val PACKET_TYPE_SCREENMIRROR_STATUS = "kdeconnect.screenmirror.status"

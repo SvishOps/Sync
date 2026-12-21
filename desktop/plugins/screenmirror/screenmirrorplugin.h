@@ -14,6 +14,7 @@
 
 #define PACKET_TYPE_SCREENMIRROR_REQUEST QStringLiteral("kdeconnect.screenmirror.request")
 #define PACKET_TYPE_SCREENMIRROR_FRAME QStringLiteral("kdeconnect.screenmirror.frame")
+#define PACKET_TYPE_SCREENMIRROR_STATUS QStringLiteral("kdeconnect.screenmirror.status")
 
 class ScreenMirrorPlugin : public KdeConnectPlugin
 {

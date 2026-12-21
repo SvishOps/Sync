@@ -29,9 +29,9 @@ Kirigami.Page {
 
     background: Rectangle {
         gradient: Gradient {
-            GradientStop { position: 0.0; color: root.isDark ? "#0D1117" : "#EEF2F7" }
-            GradientStop { position: 0.55; color: root.isDark ? "#101B1A" : "#EAF3F0" }
-            GradientStop { position: 1.0; color: root.isDark ? "#0B0F14" : "#F5F7FA" }
+            GradientStop { position: 0.0; color: root.isDark ? "#141416" : "#F5F5F7" }
+            GradientStop { position: 0.55; color: root.isDark ? "#161918" : "#F2F5F4" }
+            GradientStop { position: 1.0; color: root.isDark ? "#121214" : "#FBFBFD" }
         }
     }
 
