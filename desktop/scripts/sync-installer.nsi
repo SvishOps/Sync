@@ -60,6 +60,9 @@ Section "Sync" SecMain
   WriteRegStr HKLM "Software\Classes\*\shell\SendViaSync" "Icon" "$INSTDIR\bin\sync-app.exe"
   WriteRegStr HKLM "Software\Classes\*\shell\SendViaSync\command" "" "$\"$INSTDIR\bin\sync-handler.exe$\" $\"%1$\""
 
+  ; Auto-start Sync Indicator at Windows sign-in so taskbar flyout & sharing are always ready
+  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Run" "SyncIndicator" "$\"$INSTDIR\bin\sync-indicator.exe$\""
+
   ; Uninstaller & Add/Remove Programs registration
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Sync" "DisplayName" "Sync"
@@ -88,5 +91,6 @@ Section "Uninstall"
   RMDir /r "$SMPROGRAMS\Sync"
   RMDir /r "$INSTDIR"
   DeleteRegKey HKLM "Software\Classes\*\shell\SendViaSync"
+  DeleteRegValue HKLM "Software\Microsoft\Windows\CurrentVersion\Run" "SyncIndicator"
   DeleteRegKey HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Sync"
 SectionEnd

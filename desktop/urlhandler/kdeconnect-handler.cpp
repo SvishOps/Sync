@@ -7,17 +7,26 @@
 #include <QAbstractButton>
 #include <QAbstractListModel>
 #include <QApplication>
-#include <QComboBox>
 #include <QCommandLineParser>
 #include <QDBusMessage>
 #include <QDialog>
 #include <QFileDialog>
+#include <QFileInfo>
+#include <QFrame>
+#include <QGraphicsDropShadowEffect>
+#include <QGuiApplication>
+#include <QHBoxLayout>
 #include <QIcon>
-#include <QListWidget>
+#include <QKeyEvent>
+#include <QLabel>
 #include <QMessageBox>
+#include <QPalette>
+#include <QPushButton>
 #include <QQuickStyle>
+#include <QScrollArea>
 #include <QTextStream>
 #include <QUrl>
+#include <QVBoxLayout>
 #include <QtContainerFwd>
 
 #include <KAboutData>
@@ -34,7 +43,6 @@
 #include "kdeconnect-version.h"
 #include "models/devicesmodel.h"
 #include "models/devicespluginfilterproxymodel.h"
-#include "ui_dialog.h"
 
 enum class HandlerMode {
     UserInput,
@@ -76,6 +84,18 @@ int main(int argc, char **argv)
     // Force breeze icon theme to ensure we can correctly adapt icons to color changes WRT dark/light mode.
     // Without this we may end up with hicolor and fail to support icon recoloring.
     QIcon::setThemeName(QStringLiteral("breeze"));
+    // Match Sync's neutral/emerald Apple-like accent instead of Breeze blue.
+    {
+        QPalette pal = app.palette();
+        const QColor emerald(QStringLiteral("#2E9B77"));
+        pal.setColor(QPalette::Highlight, emerald);
+        pal.setColor(QPalette::HighlightedText, Qt::white);
+        pal.setColor(QPalette::Link, emerald);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
+        pal.setColor(QPalette::Accent, emerald);
+#endif
+        app.setPalette(pal);
+    }
 #else
     QIcon::setFallbackThemeName(QStringLiteral("breeze"));
 #endif
@@ -121,78 +141,150 @@ int main(int argc, char **argv)
     proxyModel.setPluginFilter(QStringLiteral("kdeconnect_share"));
     proxyModel.setSourceModel(&model);
 
+    QString selectedDeviceId = deviceId;
     QDialog dialog;
+    dialog.setWindowTitle(description);
+    dialog.setWindowFlags(Qt::Dialog | Qt::FramelessWindowHint);
+    dialog.setAttribute(Qt::WA_TranslucentBackground, true);
+    dialog.setFixedWidth(360);
 
-    Ui::Dialog uidialog;
-    uidialog.setupUi(&dialog);
-    uidialog.devicePicker->setModel(&proxyModel);
+    const bool dark = QGuiApplication::palette().color(QPalette::Window).lightnessF() < 0.5;
+    const QString bg = dark ? QStringLiteral("#1C1C1E") : QStringLiteral("#F5F5F7");
+    const QString cardBg = dark ? QStringLiteral("#252528") : QStringLiteral("#FFFFFF");
+    const QString border = dark ? QStringLiteral("rgba(255,255,255,0.12)") : QStringLiteral("rgba(0,0,0,0.10)");
+    const QString fg = dark ? QStringLiteral("#F5F5F7") : QStringLiteral("#1D1D1F");
+    const QString muted = dark ? QStringLiteral("#98989D") : QStringLiteral("#6E6E73");
+    const QString subtleBg = dark ? QStringLiteral("rgba(255,255,255,0.09)") : QStringLiteral("rgba(0,0,0,0.06)");
 
-    if (!deviceId.isEmpty()) {
-        // This is done on rowsInserted because the model isn't populated yet
-        QObject::connect(&model, &QAbstractItemModel::rowsInserted, &app, [&uidialog, &deviceId, &proxyModel](const QModelIndex &parent, int first) {
-            Q_UNUSED(parent);
-            /**
-             * We want to run this only once, but on startup the data is populated, removed then repopulated (rowsInserted() -> rowsRemoved() ->
-             * rowsInserted()). Thus by running only when there were no devices previously, it ensures that the user's selection doesn't change without them
-             * realising.
-             */
-            if (first == 0) {
-                uidialog.devicePicker->setCurrentIndex(proxyModel.rowForDevice(deviceId));
-            }
-        });
-    }
+    auto *outer = new QVBoxLayout(&dialog);
+    outer->setContentsMargins(12, 12, 12, 12);
 
-    KUrlRequester *urlRequester;
+    auto *sheet = new QFrame(&dialog);
+    sheet->setObjectName(QStringLiteral("shareSheet"));
+    sheet->setStyleSheet(QStringLiteral(
+        "QFrame#shareSheet { background-color: %1; border: 1px solid %2; border-radius: 20px; }"
+        "QLabel#sheetTitle { color: %3; font-size: 16px; font-weight: 600; }"
+        "QLabel#sheetSub { color: %4; font-size: 12px; }"
+        "QPushButton#deviceBtn { background-color: %5; color: %3; border: 1px solid %2; border-radius: 14px; padding: 10px 14px; text-align: left; font-size: 13px; font-weight: 600; }"
+        "QPushButton#deviceBtn:hover { border-color: #2E9B77; }"
+        "QPushButton#cancelBtn { background-color: %6; color: %3; border: none; border-radius: 10px; padding: 6px 14px; font-size: 12px; font-weight: 500; }")
+                             .arg(bg, border, fg, muted, cardBg, subtleBg));
 
+    auto *shadow = new QGraphicsDropShadowEffect(sheet);
+    shadow->setBlurRadius(24);
+    shadow->setOffset(0, 8);
+    shadow->setColor(QColor(0, 0, 0, 80));
+    sheet->setGraphicsEffect(shadow);
+
+    auto *layout = new QVBoxLayout(sheet);
+    layout->setContentsMargins(16, 16, 16, 14);
+    layout->setSpacing(10);
+
+    // Header
+    auto *header = new QHBoxLayout();
+    auto *iconLabel = new QLabel(sheet);
+    iconLabel->setPixmap(QIcon::fromTheme(QStringLiteral("kdeconnect")).pixmap(22, 22));
+    header->addWidget(iconLabel);
+
+    auto *title = new QLabel(description, sheet);
+    title->setObjectName(QStringLiteral("sheetTitle"));
+    header->addWidget(title, 1);
+
+    auto *closeBtn = new QPushButton(i18n("Cancel"), sheet);
+    closeBtn->setObjectName(QStringLiteral("cancelBtn"));
+    closeBtn->setCursor(Qt::PointingHandCursor);
+    QObject::connect(closeBtn, &QPushButton::clicked, &dialog, &QDialog::reject);
+    header->addWidget(closeBtn);
+    layout->addLayout(header);
+
+    KUrlRequester *urlRequester = nullptr;
     if (mode == HandlerMode::UserInput) {
-        urlRequester = new KUrlRequester(&dialog);
+        urlRequester = new KUrlRequester(sheet);
         urlRequester->setStartDir(QUrl::fromLocalFile(QDir::homePath()));
-        urlRequester->setFocus();
-        uidialog.urlPickerLayout->addWidget(urlRequester);
         urlRequester->setPlaceholderText(i18nc("Placeholder for input field that should contain a file/URL to share", "Local file or web URL"));
+        urlRequester->setFocus();
+        layout->addWidget(urlRequester);
     } else if (mode == HandlerMode::SingleArg) {
-        uidialog.urlPickerLabel->setVisible(false);
         const QUrl &urlToShare = toSend.constFirst();
-
-        QString displayUrl;
-        if (urlToShare.scheme() == QLatin1String("tel")) {
-            displayUrl = urlToShare.toDisplayString(QUrl::RemoveScheme);
-            uidialog.devicePickerLabel->setText(i18n("Device to call %1 with:", displayUrl));
-        } else if (urlToShare.isLocalFile() && open) {
-            displayUrl = urlToShare.toDisplayString(QUrl::PreferLocalFile);
-            uidialog.devicePickerLabel->setText(i18n("Device to open %1 on:", displayUrl));
-        } else if (urlToShare.scheme() == QLatin1String("sms")) {
-            displayUrl = urlToShare.toDisplayString(QUrl::PreferLocalFile);
-            uidialog.devicePickerLabel->setText(i18n("Device to send a SMS with:"));
-        } else {
-            displayUrl = urlToShare.toDisplayString(QUrl::PreferLocalFile);
-            uidialog.devicePickerLabel->setText(i18n("Device to send %1 to:", displayUrl));
-        }
-    } else if (mode == HandlerMode::MultiArg) {
-        QListWidget *listView = new QListWidget;
-
-        listView->addItems(QUrl::toStringList(toSend, QUrl::PreferLocalFile));
-        uidialog.urlPickerLayout->addWidget(listView);
-        uidialog.urlPickerLabel->setText(i18nc("Label, for a list of items like files or urls", "Shared content:"));
+        const QString displayText = urlToShare.isLocalFile() ? QFileInfo(urlToShare.toLocalFile()).fileName() : urlToShare.toDisplayString();
+        auto *sub = new QLabel(i18n("Tap a device to send: %1", displayText), sheet);
+        sub->setObjectName(QStringLiteral("sheetSub"));
+        sub->setWordWrap(true);
+        layout->addWidget(sub);
+    } else {
+        auto *sub = new QLabel(i18np("Tap a device to send %1 item", "Tap a device to send %1 items", toSend.count()), sheet);
+        sub->setObjectName(QStringLiteral("sheetSub"));
+        layout->addWidget(sub);
     }
 
-    if (dialog.exec() != QDialog::Accepted || toSend.length() == 0) {
+    auto *scroll = new QScrollArea(sheet);
+    scroll->setWidgetResizable(true);
+    scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setMaximumHeight(260);
+    scroll->setStyleSheet(QStringLiteral("QScrollArea { background: transparent; } QScrollArea > QWidget > QWidget { background: transparent; }"));
+    auto *devicesHost = new QWidget(scroll);
+    auto *devicesLayout = new QVBoxLayout(devicesHost);
+    devicesLayout->setContentsMargins(0, 0, 0, 0);
+    devicesLayout->setSpacing(8);
+    scroll->setWidget(devicesHost);
+    layout->addWidget(scroll);
+
+    auto rebuildDevices = [&]() {
+        while (QLayoutItem *item = devicesLayout->takeAt(0)) {
+            if (QWidget *w = item->widget()) {
+                w->deleteLater();
+            }
+            delete item;
+        }
+        const int count = proxyModel.rowCount();
+        if (count == 0) {
+            auto *empty = new QLabel(i18n("Looking for nearby Sync devices…"), devicesHost);
+            empty->setObjectName(QStringLiteral("sheetSub"));
+            empty->setAlignment(Qt::AlignCenter);
+            empty->setContentsMargins(8, 20, 8, 20);
+            devicesLayout->addWidget(empty);
+        } else {
+            for (int i = 0; i < count; ++i) {
+                const QModelIndex idx = proxyModel.index(i, 0);
+                const QString id = idx.data(DevicesModel::IdModelRole).toString();
+                const QString name = idx.data(Qt::DisplayRole).toString();
+                auto *btn = new QPushButton(QStringLiteral("●  ") + name, devicesHost);
+                btn->setObjectName(QStringLiteral("deviceBtn"));
+                btn->setCursor(Qt::PointingHandCursor);
+                QObject::connect(btn, &QPushButton::clicked, &dialog, [&dialog, &selectedDeviceId, id]() {
+                    selectedDeviceId = id;
+                    dialog.accept();
+                });
+                devicesLayout->addWidget(btn);
+            }
+        }
+        devicesLayout->addStretch(1);
+        dialog.adjustSize();
+    };
+
+    QObject::connect(&proxyModel, &QAbstractItemModel::rowsInserted, &dialog, rebuildDevices);
+    QObject::connect(&proxyModel, &QAbstractItemModel::rowsRemoved, &dialog, rebuildDevices);
+    rebuildDevices();
+
+    outer->addWidget(sheet);
+
+    if (dialog.exec() != QDialog::Accepted || selectedDeviceId.isEmpty()) {
         return 1;
     }
 
-    if (mode == HandlerMode::UserInput) {
+    if (mode == HandlerMode::UserInput && urlRequester) {
         toSend.append(urlRequester->url());
     }
+    if (toSend.isEmpty()) {
+        return 1;
+    }
 
-    QString failed;
     for (const auto &url : toSend) {
-        const int currentDeviceIndex = uidialog.devicePicker->currentIndex();
-        if (!url.isEmpty() && currentDeviceIndex >= 0) {
-            const QString device = proxyModel.index(currentDeviceIndex, 0).data(DevicesModel::IdModelRole).toString();
+        if (!url.isEmpty()) {
             const QString action = open && url.isLocalFile() ? QStringLiteral("openFile") : QStringLiteral("shareUrl");
 
             QDBusMessage msg = QDBusMessage::createMethodCall(QStringLiteral("org.kde.kdeconnect"),
-                                                              QLatin1String("/modules/kdeconnect/devices/%1/share").arg(device),
+                                                              QLatin1String("/modules/kdeconnect/devices/%1/share").arg(selectedDeviceId),
                                                               QStringLiteral("org.kde.kdeconnect.device.share"),
                                                               action);
             msg.setArguments({url.toString()});
@@ -202,4 +294,5 @@ int main(int argc, char **argv)
             return 1;
         }
     }
+    return 0;
 }
