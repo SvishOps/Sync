@@ -3,8 +3,8 @@
     <color name="launcher_background">#F9DF9F</color>
     <color name="sync_blue">#2E9B77</color>
     <color name="sync_mint">#3EC499</color>
-    <color name="sync_bg_light">#F5F5F7</color>
-    <color name="sync_bg_dark">#141416</color>
-    <color name="sync_surface_light">#FFFFFF</color>
-    <color name="sync_surface_dark">#1C1C1E</color>
+    <color name="sync_bg_light">#ECE7DD</color>
+    <color name="sync_bg_dark">#161618</color>
+    <color name="sync_surface_light">#F7F4EC</color>
+    <color name="sync_surface_dark">#242427</color>
 </resources>

@@ -9,17 +9,17 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
     <style name="KdeConnectThemeBase" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/sync_blue</item>
         <item name="colorOnPrimary">#FFFFFF</item>
-        <item name="colorPrimaryContainer">#E4F4EE</item>
+        <item name="colorPrimaryContainer">#DDEEE7</item>
         <item name="colorOnPrimaryContainer">#0E3F2F</item>
-        <item name="colorSecondary">#1D1D1F</item>
+        <item name="colorSecondary">#262421</item>
         <item name="colorOnSecondary">#FFFFFF</item>
-        <item name="colorSecondaryContainer">#ECECEF</item>
-        <item name="colorOnSecondaryContainer">#1D1D1F</item>
+        <item name="colorSecondaryContainer">#E5DFD2</item>
+        <item name="colorOnSecondaryContainer">#262421</item>
         <item name="android:colorBackground">@color/sync_bg_light</item>
         <item name="colorSurface">@color/sync_surface_light</item>
         <item name="colorSurfaceContainer">@color/sync_surface_light</item>
         <item name="colorSurfaceContainerLow">@color/sync_bg_light</item>
-        <item name="colorOutlineVariant">#E8E8EE</item>
+        <item name="colorOutlineVariant">#E3DDD0</item>
 
         <item name="materialCardViewStyle">@style/KdeConnectCardStyle</item>
 

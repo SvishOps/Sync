@@ -92,21 +92,21 @@ int main(int argc, char *argv[])
         pal.setColor(QPalette::Accent, emerald);
 #endif
         if (isDark) {
-            pal.setColor(QPalette::Window, QColor(QStringLiteral("#141416")));
-            pal.setColor(QPalette::Base, QColor(QStringLiteral("#1C1C1E")));
-            pal.setColor(QPalette::AlternateBase, QColor(QStringLiteral("#232326")));
-            pal.setColor(QPalette::Button, QColor(QStringLiteral("#2A2A2E")));
-            pal.setColor(QPalette::WindowText, QColor(QStringLiteral("#F5F5F7")));
-            pal.setColor(QPalette::Text, QColor(QStringLiteral("#F5F5F7")));
-            pal.setColor(QPalette::ButtonText, QColor(QStringLiteral("#F5F5F7")));
+            pal.setColor(QPalette::Window, QColor(QStringLiteral("#161618")));
+            pal.setColor(QPalette::Base, QColor(QStringLiteral("#242427")));
+            pal.setColor(QPalette::AlternateBase, QColor(QStringLiteral("#2B2B2F")));
+            pal.setColor(QPalette::Button, QColor(QStringLiteral("#2C2C30")));
+            pal.setColor(QPalette::WindowText, QColor(QStringLiteral("#F5F3EE")));
+            pal.setColor(QPalette::Text, QColor(QStringLiteral("#F5F3EE")));
+            pal.setColor(QPalette::ButtonText, QColor(QStringLiteral("#F5F3EE")));
         } else {
-            pal.setColor(QPalette::Window, QColor(QStringLiteral("#F5F5F7")));
-            pal.setColor(QPalette::Base, QColor(QStringLiteral("#FFFFFF")));
-            pal.setColor(QPalette::AlternateBase, QColor(QStringLiteral("#EFEFF4")));
-            pal.setColor(QPalette::Button, QColor(QStringLiteral("#E9E9EE")));
-            pal.setColor(QPalette::WindowText, QColor(QStringLiteral("#1D1D1F")));
-            pal.setColor(QPalette::Text, QColor(QStringLiteral("#1D1D1F")));
-            pal.setColor(QPalette::ButtonText, QColor(QStringLiteral("#1D1D1F")));
+            pal.setColor(QPalette::Window, QColor(QStringLiteral("#ECE7DD")));
+            pal.setColor(QPalette::Base, QColor(QStringLiteral("#F7F4EC")));
+            pal.setColor(QPalette::AlternateBase, QColor(QStringLiteral("#E5DFD2")));
+            pal.setColor(QPalette::Button, QColor(QStringLiteral("#F7F4EC")));
+            pal.setColor(QPalette::WindowText, QColor(QStringLiteral("#262421")));
+            pal.setColor(QPalette::Text, QColor(QStringLiteral("#262421")));
+            pal.setColor(QPalette::ButtonText, QColor(QStringLiteral("#262421")));
         }
         app.setPalette(pal);
     }

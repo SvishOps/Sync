@@ -29,9 +29,9 @@ Kirigami.Page {
 
     background: Rectangle {
         gradient: Gradient {
-            GradientStop { position: 0.0; color: root.isDark ? "#141416" : "#F5F5F7" }
-            GradientStop { position: 0.55; color: root.isDark ? "#161918" : "#F2F5F4" }
-            GradientStop { position: 1.0; color: root.isDark ? "#121214" : "#FBFBFD" }
+            GradientStop { position: 0.0; color: root.isDark ? "#161618" : "#EFEBE1" }
+            GradientStop { position: 0.55; color: root.isDark ? "#19191B" : "#ECE7DD" }
+            GradientStop { position: 1.0; color: root.isDark ? "#141416" : "#E6E0D3" }
         }
     }
 
@@ -88,9 +88,9 @@ Kirigami.Page {
                 Layout.topMargin: 4
                 implicitHeight: qrCardCol.implicitHeight + 36
                 radius: 20
-                color: root.isDark ? Qt.rgba(28 / 255, 32 / 255, 38 / 255, 0.78) : Qt.rgba(1, 1, 1, 0.84)
+                color: root.isDark ? Qt.rgba(36 / 255, 36 / 255, 39 / 255, 0.88) : Qt.rgba(247 / 255, 244 / 255, 236 / 255, 0.90)
                 border.width: 1
-                border.color: root.isDark ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(0, 0, 0, 0.08)
+                border.color: root.isDark ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.07)
 
                 ColumnLayout {
                     id: qrCardCol

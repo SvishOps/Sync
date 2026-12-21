@@ -89,10 +89,12 @@ Kirigami.ScrollablePage {
                     margins: Kirigami.Units.largeSpacing
                 }
                 height: glassCol.implicitHeight + Kirigami.Units.largeSpacing * 2
-                radius: 20
-                color: Qt.rgba(Kirigami.Theme.backgroundColor.r, Kirigami.Theme.backgroundColor.g, Kirigami.Theme.backgroundColor.b, 0.72)
+                radius: 22
+                color: Kirigami.Theme.backgroundColor.r < 0.5
+                    ? Qt.rgba(36 / 255, 36 / 255, 39 / 255, 0.88)
+                    : Qt.rgba(247 / 255, 244 / 255, 236 / 255, 0.92)
                 border.width: 1
-                border.color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.12)
+                border.color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.08)
 
                 ColumnLayout {
                     id: glassCol
