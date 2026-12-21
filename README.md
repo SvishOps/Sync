@@ -8,8 +8,7 @@
   <p>
     <a href="https://svishops.github.io/Sync/">Website</a> &middot;
     <a href="https://github.com/SvishOps/Sync/releases/latest">Download</a> &middot;
-    <a href="https://github.com/SvishOps/Sync/actions/workflows/build.yml">CI Builds</a> &middot;
-    <a href="cloud-server/README.md">Self-Hosted Relay</a>
+    <a href="https://github.com/SvishOps/Sync/actions/workflows/build.yml">CI Builds</a>
   </p>
 </div>
 
@@ -26,7 +25,7 @@ Sync connects your Android phone with Windows and Linux over **TLS-encrypted loc
 | **LAN-Speed File Drop** | Right-click any file in Windows Explorer (**Send via Sync**), drag and drop onto the Sync window, or tap your desktop in Android's Share Sheet. |
 | **Actionable Notifications** | Read phone notifications on your PC and reply or dismiss them without picking up your phone. |
 | **Remote Input & Media** | Use your phone as a wireless touchpad/keyboard and control desktop media playback. |
-| **Optional Cloud Relay** | Bridge devices across separate networks using the included Docker `cloud-server`. |
+| **Optional Cloud Relay** | Optionally connect devices across separate networks via your own WebSocket relay alongside LAN and Bluetooth. |
 
 ---
 
@@ -61,8 +60,6 @@ Get-FileHash sync-windows-setup.exe -Algorithm SHA256
 2. **Connect** both devices to the same Wi-Fi network.
 3. **Pair** with one tap—your PC appears automatically in the Android app.
 
-For cross-network sync outside your LAN, see [cloud-server/README.md](cloud-server/README.md).
-
 ---
 
 ## Repository Structure
@@ -71,7 +68,6 @@ For cross-network sync outside your LAN, see [cloud-server/README.md](cloud-serv
 Sync/
 ├── android/                  # Android app (Kotlin / Java, Gradle)
 ├── desktop/                  # Windows & Linux desktop app, daemon, tray, and plugins (Qt6 / KF6 / C++)
-├── cloud-server/             # Optional Docker relay server for cross-network sync
 ├── docs/                     # GitHub Pages product site (https://svishops.github.io/Sync/)
 └── .github/workflows/        # Automated CI builds for Android, Linux, and Windows
 ```
