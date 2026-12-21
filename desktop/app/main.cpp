@@ -6,6 +6,8 @@
 
 #include <QApplication>
 #include <QCommandLineParser>
+#include <QDBusConnection>
+#include <QDBusConnectionInterface>
 #include <QIcon>
 #include <QProcess>
 #include <QQmlApplicationEngine>
@@ -127,6 +129,19 @@ int main(int argc, char *argv[])
         flags |= KDBusService::Replace;
     }
     KDBusService dbusService(flags);
+#if defined(Q_OS_WIN)
+    // Ensure the background daemon/indicator process is running whenever Sync app opens.
+    if (auto *bus = QDBusConnection::sessionBus().interface(); !bus || !bus->isServiceRegistered(QStringLiteral("org.kde.kdeconnect"))) {
+        const QString appDir = QCoreApplication::applicationDirPath();
+        QString indicatorExe = QStandardPaths::findExecutable(QStringLiteral("sync-indicator"), {appDir});
+        if (indicatorExe.isEmpty()) {
+            indicatorExe = QStandardPaths::findExecutable(QStringLiteral("kdeconnect-indicator"), {appDir});
+        }
+        if (!indicatorExe.isEmpty()) {
+            QProcess::startDetached(indicatorExe, {});
+        }
+    }
+#endif
     ScrcpyHelper scrcpyHelper;
     QrPairingHelper qrPairingHelper;
     QQmlApplicationEngine engine;

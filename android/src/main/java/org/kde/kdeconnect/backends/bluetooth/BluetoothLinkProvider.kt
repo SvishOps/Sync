@@ -460,6 +460,7 @@ class BluetoothLinkProvider(private val context: Context) : BaseLinkProvider() {
             try {
                 if (!hasBluetoothConnectPermission()) {
                     Log.w("BTLinkProvider/Client", "Missing BLUETOOTH_CONNECT permission; aborting connect")
+                    device?.address?.let { QrPairingManager.onBluetoothConnectFailed(it) }
                     return
                 }
                 if (hasBluetoothScanPermission()) {
@@ -473,10 +474,12 @@ class BluetoothLinkProvider(private val context: Context) : BaseLinkProvider() {
             } catch (e: IOException) {
                 Log.e("BTLinkProvider/Client", "Could not connect to KDE Connect service on ${device?.address}", e)
                 socket?.closeSafe()
+                device?.address?.let { QrPairingManager.onBluetoothConnectFailed(it) }
                 return
             } catch (e: SecurityException) {
                 Log.e("BTLinkProvider/Client", "Security Exception connecting to ${device?.address}", e)
                 socket?.closeSafe()
+                device?.address?.let { QrPairingManager.onBluetoothConnectFailed(it) }
                 return
             }
             synchronized(sockets) {
@@ -511,6 +514,7 @@ class BluetoothLinkProvider(private val context: Context) : BaseLinkProvider() {
                 if (!DeviceInfo.isValidIdentityPacket(identityPacket)) {
                     Log.w("BTLinkProvider/Client", "Invalid identity packet received.")
                     rejectConnection(device, socket, connection)
+                    QrPairingManager.onBluetoothConnectFailed(device.address)
                     return
                 }
 
@@ -536,6 +540,7 @@ class BluetoothLinkProvider(private val context: Context) : BaseLinkProvider() {
                 val deviceInfo = DeviceInfo.fromIdentityPacketAndCert(identityPacket, certificate)
                 if (!isCertificateValid(deviceInfo)) {
                     rejectConnection(device, socket, connection)
+                    QrPairingManager.onBluetoothConnectFailed(device.address)
                     return
                 }
                 val link = BluetoothLink(context, connection, inputStream, outputStream,

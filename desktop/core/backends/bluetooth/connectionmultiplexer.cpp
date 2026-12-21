@@ -317,20 +317,28 @@ std::unique_ptr<MultiplexChannel> ConnectionMultiplexer::getDefaultChannel()
 
 void ConnectionMultiplexer::bytesWritten()
 {
-    if (to_write_bytes.size() > 0) {
-        // If we have stuff to write, try to write it
-        auto num_written = mSocket->write(to_write_bytes);
+    if (mWriting || to_write_bytes.isEmpty()) {
+        return;
+    }
+
+    mWriting = true;
+    while (!to_write_bytes.isEmpty()) {
+        // Detach before write() so synchronous bytesWritten() emissions cannot recurse.
+        QByteArray pending = std::move(to_write_bytes);
+        to_write_bytes.clear();
+
+        auto num_written = mSocket->write(pending);
         if (num_written <= 0) {
-            // On error: disconnected will be called later
-            // On buffer full: will be retried later
-            return;
-        } else if (num_written == to_write_bytes.size()) {
-            to_write_bytes.clear();
-        } else {
-            to_write_bytes.remove(0, num_written);
-            return;
+            // Preserve pending bytes in order; on error disconnected() will clean up.
+            to_write_bytes.prepend(pending);
+            break;
+        }
+        if (num_written < pending.size()) {
+            to_write_bytes.prepend(pending.mid(num_written));
+            break;
         }
     }
+    mWriting = false;
 }
 
 void ConnectionMultiplexer::channelCanRead(QBluetoothUuid channelId)

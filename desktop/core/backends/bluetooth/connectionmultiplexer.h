@@ -94,6 +94,10 @@ private:
      * True once the other side has sent its protocol version
      */
     bool receivedProtocolVersion;
+    /**
+     * Guard against synchronous re-entrancy from QBluetoothSocket::bytesWritten
+     */
+    bool mWriting = false;
 
     /**
      * Slot for connection reading
