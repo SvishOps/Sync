@@ -11,11 +11,11 @@ docker compose up -d --build
 
 It listens on port `8716` and stores queued offline packets in `./data/sync_cloud.db`.
 
-## 2. Connect via NetBird (Recommended)
+## 2. Connect via WireGuard (Recommended)
 
-1. Install **NetBird** on your Oracle Cloud VM (`umbrelOS`), Windows PC, and Android phone.
-2. Do **not** expose port `8716` to the public internet in OCI Security List — keep it inside your NetBird mesh (`100.x.x.x`).
+1. Connect your Oracle Cloud VM (`wg0`), Windows PC, and Android phone to your **WireGuard** tunnel.
+2. Bind port `8716` to your WireGuard interface (`10.8.0.1:8716:8716`) and keep it closed in your OCI Security List.
 3. In Sync Settings (both Desktop and Android):
    - Enable **Cloud Sync**
-   - **Server URL:** `ws://<oci-netbird-ip>:8716` (or `wss://...` if behind HTTPS reverse proxy)
-   - **Room Token:** any strong secret string shared across your devices (must match `SYNC_ROOM_TOKEN` if set).
+   - **Server URL:** `ws://10.8.0.1:8716` (or `wss://...` if behind an HTTPS reverse proxy)
+   - **Room Token:** strong shared secret matching `SYNC_ROOM_TOKEN` in `.env`.

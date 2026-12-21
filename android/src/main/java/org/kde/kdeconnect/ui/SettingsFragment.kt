@@ -251,7 +251,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
     private fun cloudSyncEnabledPref(context: Context) = SwitchPreference(context).apply {
         key = KEY_CLOUD_ENABLED
         setDefaultValue(false)
-        title = "Sync Cloud (OCI / NetBird)"
+        title = "Sync Cloud (OCI / WireGuard)"
         summary = "Connect through your Oracle Cloud / umbrelOS relay when away from Bluetooth"
         onPreferenceChangeListener = Preference.OnPreferenceChangeListener { _, newValue ->
             val enabled = newValue as Boolean

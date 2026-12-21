@@ -7,6 +7,7 @@
 #include <QAbstractButton>
 #include <QAbstractListModel>
 #include <QApplication>
+#include <QColor>
 #include <QCommandLineParser>
 #include <QDBusMessage>
 #include <QDialog>

@@ -124,7 +124,7 @@ object QrPairingManager {
             onConnectionFailed(payload.id, "Bluetooth connection to ${payload.name} failed")
             return
         }
-        Log.i(TAG, "Bluetooth QR pairing to ${payload.bt} failed; falling back to LAN/NetBird ${payload.ip}:${payload.port}")
+        Log.i(TAG, "Bluetooth QR pairing to ${payload.bt} failed; falling back to LAN/WireGuard ${payload.ip}:${payload.port}")
         scope.launch {
             val lanProvider = BackgroundService.instance?.getLanLinkProvider()
             val wifiConnected = lanProvider?.connectDirect(payload.ip, payload.port, payload.id, 4000) == true
@@ -194,7 +194,7 @@ object QrPairingManager {
                 }
             }
 
-            // 2. Fallback: Direct Wi-Fi / NetBird TCP connection with 4s timeout
+            // 2. Fallback: Direct Wi-Fi / WireGuard TCP connection with 4s timeout
             val wifiConnected = payload.ip.isNotEmpty() &&
                 lanProvider?.connectDirect(payload.ip, payload.port, payload.id, 4000) == true
             if (wifiConnected) {

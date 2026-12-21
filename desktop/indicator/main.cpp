@@ -5,7 +5,9 @@
  */
 
 #include <QApplication>
+#include <QColor>
 #include <QIcon>
+#include <QPalette>
 #include <QPointer>
 #include <QProcess>
 #include <QQuickStyle>

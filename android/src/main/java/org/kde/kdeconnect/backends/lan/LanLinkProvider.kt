@@ -706,7 +706,7 @@ class LanLinkProvider(private val context: Context) : BaseLinkProvider() {
 
     override val name: String = "LanLinkProvider"
 
-    override val priority: Int = 10
+    override val priority: Int = 30 // LAN (30) > Bluetooth (20) > OCI Cloud (10)
 
     val tcpPort: Int?
         get() = tcpServer?.getLocalPort()

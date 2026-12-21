@@ -57,7 +57,7 @@ public:
     void setCustomDevices(const QStringList &addresses);
     QStringList customDevices() const;
 
-    // Sync Cloud (OCI / NetBird)
+    // Sync Cloud (OCI / WireGuard)
     QString cloudServerUrl() const;
     void setCloudServerUrl(const QString &url);
     QString cloudRoomToken() const;

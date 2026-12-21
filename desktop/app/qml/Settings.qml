@@ -66,7 +66,7 @@ Kirigami.ScrollablePage
         }
 
         FormCard.FormHeader {
-            title: i18nc("@title:group", "Sync Cloud (OCI / NetBird)")
+            title: i18nc("@title:group", "Sync Cloud (OCI / WireGuard)")
         }
 
         FormCard.FormCard {

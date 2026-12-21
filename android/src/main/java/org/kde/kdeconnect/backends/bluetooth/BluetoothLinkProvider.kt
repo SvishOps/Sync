@@ -146,7 +146,7 @@ class BluetoothLinkProvider(private val context: Context) : BaseLinkProvider() {
 
     override val name: String = "BluetoothLinkProvider"
 
-    override val priority: Int = 30
+    override val priority: Int = 20 // LAN (30) > Bluetooth (20) > OCI Cloud (10)
 
     fun disconnectedLink(link: BluetoothLink, remoteAddress: BluetoothDevice?) {
         Log.i("BluetoothLinkProvider", "disconnectedLink called")

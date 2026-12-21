@@ -5,10 +5,12 @@
  */
 
 #include <QApplication>
+#include <QColor>
 #include <QCommandLineParser>
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
 #include <QIcon>
+#include <QPalette>
 #include <QProcess>
 #include <QQmlApplicationEngine>
 #include <QQuickStyle>

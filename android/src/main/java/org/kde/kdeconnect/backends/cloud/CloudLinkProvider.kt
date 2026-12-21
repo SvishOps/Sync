@@ -33,7 +33,7 @@ import java.util.concurrent.TimeUnit
 class CloudLinkProvider(private val context: Context) : BaseLinkProvider() {
 
     override val name: String = "CloudLinkProvider"
-    override val priority: Int = 20 // Bluetooth (30) > Cloud (20) > LAN (10)
+    override val priority: Int = 10 // Auto-fallback when LAN/Bluetooth are unavailable (not close)
 
     private val client = OkHttpClient.Builder()
         .pingInterval(25, TimeUnit.SECONDS)
