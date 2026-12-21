@@ -1,4 +1,5 @@
 import asyncio
+import http
 import json
 import logging
 import os
@@ -186,9 +187,73 @@ async def handle_client(ws: WebSocketServerProtocol) -> None:
                     del rooms[room_token]
 
 
+ICON_SVG = (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
+    '<rect width="64" height="64" rx="18" fill="#2E9B77"/>'
+    '<path d="M22 34a8 8 0 0 1 1.6-15.8A11 11 0 0 1 44.5 22a7 7 0 0 1-1.5 13.8H22z" '
+    'fill="#F7F4EC"/>'
+    '</svg>'
+).encode("utf-8")
+
+
+async def process_request(path: str, request_headers):
+    upgrade = (request_headers.get("Upgrade") or "").lower()
+    if upgrade == "websocket":
+        return None
+    if path in ("/favicon.ico", "/icon.svg"):
+        return (http.HTTPStatus.OK, [("Content-Type", "image/svg+xml")], ICON_SVG)
+    online_count = sum(len(r) for r in rooms.values())
+    queued_count = db.execute("SELECT COUNT(*) FROM offline_queue").fetchone()[0]
+    body = f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sync Cloud</title>
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
+<style>
+  body{{margin:0;min-height:100vh;display:grid;place-items:center;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#ECE7DD;color:#262421}}
+  @media(prefers-color-scheme:dark){{body{{background:#161618;color:#F5F3EE}}.card{{background:#242427;border-color:rgba(255,255,255,.10)}}.tile{{background:#2B2B2F}}.muted{{color:#9E9B95}}}}
+  .card{{width:min(420px,90vw);background:#F7F4EC;border:1px solid rgba(0,0,0,.07);border-radius:26px;padding:24px;box-shadow:0 12px 32px rgba(0,0,0,.08)}}
+  .row{{display:flex;align-items:center;gap:14px;margin-bottom:18px}}
+  .dot{{width:10px;height:10px;border-radius:50%;background:#2E9B77;box-shadow:0 0 0 4px rgba(46,155,119,.18)}}
+  .grid{{display:grid;grid-template-columns:1fr 1fr;gap:12px}}
+  .tile{{background:#ECE7DD;border-radius:18px;padding:14px}}
+  .val{{font-size:24px;font-weight:700;margin-top:4px}}
+  .muted{{color:#6A665E;font-size:12px}}
+</style>
+</head>
+<body>
+  <main class="card">
+    <div class="row">
+      <img src="/icon.svg" width="44" height="44" alt="Sync Cloud">
+      <div style="flex:1">
+        <div style="font-size:18px;font-weight:700">Sync Cloud</div>
+        <div class="muted">WireGuard Relay · 10.8.0.1:8716</div>
+      </div>
+      <div class="dot" title="Online"></div>
+    </div>
+    <div class="grid">
+      <div class="tile"><div class="muted">Connected devices</div><div class="val">{online_count}</div></div>
+      <div class="tile"><div class="muted">Queued packets</div><div class="val">{queued_count}</div></div>
+    </div>
+  </main>
+</body>
+</html>""".encode("utf-8")
+    return (http.HTTPStatus.OK, [("Content-Type", "text/html; charset=utf-8")], body)
+
+
 async def main() -> None:
     log.info("Starting Sync Cloud Relay on 0.0.0.0:%d (db=%s)", PORT, DB_PATH)
-    async with websockets.serve(handle_client, "0.0.0.0", PORT, max_size=4 * 1024 * 1024, ping_interval=30, ping_timeout=15):
+    async with websockets.serve(
+        handle_client,
+        "0.0.0.0",
+        PORT,
+        process_request=process_request,
+        max_size=4 * 1024 * 1024,
+        ping_interval=30,
+        ping_timeout=15,
+    ):
         await asyncio.Future()
 
 

@@ -113,7 +113,14 @@ QWidget *makeLinkRow(const QString &iconName, const QString &title, const QStrin
         ? QStringLiteral("#2E9B77")
         : (isDark ? QStringLiteral("rgba(255,255,255,0.12)") : QStringLiteral("rgba(0,0,0,0.10)"));
     badge->setStyleSheet(QStringLiteral("background-color: %1; border-radius: 15px;").arg(badgeBg));
-    badge->setPixmap(QIcon::fromTheme(iconName).pixmap(16, 16));
+    QIcon icon = QIcon::fromTheme(iconName);
+    if (icon.isNull()) {
+        icon = QIcon::fromTheme(QStringLiteral("network-server"));
+    }
+    if (icon.isNull()) {
+        icon = QIcon(QStringLiteral(":/icons/kdeconnect/kdeconnect.svg"));
+    }
+    badge->setPixmap(icon.pixmap(16, 16));
     lay->addWidget(badge);
 
     auto *textCol = new QVBoxLayout();
