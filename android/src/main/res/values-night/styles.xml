@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <style name="KdeConnectThemeBase" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="colorPrimary">@color/sync_blue</item>
-        <item name="colorOnPrimary">#FFFFFF</item>
-        <item name="colorPrimaryContainer">#0A2A4D</item>
-        <item name="colorOnPrimaryContainer">#D6EAFF</item>
-        <item name="colorSecondary">@color/sync_mint</item>
-        <item name="colorOnSecondary">#081A14</item>
-        <item name="colorSecondaryContainer">#10382C</item>
-        <item name="colorOnSecondaryContainer">#C6F2E4</item>
+        <item name="colorPrimary">@color/sync_mint</item>
+        <item name="colorOnPrimary">#07251B</item>
+        <item name="colorPrimaryContainer">#133429</item>
+        <item name="colorOnPrimaryContainer">#C8F5E4</item>
+        <item name="colorSecondary">#F5F5F7</item>
+        <item name="colorOnSecondary">#141416</item>
+        <item name="colorSecondaryContainer">#2A2A2E</item>
+        <item name="colorOnSecondaryContainer">#F5F5F7</item>
         <item name="android:colorBackground">@color/sync_bg_dark</item>
         <item name="colorSurface">@color/sync_surface_dark</item>
         <item name="colorSurfaceContainer">@color/sync_surface_dark</item>
-        <item name="colorSurfaceContainerLow">#13161C</item>
-        <item name="colorOutlineVariant">#2A2E39</item>
+        <item name="colorSurfaceContainerLow">#18181A</item>
+        <item name="colorOutlineVariant">#27272B</item>
 
         <item name="materialCardViewStyle">@style/KdeConnectCardStyle</item>
         <item name="alertDialogTheme">@style/KdeConnectDialogStyle</item>
