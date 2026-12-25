@@ -637,29 +637,31 @@
       z-index: 0;
       background: conic-gradient(
         from 0deg,
-        transparent 0deg 40deg,
-        rgba(20, 122, 92, 0.85) 85deg,
-        rgba(52, 211, 153, 0.95) 125deg,
-        rgba(14, 165, 233, 0.55) 165deg,
-        transparent 215deg 255deg,
-        rgba(39, 168, 130, 0.75) 300deg,
-        transparent 350deg
+        rgba(20, 122, 92, 0.52) 0deg,
+        rgba(39, 168, 130, 0.92) 45deg,
+        rgba(52, 211, 153, 1.0) 90deg,
+        rgba(14, 165, 233, 0.65) 135deg,
+        rgba(20, 122, 92, 0.58) 180deg,
+        rgba(39, 168, 130, 0.96) 225deg,
+        rgba(52, 211, 153, 1.0) 270deg,
+        rgba(16, 185, 129, 0.72) 315deg,
+        rgba(20, 122, 92, 0.52) 360deg
       );
-      animation: waterBorderOrbit 3.4s linear infinite;
+      animation: waterBorderOrbit 2.8s linear infinite;
       pointer-events: none;
     }
 
     .btn.detected-os::after {
       content: "";
       position: absolute;
-      inset: 3px;
+      inset: 3.5px;
       z-index: 1;
       border-radius: 999px;
       background:
-        radial-gradient(ellipse 65% 40% at 30% 105%, rgba(39, 168, 130, 0.24), transparent 70%),
-        radial-gradient(ellipse 55% 38% at 75% 105%, rgba(14, 165, 233, 0.16), transparent 72%),
+        radial-gradient(ellipse 75% 48% at 25% 102%, rgba(39, 168, 130, 0.30), transparent 72%),
+        radial-gradient(ellipse 70% 45% at 78% 102%, rgba(52, 211, 153, 0.24), transparent 74%),
         var(--bg-card);
-      animation: waterSlosh 2.8s ease-in-out infinite alternate;
+      animation: waterSlosh 2.4s ease-in-out infinite alternate;
       pointer-events: none;
     }
 
