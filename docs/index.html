@@ -116,22 +116,40 @@
       z-index: 20;
     }
     .overlap-tabs {
+      position: relative;
       display: grid;
       grid-template-columns: repeat(6, minmax(0, 1fr));
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 16px;
+      padding: 4px;
+      gap: 3px;
       box-shadow: 0 14px 32px -14px rgba(10, 11, 13, 0.16);
       overflow: hidden;
     }
+    .overlap-splash-indicator {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: 0;
+      border-radius: 12px;
+      background: var(--accent);
+      pointer-events: none;
+      z-index: 0;
+      box-shadow: 0 6px 16px -6px rgba(20, 122, 92, 0.55);
+      transition:
+        transform 0.44s cubic-bezier(0.34, 1.48, 0.5, 1),
+        width 0.44s cubic-bezier(0.34, 1.48, 0.5, 1);
+    }
     .overlap-tab {
+      position: relative;
+      z-index: 1;
       appearance: none;
       border: 0;
-      border-right: 1px solid var(--border);
-      border-radius: 0;
+      border-radius: 12px;
       background: transparent;
       color: var(--ink-secondary);
-      padding: 10px 8px;
+      padding: 9px 8px;
       font-family: inherit;
       display: flex;
       flex-direction: column;
@@ -142,14 +160,27 @@
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
-      transition: background-color 0.16s ease, color 0.16s ease;
+      overflow: hidden;
+      transition: color 0.24s ease;
     }
-    .overlap-tab:last-child { border-right: 0; }
-    .overlap-tab svg { width: 20px; height: 20px; flex-shrink: 0; }
-    .overlap-tab:hover { background: var(--bg-subtle); color: var(--ink); }
+    .overlap-tab svg { width: 18px; height: 18px; flex-shrink: 0; }
+    .overlap-tab:hover { color: var(--ink); }
     .overlap-tab[aria-selected="true"] {
-      background: var(--accent);
+      background: transparent;
       color: #ffffff;
+    }
+    .water-ripple {
+      position: absolute;
+      border-radius: 50%;
+      transform: scale(0);
+      pointer-events: none;
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.55) 0%, rgba(39, 168, 130, 0.30) 55%, transparent 78%);
+      animation: waterSplash 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes waterSplash {
+      0% { transform: scale(0); opacity: 0.9; }
+      65% { transform: scale(2.6); opacity: 0.35; }
+      100% { transform: scale(3.4); opacity: 0; }
     }
     @media (max-width: 720px) {
       .overlap-tabs {
@@ -1076,11 +1107,42 @@
       };
 
       const el = (id) => document.getElementById(id);
+      const tabBar = document.querySelector(".overlap-tabs");
       const tabs = document.querySelectorAll(".overlap-tab");
+      let splashIndicator = null;
+      if (tabBar && tabs.length) {
+        splashIndicator = document.createElement("span");
+        splashIndicator.className = "overlap-splash-indicator";
+        splashIndicator.setAttribute("aria-hidden", "true");
+        tabBar.prepend(splashIndicator);
+      }
+      const moveSplash = (target) => {
+        if (!splashIndicator || !target) return;
+        splashIndicator.style.width = `${target.offsetWidth}px`;
+        splashIndicator.style.transform = `translateX(${target.offsetLeft}px)`;
+      };
+      const spawnRipple = (btn, ev) => {
+        const rect = btn.getBoundingClientRect();
+        const sz = Math.max(rect.width, rect.height);
+        const r = document.createElement("span");
+        r.className = "water-ripple";
+        r.style.width = `${sz}px`;
+        r.style.height = `${sz}px`;
+        r.style.left = `${(ev && ev.clientX ? ev.clientX - rect.left : rect.width / 2) - sz / 2}px`;
+        r.style.top = `${(ev && ev.clientY ? ev.clientY - rect.top : rect.height / 2) - sz / 2}px`;
+        btn.appendChild(r);
+        setTimeout(() => r.remove(), 620);
+      };
+      const initialActive = document.querySelector('.overlap-tab[aria-selected="true"]') || tabs[0];
+      requestAnimationFrame(() => moveSplash(initialActive));
+      window.addEventListener("resize", () => moveSplash(document.querySelector('.overlap-tab[aria-selected="true"]')));
+
       tabs.forEach((tab) => {
-        tab.addEventListener("click", () => {
+        tab.addEventListener("click", (ev) => {
           const modeKey = tab.dataset.mode;
           tabs.forEach((t) => t.setAttribute("aria-selected", t.dataset.mode === modeKey ? "true" : "false"));
+          moveSplash(tab);
+          spawnRipple(tab, ev);
           const m = modes[modeKey];
           if (!m) return;
           el("stage-badge").textContent = m.badge;
