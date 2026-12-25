@@ -610,39 +610,85 @@
       border-color: var(--border);
     }
 
-    /* Detected OS: obvious pulsing wave glow right inside the border (not solid green) */
+    /* Detected OS: flowing water waves moving around inside the pill border */
     .btn.detected-os {
       position: relative;
+      overflow: hidden;
+      isolation: isolate;
       background: var(--bg-card);
       color: var(--ink);
-      border: 2px solid var(--accent);
-      animation: innerBorderWave 2.1s ease-in-out infinite;
+      border: 1.5px solid rgba(20, 122, 92, 0.35);
+      box-shadow: 0 0 14px -4px rgba(39, 168, 130, 0.35);
     }
 
     html[data-theme="dark"] .btn.detected-os {
-      border-color: #34d399;
+      border-color: rgba(52, 211, 153, 0.42);
     }
 
-    .btn.detected-os:hover {
-      background: var(--bg-subtle);
-      border-color: var(--accent-hover);
+    .btn.detected-os > * {
+      position: relative;
+      z-index: 2;
     }
 
-    @keyframes innerBorderWave {
+    .btn.detected-os::before {
+      content: "";
+      position: absolute;
+      inset: -120%;
+      z-index: 0;
+      background: conic-gradient(
+        from 0deg,
+        transparent 0deg 40deg,
+        rgba(20, 122, 92, 0.85) 85deg,
+        rgba(52, 211, 153, 0.95) 125deg,
+        rgba(14, 165, 233, 0.55) 165deg,
+        transparent 215deg 255deg,
+        rgba(39, 168, 130, 0.75) 300deg,
+        transparent 350deg
+      );
+      animation: waterBorderOrbit 3.4s linear infinite;
+      pointer-events: none;
+    }
 
-      0%,
-      100% {
+    .btn.detected-os::after {
+      content: "";
+      position: absolute;
+      inset: 3px;
+      z-index: 1;
+      border-radius: 999px;
+      background:
+        radial-gradient(ellipse 65% 40% at 30% 105%, rgba(39, 168, 130, 0.24), transparent 70%),
+        radial-gradient(ellipse 55% 38% at 75% 105%, rgba(14, 165, 233, 0.16), transparent 72%),
+        var(--bg-card);
+      animation: waterSlosh 2.8s ease-in-out infinite alternate;
+      pointer-events: none;
+    }
+
+    .btn.detected-os:hover::after {
+      background:
+        radial-gradient(ellipse 70% 48% at 35% 100%, rgba(39, 168, 130, 0.30), transparent 70%),
+        var(--bg-subtle);
+    }
+
+    @keyframes waterBorderOrbit {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes waterSlosh {
+      0% {
         box-shadow:
-          inset 0 0 0 1px rgba(20, 122, 92, 0.25),
-          inset 0 0 14px -1px rgba(20, 122, 92, 0.50),
-          0 0 6px -2px rgba(20, 122, 92, 0.25);
+          inset 6px 0 12px -4px rgba(39, 168, 130, 0.48),
+          inset -6px 0 10px -6px rgba(14, 165, 233, 0.25);
       }
-
       50% {
         box-shadow:
-          inset 0 0 0 3px rgba(39, 168, 130, 0.42),
-          inset 0 0 24px 0px rgba(39, 168, 130, 0.72),
-          0 0 18px -2px rgba(39, 168, 130, 0.52);
+          inset 0 -5px 14px -3px rgba(52, 211, 153, 0.56),
+          inset 0 4px 10px -5px rgba(20, 122, 92, 0.35);
+      }
+      100% {
+        box-shadow:
+          inset -6px 0 12px -4px rgba(39, 168, 130, 0.52),
+          inset 6px 0 10px -6px rgba(14, 165, 233, 0.30);
       }
     }
 
