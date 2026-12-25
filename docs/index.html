@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sync — One unified bridge for Android, Windows, and Linux.</title>
-  <meta name="description" content="Share files at local Wi-Fi speed, sync your clipboard and notifications, control desktop media and input, and mirror your Android screen—over encrypted LAN or your own cloud relay." />
+  <meta name="description" content="Share files at local Wi-Fi speed, sync your clipboard and notifications, control desktop media and input, and mirror your Android screen—over encrypted local Wi-Fi and Bluetooth." />
   <meta name="theme-color" content="#f7f3eb" />
   <meta property="og:title" content="Sync — One unified bridge for Android, Windows, and Linux." />
-  <meta property="og:description" content="Share files at local Wi-Fi speed, sync your clipboard and notifications, control desktop media and input, and mirror your Android screen—over encrypted LAN or your own cloud relay." />
+  <meta property="og:description" content="Share files at local Wi-Fi speed, sync your clipboard and notifications, control desktop media and input, and mirror your Android screen—over encrypted local Wi-Fi and Bluetooth." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://svishops.github.io/Sync/" />
   <meta property="og:image" content="https://svishops.github.io/Sync/icon.png?v=2" />
@@ -102,22 +102,22 @@
     }
 
     .container {
-      max-width: 1060px;
+      max-width: 1220px;
       margin: 0 auto;
-      padding: 0 24px;
+      padding: 0 28px;
     }
 
     /* Capability Icon-Above-Label Tab Bar (single unified bar, flush edges, zero corner gaps) */
     .overlap-tabs-wrap {
-      max-width: 1060px;
+      max-width: 1220px;
       margin: 28px auto 0;
-      padding: 0 24px;
+      padding: 0 28px;
       position: relative;
       z-index: 20;
     }
     .overlap-tabs {
       display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 16px;
@@ -159,12 +159,12 @@
       .overlap-tab { min-width: 112px; flex: 0 0 auto; }
     }
 
-    /* Split Hero Grid (Title + Downloads LEFT | Orbit RIGHT) */
+    /* Split Hero Grid (Title + Stacked Downloads LEFT | Wider Orbit RIGHT) */
     .hero-split {
       display: grid;
-      grid-template-columns: 1.08fr 1fr;
+      grid-template-columns: 0.92fr 1.18fr;
       align-items: center;
-      gap: 28px;
+      gap: 40px;
       text-align: left;
     }
     .hero-left { min-width: 0; }
@@ -176,20 +176,25 @@
     }
     .hero-split h1 {
       margin: 0 0 12px;
-      font-size: clamp(2.1rem, 3.8vw, 3.05rem);
-      max-width: 540px;
+      font-size: clamp(2.15rem, 3.8vw, 3.15rem);
+      max-width: 520px;
     }
     .hero-split .hero-sub {
       margin: 0 0 22px;
       max-width: 520px;
-      font-size: 1rem;
+      font-size: 1.02rem;
     }
-    .hero-split .cta-group { justify-content: flex-start; }
+    .hero-split .cta-group {
+      flex-direction: column;
+      align-items: stretch;
+      max-width: 280px;
+      gap: 10px;
+    }
     .hero-split .meta-row { justify-content: flex-start; margin-top: 16px; }
     .hero-split .hero-orbit {
       width: 100%;
-      max-width: 480px;
-      height: 230px;
+      max-width: 600px;
+      height: 260px;
       margin: 0;
     }
     @media (max-width: 860px) {
@@ -198,8 +203,9 @@
         text-align: center;
       }
       .hero-split h1, .hero-split .hero-sub { margin-left: auto; margin-right: auto; }
-      .hero-split .cta-group, .hero-split .meta-row { justify-content: center; }
-      .hero-split .hero-orbit { height: 210px; max-width: 420px; }
+      .hero-split .cta-group { margin: 0 auto; }
+      .hero-split .meta-row { justify-content: center; }
+      .hero-split .hero-orbit { height: 220px; max-width: 440px; }
     }
 
     /* Navigation */
@@ -213,9 +219,9 @@
       border-bottom: 1px solid var(--border);
     }
     .topbar {
-      max-width: 1060px;
+      max-width: 1220px;
       margin: 0 auto;
-      padding: 14px 24px;
+      padding: 14px 28px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -735,7 +741,7 @@
           <div class="hero-left">
             <h1>One unified bridge for every device.</h1>
             <p class="hero-sub">
-              Share files at local Wi-Fi speed, sync your clipboard and notifications, control desktop media and input, and mirror your Android screen—over encrypted LAN or your own cloud relay.
+              Share files at local Wi-Fi speed, sync your clipboard and notifications, control desktop media and input, and mirror your Android screen—over encrypted local Wi-Fi and Bluetooth.
             </p>
 
             <div class="cta-group">
@@ -800,12 +806,6 @@
                 </svg>
                 Android
               </span>
-              <span class="orbit-node n-cloud">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path fill="#0EA5E9" d="M18.5 10.2A6.5 6.5 0 0 0 6.1 8.6 4.8 4.8 0 0 0 6.8 18h11.4a3.9 3.9 0 0 0 .3-7.8Z"/>
-                </svg>
-                Cloud
-              </span>
               <span class="orbit-node n-win">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <rect x="2.5" y="2.5" width="9" height="9" rx="1" fill="#F25022"/>
@@ -850,10 +850,6 @@
           <button type="button" class="overlap-tab" role="tab" aria-selected="false" data-mode="clipboard">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="2" width="6" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
             <span>Clipboard</span>
-          </button>
-          <button type="button" class="overlap-tab" role="tab" aria-selected="false" data-mode="cloud">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
-            <span>Cloud Relay</span>
           </button>
         </div>
 
@@ -924,8 +920,8 @@
             <p>Every Windows installer, Android APK, and Linux archive is built publicly in GitHub Actions with <code>SHA256SUMS.txt</code>.</p>
           </div>
           <div class="arch-card">
-            <h3>Optional Cloud Relay</h3>
-            <p>Need to bridge devices across different networks? Optionally point Sync at your own WebSocket relay alongside LAN and Bluetooth.</p>
+            <h3>Bluetooth Fallback</h3>
+            <p>Away from a Wi-Fi router? Pair and transfer directly over encrypted Bluetooth RFCOMM alongside local LAN.</p>
           </div>
         </div>
       </div>
@@ -988,7 +984,7 @@
         <div class="faq-list">
           <details>
             <summary>Is Sync built on KDE Connect or Google Quick Share?</summary>
-            <p>Sync is built on <strong>KDE Connect</strong> (GPL), using its encrypted local TLS protocol and plugin architecture, extended with native MediaProjection screen mirroring, Windows Explorer integration, and an optional self-hosted cloud relay.</p>
+            <p>Sync is built on <strong>KDE Connect</strong> (GPL), using its encrypted local TLS protocol and plugin architecture, extended with native MediaProjection screen mirroring, Nearby Beam, and Windows Explorer integration.</p>
           </details>
           <details>
             <summary>Do my files or clipboard ever leave my local network?</summary>
@@ -1043,13 +1039,6 @@
           desc: "Copy text, links, or codes between phone and desktop automatically, and reply to or dismiss Android notifications right from your PC.",
           p1k: "Direction", p1v: "Two-way",
           p2k: "Accounts", p2v: "None required"
-        },
-        cloud: {
-          badge: "Cross-Network",
-          title: "Optional self-hosted cloud relay.",
-          desc: "When your phone and desktop aren't on the same Wi-Fi network, bridge them securely through your own Docker-hosted Sync relay server.",
-          p1k: "Hosting", p1v: "Docker / Self-hosted",
-          p2k: "Privacy", p2v: "Your own server"
         }
       };
 
@@ -1101,10 +1090,9 @@
       }
 
       const orbitNodes = [
-        { el: document.querySelector(".orbit-node.n-android"), offset: Math.PI },
-        { el: document.querySelector(".orbit-node.n-cloud"), offset: Math.PI * 1.5 },
-        { el: document.querySelector(".orbit-node.n-win"), offset: 0 },
-        { el: document.querySelector(".orbit-node.n-linux"), offset: Math.PI * 0.5 }
+        { el: document.querySelector(".orbit-node.n-android"), offset: 0 },
+        { el: document.querySelector(".orbit-node.n-win"), offset: (Math.PI * 2) / 3 },
+        { el: document.querySelector(".orbit-node.n-linux"), offset: (Math.PI * 4) / 3 }
       ].filter((n) => n.el);
 
       const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
