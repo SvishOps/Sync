@@ -735,26 +735,27 @@
       <div class="stage-panel" aria-label="Capability overview">
         <div class="stage-tabs">
           <div class="tab-list" role="tablist" aria-label="Capabilities">
-            <button class="spec-tab" role="tab" aria-selected="true" data-mode="mirror">Screen Mirroring</button>
+            <button class="spec-tab" role="tab" aria-selected="true" data-mode="beam">Nearby Beam</button>
+            <button class="spec-tab" role="tab" aria-selected="false" data-mode="mirror">Screen Mirroring</button>
             <button class="spec-tab" role="tab" aria-selected="false" data-mode="files">File Transfer</button>
             <button class="spec-tab" role="tab" aria-selected="false" data-mode="clipboard">Clipboard &amp; Alerts</button>
             <button class="spec-tab" role="tab" aria-selected="false" data-mode="cloud">Cloud Relay</button>
           </div>
-          <span class="stage-badge" id="stage-badge">Direct TLS</span>
+          <span class="stage-badge" id="stage-badge">LAN Radar</span>
         </div>
         <div class="stage-body">
           <div class="stage-copy">
-            <h2 id="spec-title">Zero-setup wireless screen mirroring.</h2>
-            <p id="spec-desc">Cast your Android screen to Windows or Linux over Wi-Fi via MediaProjection—no USB cable or Developer Options needed, plus optional scrcpy Pro Control.</p>
+            <h2 id="spec-title">Tap a device bubble. Beam instantly.</h2>
+            <p id="spec-desc">Connected phones and PCs appear as live radar bubbles around a central encrypted beam—with a Material 3 pill bar for one-tap files, clipboard, and ring.</p>
           </div>
           <div class="spec-facts">
             <div class="spec-fact">
-              <span id="p1-k">Protocol</span>
-              <span id="p1-v">KDE Connect TLS</span>
+              <span id="p1-k">Discovery</span>
+              <span id="p1-v">mDNS + Bluetooth</span>
             </div>
             <div class="spec-fact">
-              <span id="p2-k">USB Debugging</span>
-              <span id="p2-v">Not required</span>
+              <span id="p2-k">Transport</span>
+              <span id="p2-v">TLS 1.3 LAN</span>
             </div>
           </div>
         </div>
@@ -899,6 +900,13 @@
   <script>
     (function () {
       const modes = {
+        beam: {
+          badge: "LAN Radar",
+          title: "Tap a device bubble. Beam instantly.",
+          desc: "Connected phones and PCs appear as live radar bubbles around a central encrypted beam—with a Material 3 pill bar for one-tap files, clipboard, and ring.",
+          p1k: "Discovery", p1v: "mDNS + Bluetooth",
+          p2k: "Transport", p2v: "TLS 1.3 LAN"
+        },
         mirror: {
           badge: "Direct TLS",
           title: "Zero-setup wireless screen mirroring.",

@@ -13,6 +13,8 @@ import org.kde.config as KConfig
 
 Kirigami.ApplicationWindow {
     id: root
+    font.family: Qt.platform.os === "windows" ? "Segoe UI Variable Text" : "Inter"
+    font.hintingPreference: Font.PreferNoHinting
     property int columnWidth: Kirigami.Units.gridUnit * 13
 
     property string pendingDeviceId
@@ -242,13 +244,13 @@ Kirigami.ApplicationWindow {
                         background: Rectangle {
                             radius: 14
                             color: delegate.highlighted
-                                   ? Qt.rgba(0, 0.48, 1.0, 0.16)
+                                   ? Qt.rgba(46 / 255, 155 / 255, 119 / 255, 0.16)
                                    : (delegate.hovered
                                       ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.06)
                                       : Qt.rgba(Kirigami.Theme.backgroundColor.r, Kirigami.Theme.backgroundColor.g, Kirigami.Theme.backgroundColor.b, 0.55))
                             border.width: 1
                             border.color: delegate.highlighted
-                                          ? Qt.rgba(0, 0.48, 1.0, 0.45)
+                                          ? Qt.rgba(46 / 255, 155 / 255, 119 / 255, 0.45)
                                           : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.08)
                         }
 

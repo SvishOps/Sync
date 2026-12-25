@@ -144,32 +144,168 @@ Kirigami.ScrollablePage {
                         }
                     }
 
-                    GridLayout {
+                    // Nearby Beam Header (This PC <-> Target Device)
+                    RowLayout {
                         Layout.fillWidth: true
-                        columns: 3
-                        columnSpacing: Kirigami.Units.smallSpacing
-                        rowSpacing: Kirigami.Units.smallSpacing
+                        spacing: Kirigami.Units.smallSpacing
 
-                        QQC2.Button {
-                            Layout.fillWidth: true
-                            text: i18n("Send File")
-                            icon.name: "document-share"
-                            enabled: sharePlugin.loaded
-                            onClicked: fileDialog.open()
+                        Rectangle {
+                            width: 40
+                            height: 40
+                            radius: 20
+                            color: Kirigami.Theme.backgroundColor.r < 0.5 ? "#2B2B2F" : "#E5DFD2"
+                            border.width: 1.5
+                            border.color: Kirigami.Theme.backgroundColor.r < 0.5 ? "#3EC499" : "#2E9B77"
+                            Kirigami.Icon {
+                                anchors.centerIn: parent
+                                source: "computer"
+                                implicitWidth: 20
+                                implicitHeight: 20
+                            }
                         }
-                        QQC2.Button {
+
+                        Item {
                             Layout.fillWidth: true
-                            text: i18n("Clipboard")
-                            icon.name: "klipper"
-                            enabled: clipboardPlugin.loaded
-                            onClicked: root.currentDevice.pluginCall("clipboard", "sendClipboard")
+                            height: 24
+                            Rectangle {
+                                anchors.verticalCenter: parent.verticalCenter
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                height: 3
+                                radius: 1.5
+                                color: Kirigami.Theme.backgroundColor.r < 0.5 ? "#3EC499" : "#2E9B77"
+                                opacity: 0.7
+                            }
+                            Rectangle {
+                                anchors.centerIn: parent
+                                width: beamBadgeLbl.implicitWidth + 16
+                                height: 22
+                                radius: 11
+                                color: Kirigami.Theme.backgroundColor.r < 0.5 ? "#133429" : "#DDEEE7"
+                                border.width: 1
+                                border.color: Kirigami.Theme.backgroundColor.r < 0.5 ? "#3EC499" : "#2E9B77"
+                                QQC2.Label {
+                                    id: beamBadgeLbl
+                                    anchors.centerIn: parent
+                                    text: "TLS BEAM"
+                                    font.pixelSize: 10
+                                    font.bold: true
+                                    color: Kirigami.Theme.backgroundColor.r < 0.5 ? "#C8F5E4" : "#0E3F2F"
+                                }
+                            }
                         }
-                        QQC2.Button {
-                            Layout.fillWidth: true
-                            text: i18n("Ring")
-                            icon.name: "irc-voice"
-                            enabled: findmyphonePlugin.loaded
-                            onClicked: root.currentDevice.pluginCall("findmyphone", "ring")
+
+                        Rectangle {
+                            width: 42
+                            height: 42
+                            radius: 21
+                            color: Kirigami.Theme.backgroundColor.r < 0.5 ? "#133429" : "#DDEEE7"
+                            border.width: 2
+                            border.color: Kirigami.Theme.backgroundColor.r < 0.5 ? "#3EC499" : "#2E9B77"
+                            Kirigami.Icon {
+                                anchors.centerIn: parent
+                                source: root.currentDevice ? root.currentDevice.iconName : "smartphone"
+                                implicitWidth: 22
+                                implicitHeight: 22
+                            }
+                        }
+                    }
+
+                    // Material 3 Pill Action Bar
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: pillActionRow.implicitHeight + 12
+                        radius: 26
+                        color: Kirigami.Theme.backgroundColor.r < 0.5 ? "#1C1C1F" : "#E5DFD2"
+                        border.width: 1
+                        border.color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.08)
+
+                        RowLayout {
+                            id: pillActionRow
+                            anchors {
+                                left: parent.left
+                                right: parent.right
+                                verticalCenter: parent.verticalCenter
+                                margins: 6
+                            }
+                            spacing: 6
+
+                            QQC2.Button {
+                                Layout.fillWidth: true
+                                implicitHeight: 38
+                                text: i18n("Send File")
+                                icon.name: "document-share"
+                                enabled: sharePlugin.loaded
+                                onClicked: fileDialog.open()
+                                background: Rectangle {
+                                    radius: 19
+                                    color: parent.pressed ? "#258565" : (parent.hovered ? "#34B087" : "#2E9B77")
+                                }
+                                contentItem: RowLayout {
+                                    spacing: 6
+                                    Item { Layout.fillWidth: true }
+                                    Kirigami.Icon { source: "document-share"; implicitWidth: 16; implicitHeight: 16; color: "#FFFFFF" }
+                                    QQC2.Label {
+                                        text: i18n("Send File")
+                                        color: "#FFFFFF"
+                                        font.bold: true
+                                        font.pixelSize: 12
+                                        renderType: Text.QtRendering
+                                        font.hintingPreference: Font.PreferNoHinting
+                                    }
+                                    Item { Layout.fillWidth: true }
+                                }
+                            }
+                            QQC2.Button {
+                                Layout.fillWidth: true
+                                implicitHeight: 38
+                                text: i18n("Clipboard")
+                                icon.name: "klipper"
+                                enabled: clipboardPlugin.loaded
+                                onClicked: root.currentDevice.pluginCall("clipboard", "sendClipboard")
+                                background: Rectangle {
+                                    radius: 19
+                                    color: parent.hovered ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.08) : "transparent"
+                                }
+                                contentItem: RowLayout {
+                                    spacing: 6
+                                    Item { Layout.fillWidth: true }
+                                    Kirigami.Icon { source: "klipper"; implicitWidth: 16; implicitHeight: 16 }
+                                    QQC2.Label {
+                                        text: i18n("Clipboard")
+                                        font.weight: Font.SemiBold
+                                        font.pixelSize: 12
+                                        renderType: Text.QtRendering
+                                        font.hintingPreference: Font.PreferNoHinting
+                                    }
+                                    Item { Layout.fillWidth: true }
+                                }
+                            }
+                            QQC2.Button {
+                                Layout.fillWidth: true
+                                implicitHeight: 38
+                                text: i18n("Ring")
+                                icon.name: "irc-voice"
+                                enabled: findmyphonePlugin.loaded
+                                onClicked: root.currentDevice.pluginCall("findmyphone", "ring")
+                                background: Rectangle {
+                                    radius: 19
+                                    color: parent.hovered ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.08) : "transparent"
+                                }
+                                contentItem: RowLayout {
+                                    spacing: 6
+                                    Item { Layout.fillWidth: true }
+                                    Kirigami.Icon { source: "irc-voice"; implicitWidth: 16; implicitHeight: 16 }
+                                    QQC2.Label {
+                                        text: i18n("Ring")
+                                        font.weight: Font.SemiBold
+                                        font.pixelSize: 12
+                                        renderType: Text.QtRendering
+                                        font.hintingPreference: Font.PreferNoHinting
+                                    }
+                                    Item { Layout.fillWidth: true }
+                                }
+                            }
                         }
                     }
 

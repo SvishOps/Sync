@@ -6,8 +6,16 @@
 
 package org.kde.kdeconnect.ui.compose.screen.device
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,8 +24,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,9 +40,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -42,6 +60,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -58,6 +77,7 @@ import org.kde.kdeconnect_tp.R
 
 @Composable
 fun PluginsScreen(
+    deviceName: String = "",
     pluginsWithButtons: List<Plugin.PluginUiButton>,
     pluginsNeedPermissions: List<Plugin>,
     pluginsNeedOptionalPermissions: List<Plugin>,
@@ -66,6 +86,7 @@ fun PluginsScreen(
     actionNeedOptionalPermissions: (plugin: Plugin) -> Unit,
 ) {
     PluginsScreenContent(
+        deviceName = deviceName,
         pluginsWithButtons = pluginsWithButtons,
         pluginsNeedPermissions = pluginsNeedPermissions,
         pluginsNeedOptionalPermissions = pluginsNeedOptionalPermissions,
@@ -77,6 +98,7 @@ fun PluginsScreen(
 
 @Composable
 private fun PluginsScreenContent(
+    deviceName: String,
     pluginsWithButtons: List<Plugin.PluginUiButton>,
     pluginsNeedPermissions: List<Plugin>,
     pluginsNeedOptionalPermissions: List<Plugin>,
@@ -85,39 +107,288 @@ private fun PluginsScreenContent(
     actionNeedOptionalPermissions: (plugin: Plugin) -> Unit,
 ) {
     val bottomPadding = safeDrawingBottomPadding().calculateBottomPadding()
+    val quickPillButtons = remember(pluginsWithButtons) {
+        pluginsWithButtons.take(3)
+    }
+    var selectedPillIndex by remember { mutableIntStateOf(0) }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
     ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(state = rememberScrollState())
+                    .padding(top = 12.dp, bottom = bottomPadding + 96.dp)
+            ) {
+                DeviceBeamHeader(
+                    targetName = deviceName.ifBlank { "Connected Device" },
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+
+                val numColumns = LocalResources.current.getInteger(R.integer.plugins_columns)
+
+                PluginButtons(
+                    buttons = pluginsWithButtons,
+                    numColumns = numColumns,
+                    onButtonClick = onButtonClick
+                )
+                Spacer(modifier = Modifier.padding(vertical = 6.dp))
+                if (pluginsNeedPermissions.isNotEmpty()) {
+                    PluginsWithoutPermissions(
+                        title = stringResource(id = R.string.plugins_need_permission),
+                        plugins = pluginsNeedPermissions,
+                        action = actionNeedPermissions,
+                    )
+                    Spacer(modifier = Modifier.padding(vertical = 2.dp))
+                }
+                if (pluginsNeedOptionalPermissions.isNotEmpty()) {
+                    PluginsWithoutPermissions(
+                        title = stringResource(id = R.string.plugins_need_optional_permission),
+                        plugins = pluginsNeedOptionalPermissions,
+                        action = actionNeedOptionalPermissions
+                    )
+                }
+            }
+
+            if (quickPillButtons.isNotEmpty()) {
+                MaterialActionPillBar(
+                    buttons = quickPillButtons,
+                    selectedIndex = selectedPillIndex,
+                    onSelectAndClick = { index, btn ->
+                        selectedPillIndex = index
+                        onButtonClick(btn)
+                    },
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                        .padding(bottom = bottomPadding)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DeviceBeamHeader(
+    targetName: String,
+    modifier: Modifier = Modifier
+) {
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val infiniteTransition = rememberInfiniteTransition(label = "deviceBeam")
+    val pulse by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1800, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "pulse"
+    )
+
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(state = rememberScrollState())
-                .padding(top = 16.dp, bottom = bottomPadding)
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            val numColumns = LocalResources.current.getInteger(R.integer.plugins_columns)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                // Local Phone Bubble
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.width(76.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                            .border(1.5.dp, primaryColor.copy(alpha = 0.6f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_device_phone_32dp),
+                            contentDescription = null,
+                            tint = primaryColor,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(5.dp))
+                    Text(
+                        text = "This Phone",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
 
-            PluginButtons(
-                buttons = pluginsWithButtons,
-                numColumns = numColumns,
-                onButtonClick = onButtonClick
-            )
-            Spacer(modifier = Modifier.padding(vertical = 6.dp))
-            if (pluginsNeedPermissions.isNotEmpty()) {
-                PluginsWithoutPermissions(
-                    title = stringResource(id = R.string.plugins_need_permission),
-                    plugins = pluginsNeedPermissions,
-                    action = actionNeedPermissions,
-                )
-                Spacer(modifier = Modifier.padding(vertical = 2.dp))
+                // Horizontal Nearby Beam
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .padding(horizontal = 6.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val cy = size.height / 2f
+                        val startX = 4.dp.toPx()
+                        val endX = size.width - 4.dp.toPx()
+
+                        drawLine(
+                            brush = Brush.horizontalGradient(
+                                colors = listOf(
+                                    primaryColor.copy(alpha = 0.15f),
+                                    primaryColor.copy(alpha = 0.42f),
+                                    primaryColor.copy(alpha = 0.15f)
+                                )
+                            ),
+                            start = Offset(startX, cy),
+                            end = Offset(endX, cy),
+                            strokeWidth = 10.dp.toPx(),
+                            cap = StrokeCap.Round
+                        )
+                        drawLine(
+                            brush = Brush.horizontalGradient(
+                                colors = listOf(
+                                    primaryColor.copy(alpha = 0.45f),
+                                    primaryColor,
+                                    primaryColor.copy(alpha = 0.45f)
+                                )
+                            ),
+                            start = Offset(startX, cy),
+                            end = Offset(endX, cy),
+                            strokeWidth = 2.5.dp.toPx(),
+                            cap = StrokeCap.Round
+                        )
+
+                        val orbX = startX + (endX - startX) * pulse
+                        drawCircle(
+                            color = primaryColor.copy(alpha = 0.38f),
+                            radius = 7.dp.toPx(),
+                            center = Offset(orbX, cy)
+                        )
+                        drawCircle(
+                            color = Color.White.copy(alpha = 0.95f),
+                            radius = 3.dp.toPx(),
+                            center = Offset(orbX, cy)
+                        )
+                    }
+                }
+
+                // Target PC / Device Bubble
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.width(86.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(52.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primaryContainer)
+                            .border(2.dp, primaryColor, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_device_laptop_32dp),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(26.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(5.dp))
+                    Text(
+                        text = targetName,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center
+                    )
+                }
             }
-            if (pluginsNeedOptionalPermissions.isNotEmpty()) {
-                PluginsWithoutPermissions(
-                    title = stringResource(id = R.string.plugins_need_optional_permission),
-                    plugins = pluginsNeedOptionalPermissions,
-                    action = actionNeedOptionalPermissions
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+            ) {
+                Text(
+                    text = "TLS Encrypted • Ready to Beam",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MaterialActionPillBar(
+    buttons: List<Plugin.PluginUiButton>,
+    selectedIndex: Int,
+    onSelectAndClick: (Int, Plugin.PluginUiButton) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(32.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
+        shadowElevation = 6.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            buttons.forEachIndexed { index, button ->
+                val isSelected = index == selectedIndex
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                    onClick = { onSelectAndClick(index, button) }
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(id = button.iconRes),
+                            contentDescription = null,
+                            tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = button.name,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
             }
         }
     }

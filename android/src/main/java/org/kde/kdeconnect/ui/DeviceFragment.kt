@@ -254,6 +254,7 @@ class DeviceFragment : BaseFragment<ActivityDeviceBinding>() {
                                         device.isPluginEnabled(plugin.pluginKey)
                                     }
                                 PluginsScreen(
+                                    deviceName = device.name,
                                     pluginsWithButtons = pluginsWithButtons,
                                     pluginsNeedPermissions = pluginsNeedPermissions,
                                     pluginsNeedOptionalPermissions = pluginsNeedOptionalPermissions,
