@@ -192,18 +192,21 @@ void TrayFlyout::applyThemeStyle()
     const QString subtleBtn = dark ? QStringLiteral("rgba(255,255,255,0.10)") : QStringLiteral("rgba(0,0,0,0.07)");
 
     m_cardContainer->setStyleSheet(QStringLiteral(
-        "QWidget#flyoutShell { background-color: %1; border: 1px solid %2; border-radius: 26px; }"
+        "QWidget#flyoutShell { background-color: %1; border: 1px solid %2; border-radius: 26px; font-family: 'Segoe UI Variable Text', 'Segoe UI', 'Inter', sans-serif; }"
         "QFrame#bentoTile { background-color: %3; border: 1px solid %5; border-radius: 18px; }"
+        "QLabel { font-family: 'Segoe UI Variable Text', 'Segoe UI', 'Inter', sans-serif; }"
         "QLabel#tileTitle { color: %6; font-size: 13px; font-weight: 600; }"
         "QLabel#tileMeta { color: %7; font-size: 11px; }"
         "QLabel#deviceName { color: %6; font-size: 14px; font-weight: 600; }"
-        "QPushButton#bentoAction { background-color: %3; color: %6; border: 1px solid %5; border-radius: 18px; font-size: 12px; font-weight: 600; padding: 10px; }"
+        "QPushButton#bentoAction { font-family: 'Segoe UI Variable Text', 'Segoe UI', 'Inter', sans-serif; background-color: %3; color: %6; border: 1px solid %5; border-radius: 18px; font-size: 12px; font-weight: 600; padding: 10px; }"
         "QPushButton#bentoAction:hover { background-color: %4; }"
-        "QToolButton#squareTile { background-color: %3; color: %6; border: 1px solid %5; border-radius: 18px; font-size: 11px; font-weight: 600; padding: 10px 6px; }"
+        "QPushButton#bentoAction:disabled { color: %7; }"
+        "QToolButton#squareTile { font-family: 'Segoe UI Variable Text', 'Segoe UI', 'Inter', sans-serif; background-color: %3; color: %6; border: 1px solid %5; border-radius: 18px; font-size: 11px; font-weight: 600; padding: 10px 6px; }"
         "QToolButton#squareTile:hover { background-color: %4; }"
-        "QPushButton#pillBtn { background-color: %8; color: %6; border: none; border-radius: 12px; padding: 6px 12px; font-size: 12px; font-weight: 600; }"
+        "QToolButton#squareTile:disabled { color: %7; }"
+        "QPushButton#pillBtn { font-family: 'Segoe UI Variable Text', 'Segoe UI', 'Inter', sans-serif; background-color: %8; color: %6; border: none; border-radius: 16px; padding: 7px 14px; font-size: 12px; font-weight: 600; }"
         "QPushButton#pillBtn:hover { background-color: %4; }"
-        "QPushButton#accentPill { background-color: #2E9B77; color: #FFFFFF; border: none; border-radius: 12px; padding: 6px 14px; font-size: 12px; font-weight: 600; }"
+        "QPushButton#accentPill { font-family: 'Segoe UI Variable Text', 'Segoe UI', 'Inter', sans-serif; background-color: #2E9B77; color: #FFFFFF; border: none; border-radius: 16px; padding: 7px 16px; font-size: 12px; font-weight: 600; }"
         "QPushButton#accentPill:hover { background-color: #268666; }")
                                        .arg(shellBg, shellBorder, tileBg, tileHover, tileBorder, fg, muted, subtleBtn));
 }
@@ -283,6 +286,32 @@ void TrayFlyout::rebuild()
     }
     const bool hasDevice = !primaryDeviceId.isEmpty();
 
+    // Header pill: Sync • Nearby Beam status
+    auto *headerRow = new QHBoxLayout();
+    headerRow->setContentsMargins(4, 2, 4, 2);
+    headerRow->setSpacing(8);
+
+    auto *dot = new QLabel(m_cardContainer);
+    dot->setFixedSize(9, 9);
+    dot->setStyleSheet(QStringLiteral("background-color: %1; border-radius: 4px;")
+                           .arg(hasDevice ? QStringLiteral("#2E9B77") : QStringLiteral("#E5A93C")));
+    headerRow->addWidget(dot);
+
+    auto *brandLbl = new QLabel(i18n("Sync • Nearby Beam"), m_cardContainer);
+    brandLbl->setObjectName(QStringLiteral("tileTitle"));
+    headerRow->addWidget(brandLbl, 1);
+
+    auto *statusBadge = new QLabel(hasDevice ? i18n("%1 Connected", count) : i18n("Scanning"), m_cardContainer);
+    statusBadge->setStyleSheet(QStringLiteral(
+        "background-color: %1; color: %2; border-radius: 10px; padding: 3px 9px; font-size: 10px; font-weight: 700;")
+                                   .arg(hasDevice ? QStringLiteral("rgba(46,155,119,0.18)") : QStringLiteral("rgba(229,169,60,0.18)"))
+                                   .arg(hasDevice ? QStringLiteral("#2E9B77") : QStringLiteral("#E5A93C")));
+    headerRow->addWidget(statusBadge);
+
+    auto *headerWidget = new QWidget(m_cardContainer);
+    headerWidget->setLayout(headerRow);
+    m_cardsLayout->addWidget(headerWidget);
+
     // Top Bento Grid: Left tall connectivity tile | Right stacked action tiles
     auto *bento = new QGridLayout();
     bento->setContentsMargins(0, 0, 0, 0);
@@ -295,7 +324,7 @@ void TrayFlyout::rebuild()
     linksCol->setSpacing(12);
     linksCol->addWidget(makeLinkRow(QStringLiteral("network-wireless"), i18n("Wi-Fi"), hasDevice ? i18n("Local priority") : i18n("Searching"), hasDevice, dark, linksTile));
     linksCol->addWidget(makeLinkRow(QStringLiteral("preferences-system-bluetooth"), i18n("Bluetooth"), hasDevice ? i18n("Nearby ready") : i18n("Standby"), hasDevice, dark, linksTile));
-    linksCol->addWidget(makeLinkRow(QStringLiteral("cloud"), i18n("OCI Cloud"), i18n("WireGuard auto"), true, dark, linksTile));
+    linksCol->addWidget(makeLinkRow(QStringLiteral("cloud"), i18n("Cloud Relay"), i18n("Auto-bridge"), true, dark, linksTile));
     bento->addWidget(linksTile, 0, 0, 2, 1);
 
     // Top-right wide tile: Send File

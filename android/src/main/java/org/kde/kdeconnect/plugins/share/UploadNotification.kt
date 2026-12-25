@@ -23,6 +23,7 @@ internal class UploadNotification(private val device: Device, private val jobId:
     private var builder: NotificationCompat.Builder =
         NotificationCompat.Builder(device.context, NotificationHelper.Channels.FILETRANSFER_UPLOAD)
             .setSmallIcon(android.R.drawable.stat_sys_upload)
+            .setColor(androidx.core.content.ContextCompat.getColor(device.context, org.kde.kdeconnect_tp.R.color.sync_blue))
             .setAutoCancel(true)
             .setOngoing(true)
             .setProgress(100, 0, true)

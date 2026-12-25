@@ -200,6 +200,8 @@ class BackgroundService : Service() {
         val pi = PendingIntent.getActivity(this, 0, intent, UPDATE_IMMUTABLE_FLAGS)
         val notification = NotificationCompat.Builder(this, NotificationHelper.Channels.PERSISTENT).apply {
             setSmallIcon(R.drawable.ic_notification)
+            setColor(ContextCompat.getColor(this@BackgroundService, R.color.sync_blue))
+            setContentTitle(getString(R.string.kde_connect))
             setOngoing(true)
             setContentIntent(pi)
             setPriority(NotificationCompat.PRIORITY_MIN) //MIN so it's not shown in the status bar before Oreo, on Oreo it will be bumped to LOW
