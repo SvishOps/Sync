@@ -546,6 +546,7 @@ private fun PluginsScreenPreview() {
         val pluginsWithoutOptionalPermissions = listOf(mprisPlugin, presenterPlugin)
 
         PluginsScreenContent(
+            deviceName = "My Desktop",
             pluginsWithButtons = pluginsWithButtons.flatMap { plugin -> plugin.getUiButtons() },
             pluginsNeedPermissions = pluginsWithoutPermissions,
             pluginsNeedOptionalPermissions = pluginsWithoutOptionalPermissions,
