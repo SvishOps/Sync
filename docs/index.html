@@ -428,7 +428,7 @@
         radial-gradient(ellipse 50% 40% at 50% 35%, rgba(14, 165, 233, 0.08), transparent 70%);
     }
 
-    .hero > .container {
+    .hero>.container {
       width: 100%;
       flex: 1 0 auto;
       display: flex;
@@ -1138,9 +1138,11 @@
             <span>Nearby Beam</span>
           </button>
           <button type="button" class="overlap-tab" role="tab" aria-selected="false" data-mode="mirror">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <rect x="2" y="3" width="20" height="14" rx="2" />
-              <path d="M8 21h8M12 17v4" />
+            <svg viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="1.5" y="4" width="15" height="11" rx="2" />
+              <path d="M5.5 19h7M9 15v4" />
+              <rect x="18.5" y="7" width="6" height="12" rx="1.4" fill="var(--bg-card)" />
+              <path d="M21 16.5h1" />
             </svg>
             <span>Mirroring</span>
           </button>
