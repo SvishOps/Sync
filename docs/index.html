@@ -117,7 +117,7 @@
     }
     .overlap-tabs {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(6, minmax(0, 1fr));
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 16px;
@@ -131,14 +131,14 @@
       border-radius: 0;
       background: transparent;
       color: var(--ink-secondary);
-      padding: 13px 10px;
+      padding: 10px 8px;
       font-family: inherit;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      font-size: 0.84rem;
+      gap: 4px;
+      font-size: 0.8rem;
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
@@ -159,12 +159,12 @@
       .overlap-tab { min-width: 112px; flex: 0 0 auto; }
     }
 
-    /* Split Hero Grid (Title + Stacked Downloads LEFT | Wider Orbit RIGHT) */
+    /* Split Hero Grid (Title + Compact Stacked Downloads LEFT | Wide Orbit RIGHT) */
     .hero-split {
       display: grid;
-      grid-template-columns: 0.92fr 1.18fr;
+      grid-template-columns: 0.94fr 1.16fr;
       align-items: center;
-      gap: 40px;
+      gap: 28px;
       text-align: left;
     }
     .hero-left { min-width: 0; }
@@ -175,26 +175,32 @@
       min-width: 0;
     }
     .hero-split h1 {
-      margin: 0 0 12px;
-      font-size: clamp(2.15rem, 3.8vw, 3.15rem);
-      max-width: 520px;
+      margin: 0 0 8px;
+      font-size: clamp(1.95rem, 3.2vw, 2.65rem);
+      line-height: 1.08;
+      max-width: 540px;
     }
     .hero-split .hero-sub {
-      margin: 0 0 22px;
-      max-width: 520px;
-      font-size: 1.02rem;
+      margin: 0 0 16px;
+      max-width: 460px;
+      font-size: 0.96rem;
+      line-height: 1.48;
     }
     .hero-split .cta-group {
       flex-direction: column;
       align-items: stretch;
-      max-width: 280px;
-      gap: 10px;
+      max-width: 248px;
+      gap: 7px;
     }
-    .hero-split .meta-row { justify-content: flex-start; margin-top: 16px; }
+    .hero-split .btn {
+      padding: 9px 16px;
+      font-size: 0.88rem;
+    }
+    .hero-split .meta-row { justify-content: flex-start; margin-top: 10px; font-size: 0.8rem; gap: 14px; }
     .hero-split .hero-orbit {
       width: 100%;
-      max-width: 600px;
-      height: 260px;
+      max-width: 720px;
+      height: 220px;
       margin: 0;
     }
     @media (max-width: 860px) {
@@ -282,7 +288,7 @@
     .hero {
       position: relative;
       overflow: hidden;
-      padding: 36px 0 34px;
+      padding: 20px 0 24px;
       text-align: left;
       background:
         radial-gradient(ellipse 60% 45% at 22% 16%, rgba(20, 122, 92, 0.14), transparent 65%),
@@ -782,9 +788,9 @@
 
           <div class="hero-right">
             <div class="hero-orbit">
-              <svg class="hero-orbit-svg back" viewBox="0 0 740 280" fill="none" aria-hidden="true">
-                <g transform="rotate(-10 370 140)">
-                  <path d="M 55 140 A 315 92 0 0 1 685 140" stroke="var(--orbit-stroke)" stroke-width="1.5"/>
+              <svg class="hero-orbit-svg back" viewBox="0 0 820 260" fill="none" aria-hidden="true">
+                <g transform="rotate(-8 410 130)">
+                  <path d="M 30 130 A 380 86 0 0 1 790 130" stroke="var(--orbit-stroke)" stroke-width="1.5"/>
                 </g>
               </svg>
 
@@ -792,9 +798,9 @@
                 <img class="hero-icon" src="icon.png?v=2" alt="Sync App Icon" width="84" height="84" />
               </div>
 
-              <svg class="hero-orbit-svg front" viewBox="0 0 740 280" fill="none" aria-hidden="true">
-                <g transform="rotate(-10 370 140)">
-                  <path d="M 685 140 A 315 92 0 0 1 55 140" stroke="var(--orbit-front)" stroke-width="2"/>
+              <svg class="hero-orbit-svg front" viewBox="0 0 820 260" fill="none" aria-hidden="true">
+                <g transform="rotate(-8 410 130)">
+                  <path d="M 790 130 A 380 86 0 0 1 30 130" stroke="var(--orbit-front)" stroke-width="2"/>
                 </g>
               </svg>
 
@@ -833,8 +839,8 @@
           </div>
         </div>
 
-        <!-- Single Unified Capability Tab Bar (Above the Fold!) -->
-        <div class="overlap-tabs" role="tablist" aria-label="Sync Capabilities" style="margin-top: 26px;">
+        <!-- Single Unified Capability Tab Bar — All 6 Core Features (Above the Fold!) -->
+        <div class="overlap-tabs" role="tablist" aria-label="Sync Capabilities" style="margin-top: 18px;">
           <button type="button" class="overlap-tab" role="tab" aria-selected="true" data-mode="beam">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="2.5"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49M7.76 16.24a6 6 0 0 1 0-8.49"/></svg>
             <span>Nearby Beam</span>
@@ -851,10 +857,18 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="2" width="6" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
             <span>Clipboard</span>
           </button>
+          <button type="button" class="overlap-tab" role="tab" aria-selected="false" data-mode="notifications">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span>Notifications</span>
+          </button>
+          <button type="button" class="overlap-tab" role="tab" aria-selected="false" data-mode="input">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h8M6 16h12"/></svg>
+            <span>Remote Input</span>
+          </button>
         </div>
 
-        <div class="stage-panel" aria-label="Capability overview">
-          <div class="stage-body" style="padding: 24px 28px;">
+        <div class="stage-panel" aria-label="Capability overview" style="margin-top: 10px;">
+          <div class="stage-body" style="padding: 18px 24px;">
             <div class="stage-copy">
               <span class="stage-badge" id="stage-badge" style="display:inline-block; margin-bottom:6px;">LAN Radar</span>
               <h2 id="spec-title">Tap a device bubble. Beam instantly.</h2>
@@ -1035,10 +1049,24 @@
         },
         clipboard: {
           badge: "Two-Way Sync",
-          title: "Shared clipboard and notifications.",
-          desc: "Copy text, links, or codes between phone and desktop automatically, and reply to or dismiss Android notifications right from your PC.",
+          title: "Instant shared clipboard.",
+          desc: "Copy text, links, or 2FA codes on your phone or PC and paste immediately on the other over encrypted local Wi-Fi.",
           p1k: "Direction", p1v: "Two-way",
           p2k: "Accounts", p2v: "None required"
+        },
+        notifications: {
+          badge: "Actionable Alerts",
+          title: "Mirrored notifications & quick reply.",
+          desc: "Read Android notifications on your Windows or Linux desktop, reply directly to messages, and dismiss alerts without picking up your phone.",
+          p1k: "Actions", p1v: "Reply & Dismiss",
+          p2k: "Privacy", p2v: "Local TLS only"
+        },
+        input: {
+          badge: "Remote Control",
+          title: "Wireless touchpad, keyboard & media.",
+          desc: "Turn your phone into a precision touchpad, wireless keyboard, presentation clicker, and desktop media controller.",
+          p1k: "Controls", p1v: "Mouse, Keys, Media",
+          p2k: "Latency", p2v: "Sub-frame LAN"
         }
       };
 
@@ -1096,13 +1124,13 @@
       ].filter((n) => n.el);
 
       const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      const tiltRad = (-10 * Math.PI) / 180;
+      const tiltRad = (-8 * Math.PI) / 180;
       const cosT = Math.cos(tiltRad);
       const sinT = Math.sin(tiltRad);
-      const rx = 315;
-      const ry = 92;
-      const vw = 740;
-      const vh = 280;
+      const rx = 380;
+      const ry = 86;
+      const vw = 820;
+      const vh = 260;
       const cx = vw / 2;
       const cy = vh / 2;
 
