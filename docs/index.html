@@ -107,59 +107,10 @@
       padding: 0 24px;
     }
 
-    /* Accessibility Utility Strip (Text size + Letter spacing) */
-    .a11y-bar {
-      background: var(--bg-subtle);
-      border-bottom: 1px solid var(--border);
-      font-size: 0.78rem;
-      color: var(--ink-secondary);
-    }
-    .a11y-inner {
-      max-width: 1120px;
-      margin: 0 auto;
-      padding: 5px 24px;
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 14px;
-      flex-wrap: wrap;
-    }
-    .a11y-group {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .a11y-btn {
-      min-width: 24px;
-      height: 22px;
-      padding: 0 6px;
-      border-radius: 5px;
-      border: 1px solid var(--border);
-      background: var(--bg-card);
-      color: var(--ink);
-      font-size: 0.72rem;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      transition: all 0.15s ease;
-    }
-    .a11y-btn:hover { border-color: var(--accent); }
-    .a11y-btn[aria-pressed="true"] {
-      background: var(--accent);
-      color: #ffffff;
-      border-color: var(--accent);
-    }
-    html[data-text-size="sm"] { font-size: 14.5px; }
-    html[data-text-size="lg"] { font-size: 17.5px; }
-    html[data-tracking="wide"] body { letter-spacing: 0.025em; }
-    html[data-tracking="wider"] body { letter-spacing: 0.05em; }
-
-    /* Overlapping Icon-Above-Label Tab Bar */
+    /* Capability Icon-Above-Label Tab Bar (single unified bar, flush edges, zero corner gaps) */
     .overlap-tabs-wrap {
       max-width: 1060px;
-      margin: -34px auto 0;
+      margin: 28px auto 0;
       padding: 0 24px;
       position: relative;
       z-index: 20;
@@ -170,25 +121,28 @@
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 16px;
-      box-shadow: 0 18px 36px -14px rgba(10, 11, 13, 0.22);
+      box-shadow: 0 14px 32px -14px rgba(10, 11, 13, 0.16);
       overflow: hidden;
     }
     .overlap-tab {
       appearance: none;
       border: 0;
       border-right: 1px solid var(--border);
+      border-radius: 0;
       background: transparent;
       color: var(--ink-secondary);
-      padding: 14px 10px;
+      padding: 13px 10px;
+      font-family: inherit;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      font-size: 0.82rem;
+      font-size: 0.84rem;
       font-weight: 600;
       cursor: pointer;
-      transition: all 0.18s ease;
+      white-space: nowrap;
+      transition: background-color 0.16s ease, color 0.16s ease;
     }
     .overlap-tab:last-child { border-right: 0; }
     .overlap-tab svg { width: 20px; height: 20px; flex-shrink: 0; }
@@ -197,12 +151,55 @@
       background: var(--accent);
       color: #ffffff;
     }
-    @media (max-width: 680px) {
+    @media (max-width: 720px) {
       .overlap-tabs {
         display: flex;
         overflow-x: auto;
       }
       .overlap-tab { min-width: 112px; flex: 0 0 auto; }
+    }
+
+    /* Split Hero Grid (Title + Downloads LEFT | Orbit RIGHT) */
+    .hero-split {
+      display: grid;
+      grid-template-columns: 1.08fr 1fr;
+      align-items: center;
+      gap: 28px;
+      text-align: left;
+    }
+    .hero-left { min-width: 0; }
+    .hero-right {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 0;
+    }
+    .hero-split h1 {
+      margin: 0 0 12px;
+      font-size: clamp(2.1rem, 3.8vw, 3.05rem);
+      max-width: 540px;
+    }
+    .hero-split .hero-sub {
+      margin: 0 0 22px;
+      max-width: 520px;
+      font-size: 1rem;
+    }
+    .hero-split .cta-group { justify-content: flex-start; }
+    .hero-split .meta-row { justify-content: flex-start; margin-top: 16px; }
+    .hero-split .hero-orbit {
+      width: 100%;
+      max-width: 480px;
+      height: 230px;
+      margin: 0;
+    }
+    @media (max-width: 860px) {
+      .hero-split {
+        grid-template-columns: 1fr;
+        text-align: center;
+      }
+      .hero-split h1, .hero-split .hero-sub { margin-left: auto; margin-right: auto; }
+      .hero-split .cta-group, .hero-split .meta-row { justify-content: center; }
+      .hero-split .hero-orbit { height: 210px; max-width: 420px; }
     }
 
     /* Navigation */
@@ -279,8 +276,8 @@
     .hero {
       position: relative;
       overflow: hidden;
-      padding: 48px 0 64px;
-      text-align: center;
+      padding: 36px 0 34px;
+      text-align: left;
       background:
         radial-gradient(ellipse 60% 45% at 22% 16%, rgba(20, 122, 92, 0.14), transparent 65%),
         radial-gradient(ellipse 55% 42% at 78% 18%, rgba(217, 155, 22, 0.13), transparent 65%),
@@ -445,7 +442,7 @@
 
     /* Capability Explorer */
     .stage-panel {
-      margin-top: 52px;
+      margin-top: 14px;
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
       background: var(--bg-card);
@@ -712,22 +709,6 @@
 </head>
 <body>
   <div class="nav-wrap">
-    <div class="a11y-bar" role="region" aria-label="Accessibility controls">
-      <div class="a11y-inner">
-        <div class="a11y-group">
-          <span>Text size:</span>
-          <button type="button" class="a11y-btn" data-text-size="sm" aria-pressed="false" aria-label="Small text size">S</button>
-          <button type="button" class="a11y-btn" data-text-size="md" aria-pressed="true" aria-label="Medium text size">M</button>
-          <button type="button" class="a11y-btn" data-text-size="lg" aria-pressed="false" aria-label="Large text size">L</button>
-        </div>
-        <div class="a11y-group">
-          <span>Letter spacing:</span>
-          <button type="button" class="a11y-btn" data-tracking-step="-1" aria-label="Decrease letter spacing">−</button>
-          <span aria-hidden="true" style="font-weight:700; padding:0 2px;">VA</span>
-          <button type="button" class="a11y-btn" data-tracking-step="1" aria-label="Increase letter spacing">+</button>
-        </div>
-      </div>
-    </div>
     <nav class="topbar" aria-label="Primary">
       <a class="brand" href="#top">
         <img src="icon.png?v=2" alt="" width="28" height="28" />
@@ -750,157 +731,153 @@
     <section class="hero">
       <canvas id="hero-stars" class="hero-stars" aria-hidden="true"></canvas>
       <div class="container">
-      <div class="hero-orbit">
-        <svg class="hero-orbit-svg back" viewBox="0 0 740 280" fill="none" aria-hidden="true">
-          <g transform="rotate(-10 370 140)">
-            <path d="M 55 140 A 315 92 0 0 1 685 140" stroke="var(--orbit-stroke)" stroke-width="1.5"/>
-          </g>
-        </svg>
+        <div class="hero-split">
+          <div class="hero-left">
+            <h1>One unified bridge for every device.</h1>
+            <p class="hero-sub">
+              Share files at local Wi-Fi speed, sync your clipboard and notifications, control desktop media and input, and mirror your Android screen—over encrypted LAN or your own cloud relay.
+            </p>
 
-        <div class="hero-icon-wrap">
-          <img class="hero-icon" src="icon.png?v=2" alt="Sync App Icon" width="84" height="84" />
-        </div>
-
-        <svg class="hero-orbit-svg front" viewBox="0 0 740 280" fill="none" aria-hidden="true">
-          <g transform="rotate(-10 370 140)">
-            <path d="M 685 140 A 315 92 0 0 1 55 140" stroke="var(--orbit-front)" stroke-width="2"/>
-          </g>
-        </svg>
-
-        <span class="orbit-node n-android">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path fill="#3DDC84" d="M17.6 9.48l1.84-3.18a.55.55 0 0 0-.2-.75.55.55 0 0 0-.75.2l-1.88 3.25a11.3 11.3 0 0 0-9.22 0L5.51 5.75a.55.55 0 0 0-.75-.2.55.55 0 0 0-.2.75l1.84 3.18C3.68 10.95 1.8 13.72 1.6 17h20.8c-.2-3.28-2.08-6.05-4.8-7.52Z"/>
-            <circle cx="8.5" cy="13.5" r="1.15" fill="#FFFFFF"/>
-            <circle cx="15.5" cy="13.5" r="1.15" fill="#FFFFFF"/>
-          </svg>
-          Android
-        </span>
-        <span class="orbit-node n-cloud">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path fill="#0EA5E9" d="M18.5 10.2A6.5 6.5 0 0 0 6.1 8.6 4.8 4.8 0 0 0 6.8 18h11.4a3.9 3.9 0 0 0 .3-7.8Z"/>
-          </svg>
-          Cloud
-        </span>
-        <span class="orbit-node n-win">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="2.5" y="2.5" width="9" height="9" rx="1" fill="#F25022"/>
-            <rect x="12.5" y="2.5" width="9" height="9" rx="1" fill="#7FBA00"/>
-            <rect x="2.5" y="12.5" width="9" height="9" rx="1" fill="#00A4EF"/>
-            <rect x="12.5" y="12.5" width="9" height="9" rx="1" fill="#FFB900"/>
-          </svg>
-          Windows
-        </span>
-        <span class="orbit-node n-linux">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path fill="#1E293B" d="M12 2c-2.6 0-4.2 1.9-4.2 4.7 0 1.4.2 2.4-.2 3.4-.6 1.5-2.1 3.2-2.1 5.6 0 2.7 2.6 4.5 6.5 4.5s6.5-1.8 6.5-4.5c0-2.4-1.5-4.1-2.1-5.6-.4-1-.2-2-.2-3.4C16.2 3.9 14.6 2 12 2Z"/>
-            <ellipse cx="12" cy="14.5" rx="4.1" ry="4.6" fill="#FFFFFF"/>
-            <circle cx="10.2" cy="6.6" r="1.25" fill="#FFFFFF"/>
-            <circle cx="13.8" cy="6.6" r="1.25" fill="#FFFFFF"/>
-            <circle cx="10.4" cy="6.6" r="0.6" fill="#0F172A"/>
-            <circle cx="13.6" cy="6.6" r="0.6" fill="#0F172A"/>
-            <path fill="#F59E0B" d="M12 8.2c-1.3 0-2.2.7-2.2 1.4 0 .8 1 1.4 2.2 1.4s2.2-.6 2.2-1.4c0-.7-.9-1.4-2.2-1.4Z"/>
-            <ellipse cx="8.6" cy="20.4" rx="2.3" ry="1.1" fill="#F59E0B"/>
-            <ellipse cx="15.4" cy="20.4" rx="2.3" ry="1.1" fill="#F59E0B"/>
-          </svg>
-          Linux
-        </span>
-      </div>
-
-      <h1>One unified bridge for every device.</h1>
-      <p class="hero-sub">
-        Share files at local Wi-Fi speed, sync your clipboard and notifications, control desktop media and input, and mirror your Android screen—over encrypted LAN or your own cloud relay.
-      </p>
-
-      <div class="cta-group">
-        <a id="btn-windows" class="btn btn-primary" href="https://github.com/SvishOps/Sync/releases/latest/download/sync-windows-setup.exe">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7.1H3V5.5Zm8.5-1.3L21 2.8v8.7h-9.5V4.2ZM3 12.5h7.5v7.1L3 18.5v-6Zm8.5 0H21v8.7l-9.5-1.4V12.5Z"/></svg>
-          Download for Windows
-        </a>
-        <a id="btn-android" class="btn btn-outline" href="https://github.com/SvishOps/Sync/releases/latest/download/sync-android.apk">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path fill="#3DDC84" d="M17.6 9.48l1.84-3.18a.55.55 0 0 0-.2-.75.55.55 0 0 0-.75.2l-1.88 3.25a11.3 11.3 0 0 0-9.22 0L5.51 5.75a.55.55 0 0 0-.75-.2.55.55 0 0 0-.2.75l1.84 3.18C3.68 10.95 1.8 13.72 1.6 17h20.8c-.2-3.28-2.08-6.05-4.8-7.52Z"/>
-            <circle cx="8.5" cy="13.5" r="1.15" fill="#FFFFFF"/>
-            <circle cx="15.5" cy="13.5" r="1.15" fill="#FFFFFF"/>
-          </svg>
-          Android (.apk)
-        </a>
-        <a id="btn-linux" class="btn btn-outline" href="https://github.com/SvishOps/Sync/releases/latest/download/sync-linux-x86_64.tar.gz">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path fill="#1E293B" d="M12 2c-2.6 0-4.2 1.9-4.2 4.7 0 1.4.2 2.4-.2 3.4-.6 1.5-2.1 3.2-2.1 5.6 0 2.7 2.6 4.5 6.5 4.5s6.5-1.8 6.5-4.5c0-2.4-1.5-4.1-2.1-5.6-.4-1-.2-2-.2-3.4C16.2 3.9 14.6 2 12 2Z"/>
-            <ellipse cx="12" cy="14.5" rx="4.1" ry="4.6" fill="#FFFFFF"/>
-            <circle cx="10.2" cy="6.6" r="1.25" fill="#FFFFFF"/>
-            <circle cx="13.8" cy="6.6" r="1.25" fill="#FFFFFF"/>
-            <circle cx="10.4" cy="6.6" r="0.6" fill="#0F172A"/>
-            <circle cx="13.6" cy="6.6" r="0.6" fill="#0F172A"/>
-            <path fill="#F59E0B" d="M12 8.2c-1.3 0-2.2.7-2.2 1.4 0 .8 1 1.4 2.2 1.4s2.2-.6 2.2-1.4c0-.7-.9-1.4-2.2-1.4Z"/>
-            <ellipse cx="8.6" cy="20.4" rx="2.3" ry="1.1" fill="#F59E0B"/>
-            <ellipse cx="15.4" cy="20.4" rx="2.3" ry="1.1" fill="#F59E0B"/>
-          </svg>
-          Linux (.tar.gz)
-        </a>
-      </div>
-
-      <div class="meta-row">
-        <span id="os-note">Free &amp; open source (GPL)</span>
-        <a href="https://github.com/SvishOps/Sync/releases">Releases &amp; SHA-256 Checksums</a>
-        <a href="https://github.com/SvishOps/Sync">GitHub</a>
-      </div>
-
-      <div class="stage-panel" aria-label="Capability overview">
-        <div class="stage-tabs">
-          <div class="tab-list" role="tablist" aria-label="Capabilities">
-            <button class="spec-tab" role="tab" aria-selected="true" data-mode="beam">Nearby Beam</button>
-            <button class="spec-tab" role="tab" aria-selected="false" data-mode="mirror">Screen Mirroring</button>
-            <button class="spec-tab" role="tab" aria-selected="false" data-mode="files">File Transfer</button>
-            <button class="spec-tab" role="tab" aria-selected="false" data-mode="clipboard">Clipboard &amp; Alerts</button>
-            <button class="spec-tab" role="tab" aria-selected="false" data-mode="cloud">Cloud Relay</button>
-          </div>
-          <span class="stage-badge" id="stage-badge">LAN Radar</span>
-        </div>
-        <div class="stage-body">
-          <div class="stage-copy">
-            <h2 id="spec-title">Tap a device bubble. Beam instantly.</h2>
-            <p id="spec-desc">Connected phones and PCs appear as live radar bubbles around a central encrypted beam—with a Material 3 pill bar for one-tap files, clipboard, and ring.</p>
-          </div>
-          <div class="spec-facts">
-            <div class="spec-fact">
-              <span id="p1-k">Discovery</span>
-              <span id="p1-v">mDNS + Bluetooth</span>
+            <div class="cta-group">
+              <a id="btn-windows" class="btn btn-primary" href="https://github.com/SvishOps/Sync/releases/latest/download/sync-windows-setup.exe">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7.1H3V5.5Zm8.5-1.3L21 2.8v8.7h-9.5V4.2ZM3 12.5h7.5v7.1L3 18.5v-6Zm8.5 0H21v8.7l-9.5-1.4V12.5Z"/></svg>
+                Download for Windows
+              </a>
+              <a id="btn-android" class="btn btn-outline" href="https://github.com/SvishOps/Sync/releases/latest/download/sync-android.apk">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="#3DDC84" d="M17.6 9.48l1.84-3.18a.55.55 0 0 0-.2-.75.55.55 0 0 0-.75.2l-1.88 3.25a11.3 11.3 0 0 0-9.22 0L5.51 5.75a.55.55 0 0 0-.75-.2.55.55 0 0 0-.2.75l1.84 3.18C3.68 10.95 1.8 13.72 1.6 17h20.8c-.2-3.28-2.08-6.05-4.8-7.52Z"/>
+                  <circle cx="8.5" cy="13.5" r="1.15" fill="#FFFFFF"/>
+                  <circle cx="15.5" cy="13.5" r="1.15" fill="#FFFFFF"/>
+                </svg>
+                Android (.apk)
+              </a>
+              <a id="btn-linux" class="btn btn-outline" href="https://github.com/SvishOps/Sync/releases/latest/download/sync-linux-x86_64.tar.gz">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="#1E293B" d="M12 2c-2.6 0-4.2 1.9-4.2 4.7 0 1.4.2 2.4-.2 3.4-.6 1.5-2.1 3.2-2.1 5.6 0 2.7 2.6 4.5 6.5 4.5s6.5-1.8 6.5-4.5c0-2.4-1.5-4.1-2.1-5.6-.4-1-.2-2-.2-3.4C16.2 3.9 14.6 2 12 2Z"/>
+                  <ellipse cx="12" cy="14.5" rx="4.1" ry="4.6" fill="#FFFFFF"/>
+                  <circle cx="10.2" cy="6.6" r="1.25" fill="#FFFFFF"/>
+                  <circle cx="13.8" cy="6.6" r="1.25" fill="#FFFFFF"/>
+                  <circle cx="10.4" cy="6.6" r="0.6" fill="#0F172A"/>
+                  <circle cx="13.6" cy="6.6" r="0.6" fill="#0F172A"/>
+                  <path fill="#F59E0B" d="M12 8.2c-1.3 0-2.2.7-2.2 1.4 0 .8 1 1.4 2.2 1.4s2.2-.6 2.2-1.4c0-.7-.9-1.4-2.2-1.4Z"/>
+                  <ellipse cx="8.6" cy="20.4" rx="2.3" ry="1.1" fill="#F59E0B"/>
+                  <ellipse cx="15.4" cy="20.4" rx="2.3" ry="1.1" fill="#F59E0B"/>
+                </svg>
+                Linux (.tar.gz)
+              </a>
             </div>
-            <div class="spec-fact">
-              <span id="p2-k">Transport</span>
-              <span id="p2-v">TLS 1.3 LAN</span>
+
+            <div class="meta-row">
+              <span id="os-note">Free &amp; open source (GPL)</span>
+              <a href="https://github.com/SvishOps/Sync/releases">Releases &amp; SHA-256 Checksums</a>
+              <a href="https://github.com/SvishOps/Sync">GitHub</a>
+            </div>
+          </div>
+
+          <div class="hero-right">
+            <div class="hero-orbit">
+              <svg class="hero-orbit-svg back" viewBox="0 0 740 280" fill="none" aria-hidden="true">
+                <g transform="rotate(-10 370 140)">
+                  <path d="M 55 140 A 315 92 0 0 1 685 140" stroke="var(--orbit-stroke)" stroke-width="1.5"/>
+                </g>
+              </svg>
+
+              <div class="hero-icon-wrap">
+                <img class="hero-icon" src="icon.png?v=2" alt="Sync App Icon" width="84" height="84" />
+              </div>
+
+              <svg class="hero-orbit-svg front" viewBox="0 0 740 280" fill="none" aria-hidden="true">
+                <g transform="rotate(-10 370 140)">
+                  <path d="M 685 140 A 315 92 0 0 1 55 140" stroke="var(--orbit-front)" stroke-width="2"/>
+                </g>
+              </svg>
+
+              <span class="orbit-node n-android">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="#3DDC84" d="M17.6 9.48l1.84-3.18a.55.55 0 0 0-.2-.75.55.55 0 0 0-.75.2l-1.88 3.25a11.3 11.3 0 0 0-9.22 0L5.51 5.75a.55.55 0 0 0-.75-.2.55.55 0 0 0-.2.75l1.84 3.18C3.68 10.95 1.8 13.72 1.6 17h20.8c-.2-3.28-2.08-6.05-4.8-7.52Z"/>
+                  <circle cx="8.5" cy="13.5" r="1.15" fill="#FFFFFF"/>
+                  <circle cx="15.5" cy="13.5" r="1.15" fill="#FFFFFF"/>
+                </svg>
+                Android
+              </span>
+              <span class="orbit-node n-cloud">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="#0EA5E9" d="M18.5 10.2A6.5 6.5 0 0 0 6.1 8.6 4.8 4.8 0 0 0 6.8 18h11.4a3.9 3.9 0 0 0 .3-7.8Z"/>
+                </svg>
+                Cloud
+              </span>
+              <span class="orbit-node n-win">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="2.5" y="2.5" width="9" height="9" rx="1" fill="#F25022"/>
+                  <rect x="12.5" y="2.5" width="9" height="9" rx="1" fill="#7FBA00"/>
+                  <rect x="2.5" y="12.5" width="9" height="9" rx="1" fill="#00A4EF"/>
+                  <rect x="12.5" y="12.5" width="9" height="9" rx="1" fill="#FFB900"/>
+                </svg>
+                Windows
+              </span>
+              <span class="orbit-node n-linux">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="#1E293B" d="M12 2c-2.6 0-4.2 1.9-4.2 4.7 0 1.4.2 2.4-.2 3.4-.6 1.5-2.1 3.2-2.1 5.6 0 2.7 2.6 4.5 6.5 4.5s6.5-1.8 6.5-4.5c0-2.4-1.5-4.1-2.1-5.6-.4-1-.2-2-.2-3.4C16.2 3.9 14.6 2 12 2Z"/>
+                  <ellipse cx="12" cy="14.5" rx="4.1" ry="4.6" fill="#FFFFFF"/>
+                  <circle cx="10.2" cy="6.6" r="1.25" fill="#FFFFFF"/>
+                  <circle cx="13.8" cy="6.6" r="1.25" fill="#FFFFFF"/>
+                  <circle cx="10.4" cy="6.6" r="0.6" fill="#0F172A"/>
+                  <circle cx="13.6" cy="6.6" r="0.6" fill="#0F172A"/>
+                  <path fill="#F59E0B" d="M12 8.2c-1.3 0-2.2.7-2.2 1.4 0 .8 1 1.4 2.2 1.4s2.2-.6 2.2-1.4c0-.7-.9-1.4-2.2-1.4Z"/>
+                  <ellipse cx="8.6" cy="20.4" rx="2.3" ry="1.1" fill="#F59E0B"/>
+                  <ellipse cx="15.4" cy="20.4" rx="2.3" ry="1.1" fill="#F59E0B"/>
+                </svg>
+                Linux
+              </span>
             </div>
           </div>
         </div>
-      </div>
+
+        <!-- Single Unified Capability Tab Bar (Above the Fold!) -->
+        <div class="overlap-tabs" role="tablist" aria-label="Sync Capabilities" style="margin-top: 26px;">
+          <button type="button" class="overlap-tab" role="tab" aria-selected="true" data-mode="beam">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="2.5"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49M7.76 16.24a6 6 0 0 1 0-8.49"/></svg>
+            <span>Nearby Beam</span>
+          </button>
+          <button type="button" class="overlap-tab" role="tab" aria-selected="false" data-mode="mirror">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+            <span>Mirroring</span>
+          </button>
+          <button type="button" class="overlap-tab" role="tab" aria-selected="false" data-mode="files">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3-3 3 3"/></svg>
+            <span>File Transfer</span>
+          </button>
+          <button type="button" class="overlap-tab" role="tab" aria-selected="false" data-mode="clipboard">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="2" width="6" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
+            <span>Clipboard</span>
+          </button>
+          <button type="button" class="overlap-tab" role="tab" aria-selected="false" data-mode="cloud">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
+            <span>Cloud Relay</span>
+          </button>
+        </div>
+
+        <div class="stage-panel" aria-label="Capability overview">
+          <div class="stage-body" style="padding: 24px 28px;">
+            <div class="stage-copy">
+              <span class="stage-badge" id="stage-badge" style="display:inline-block; margin-bottom:6px;">LAN Radar</span>
+              <h2 id="spec-title">Tap a device bubble. Beam instantly.</h2>
+              <p id="spec-desc">Connected phones and PCs appear as live radar bubbles around a central encrypted beam—with a Material 3 pill bar for one-tap files, clipboard, and ring.</p>
+            </div>
+            <div class="spec-facts">
+              <div class="spec-fact">
+                <span id="p1-k">Discovery</span>
+                <span id="p1-v">mDNS + Bluetooth</span>
+              </div>
+              <div class="spec-fact">
+                <span id="p2-k">Transport</span>
+                <span id="p2-v">TLS 1.3 LAN</span>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
-
-    <div class="overlap-tabs-wrap">
-      <div class="overlap-tabs" role="tablist" aria-label="Sync Capabilities">
-        <button type="button" class="overlap-tab spec-tab" role="tab" aria-selected="true" data-mode="beam">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="2.5"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49M7.76 16.24a6 6 0 0 1 0-8.49"/></svg>
-          <span>Nearby Beam</span>
-        </button>
-        <button type="button" class="overlap-tab spec-tab" role="tab" aria-selected="false" data-mode="mirror">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
-          <span>Mirroring</span>
-        </button>
-        <button type="button" class="overlap-tab spec-tab" role="tab" aria-selected="false" data-mode="files">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3-3 3 3"/></svg>
-          <span>File Transfer</span>
-        </button>
-        <button type="button" class="overlap-tab spec-tab" role="tab" aria-selected="false" data-mode="clipboard">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="2" width="6" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
-          <span>Clipboard</span>
-        </button>
-        <button type="button" class="overlap-tab spec-tab" role="tab" aria-selected="false" data-mode="cloud">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
-          <span>Cloud Relay</span>
-        </button>
-      </div>
-    </div>
 
     <section id="features" class="band band-subtle" aria-labelledby="features-heading">
       <div class="container">
@@ -1077,7 +1054,7 @@
       };
 
       const el = (id) => document.getElementById(id);
-      const tabs = document.querySelectorAll(".spec-tab");
+      const tabs = document.querySelectorAll(".overlap-tab");
       tabs.forEach((tab) => {
         tab.addEventListener("click", () => {
           const modeKey = tab.dataset.mode;
@@ -1089,31 +1066,6 @@
           el("spec-desc").textContent = m.desc;
           el("p1-k").textContent = m.p1k; el("p1-v").textContent = m.p1v;
           el("p2-k").textContent = m.p2k; el("p2-v").textContent = m.p2v;
-        });
-      });
-
-      // Accessibility controls: Text size & Letter spacing
-      const sizeBtns = document.querySelectorAll("[data-text-size]");
-      const applySize = (sz) => {
-        document.documentElement.setAttribute("data-text-size", sz);
-        sizeBtns.forEach((b) => b.setAttribute("aria-pressed", b.dataset.textSize === sz ? "true" : "false"));
-        try { localStorage.setItem("sync-text-size", sz); } catch (_) {}
-      };
-      const savedSize = (() => { try { return localStorage.getItem("sync-text-size"); } catch (_) { return null; } })();
-      applySize(savedSize || "md");
-      sizeBtns.forEach((b) => b.addEventListener("click", () => applySize(b.dataset.textSize)));
-
-      const trackingLevels = ["normal", "wide", "wider"];
-      let trackingIdx = Math.max(0, trackingLevels.indexOf((() => { try { return localStorage.getItem("sync-tracking") || "normal"; } catch (_) { return "normal"; } })()));
-      const applyTracking = () => {
-        document.documentElement.setAttribute("data-tracking", trackingLevels[trackingIdx]);
-        try { localStorage.setItem("sync-tracking", trackingLevels[trackingIdx]); } catch (_) {}
-      };
-      applyTracking();
-      document.querySelectorAll("[data-tracking-step]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          trackingIdx = Math.max(0, Math.min(trackingLevels.length - 1, trackingIdx + Number(btn.dataset.trackingStep)));
-          applyTracking();
         });
       });
 
