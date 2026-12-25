@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sync — One unified bridge for Android, Windows, and Linux.</title>
   <meta name="description" content="Share files at local Wi-Fi speed, sync your clipboard and notifications, control desktop media and input, and mirror your Android screen—over encrypted LAN or your own cloud relay." />
-  <meta name="theme-color" content="#f7f3eb" />
+  <meta name="theme-color" content="#9D1D27" />
   <meta property="og:title" content="Sync — One unified bridge for Android, Windows, and Linux." />
   <meta property="og:description" content="Share files at local Wi-Fi speed, sync your clipboard and notifications, control desktop media and input, and mirror your Android screen—over encrypted LAN or your own cloud relay." />
   <meta property="og:type" content="website" />
@@ -17,42 +17,43 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #f7f3eb;
-      --bg-subtle: #eee8dc;
-      --bg-card: #fcfaf5;
-      --bg-nav: rgba(247, 243, 235, 0.88);
-      --bg-dark: #0e1015;
-      --bg-dark-card: #151820;
-      --ink: #171614;
-      --ink-secondary: #534e46;
-      --ink-muted: #787267;
-      --ink-on-dark: #f4f5f7;
-      --ink-on-dark-muted: #9aa1ae;
-      --border: #dfd8ca;
+      --bg: #f6f7f9;
+      --bg-subtle: #eef0f4;
+      --bg-card: #ffffff;
+      --bg-nav: rgba(255, 255, 255, 0.95);
+      --bg-dark: #14161b;
+      --bg-dark-card: #1c1f26;
+      --ink: #1a1d23;
+      --ink-secondary: #4b5563;
+      --ink-muted: #6b7280;
+      --ink-on-dark: #f9fafb;
+      --ink-on-dark-muted: #9ca3af;
+      --border: #e5e7eb;
       --border-dark: rgba(255, 255, 255, 0.11);
-      --accent: #147a5c;
-      --accent-hover: #0f6249;
-      --accent-soft: #e4f3ed;
-      --orbit-stroke: rgba(23, 22, 20, 0.14);
-      --orbit-front: rgba(20, 122, 92, 0.55);
+      --accent: #9d1d27;
+      --accent-hover: #7d151d;
+      --accent-soft: #fdf2f3;
+      --gold: #d49b27;
+      --orbit-stroke: rgba(157, 29, 39, 0.15);
+      --orbit-front: rgba(157, 29, 39, 0.65);
       --radius: 14px;
       --radius-lg: 20px;
     }
 
     html[data-theme="dark"] {
-      --bg: #0b0d11;
-      --bg-subtle: #12151c;
-      --bg-card: #161a23;
-      --bg-nav: rgba(11, 13, 17, 0.88);
-      --ink: #f3f4f6;
-      --ink-secondary: #a4acb9;
-      --ink-muted: #788091;
-      --border: rgba(255, 255, 255, 0.1);
-      --accent: #27a882;
-      --accent-hover: #32be95;
-      --accent-soft: rgba(39, 168, 130, 0.15);
+      --bg: #0f1115;
+      --bg-subtle: #161920;
+      --bg-card: #1b1f27;
+      --bg-nav: rgba(15, 17, 21, 0.92);
+      --ink: #f9fafb;
+      --ink-secondary: #d1d5db;
+      --ink-muted: #9ca3af;
+      --border: rgba(255, 255, 255, 0.10);
+      --accent: #c42b37;
+      --accent-hover: #d83a46;
+      --accent-soft: rgba(157, 29, 39, 0.22);
       --orbit-stroke: rgba(255, 255, 255, 0.14);
-      --orbit-front: rgba(39, 168, 130, 0.65);
+      --orbit-front: rgba(196, 43, 55, 0.72);
     }
 
     * { box-sizing: border-box; }
@@ -115,6 +116,7 @@
       background: var(--bg-nav);
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
+      border-top: 3px solid var(--accent);
       border-bottom: 1px solid var(--border);
     }
     .topbar {
@@ -239,13 +241,13 @@
       position: absolute;
       inset: -26px;
       border-radius: 50%;
-      background: radial-gradient(circle, rgba(20, 122, 92, 0.28) 0%, rgba(245, 216, 130, 0.16) 45%, transparent 72%);
+      background: radial-gradient(circle, rgba(157, 29, 39, 0.22) 0%, rgba(212, 155, 39, 0.14) 45%, transparent 72%);
       filter: blur(14px);
       z-index: -1;
       pointer-events: none;
     }
     html[data-theme="dark"] .hero-icon-wrap::before {
-      background: radial-gradient(circle, rgba(39, 168, 130, 0.36) 0%, rgba(245, 216, 130, 0.18) 45%, transparent 72%);
+      background: radial-gradient(circle, rgba(196, 43, 55, 0.32) 0%, rgba(212, 155, 39, 0.16) 45%, transparent 72%);
     }
     .hero-icon {
       position: relative;
@@ -254,7 +256,7 @@
       width: 84px;
       height: 84px;
       border-radius: 22px;
-      box-shadow: 0 18px 40px -10px rgba(10, 11, 13, 0.25), 0 0 28px rgba(20, 122, 92, 0.22);
+      box-shadow: 0 18px 40px -10px rgba(10, 11, 13, 0.22), 0 0 28px rgba(157, 29, 39, 0.18);
     }
 
     .orbit-node {
@@ -964,8 +966,7 @@
       }
 
       const savedTheme = (() => { try { return localStorage.getItem("sync-theme"); } catch (_) { return null; } })();
-      const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-      applyTheme(savedTheme || (prefersDark ? "dark" : "light"));
+      applyTheme(savedTheme || "light");
 
       if (themeBtn) {
         themeBtn.addEventListener("click", () => {
@@ -1038,7 +1039,7 @@
       const starCanvas = el("hero-stars");
       if (starCanvas) {
         const ctx = starCanvas.getContext("2d");
-        const palette = ["#147a5c", "#34d399", "#d99b16", "#0ea5e9"];
+        const palette = ["#9d1d27", "#c42b37", "#d49b27", "#6b7280"];
         let stars = [];
         let w = 0;
         let h = 0;
