@@ -84,7 +84,7 @@ fun SyncDrawerContent(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = statusBarTopPadding + 14.dp, bottom = bottomNavPadding + 12.dp)
+                .padding(top = maxOf(statusBarTopPadding, 32.dp) + 12.dp, bottom = bottomNavPadding + 12.dp)
                 .padding(horizontal = 14.dp)
         ) {
             // Sync Brand Header Card
