@@ -254,6 +254,64 @@ private fun PluginsScreenContent(
                         action = actionNeedOptionalPermissions
                     )
                 }
+
+                if (onOpenPluginSettings != null) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                            .semantics { role = Role.Button },
+                        shape = RoundedCornerShape(20.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        onClick = onOpenPluginSettings
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.ic_settings_24dp),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Manage Plugins & Tools",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = "Enable Remote Input, Media Control, Find My Phone & more",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Icon(
+                                painter = painterResource(id = R.drawable.outline_arrow_right_24),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
             }
 
             if (quickPillItems.isNotEmpty()) {
@@ -604,6 +662,18 @@ private fun PluginButtons(
     }
 }
 
+private fun pluginSubtitleFor(button: Plugin.PluginUiButton): String {
+    return when (button.iconRes) {
+        R.drawable.share_plugin_action_24dp -> "Photos, videos & docs"
+        R.drawable.ic_baseline_content_paste_24 -> "Share copied text & links"
+        R.drawable.run_command_plugin_icon_24dp -> "Run remote actions"
+        R.drawable.mpris_plugin_action_24dp -> "Play, pause & skip"
+        R.drawable.touchpad_plugin_action_24dp -> "Mouse & keyboard control"
+        R.drawable.ic_presenter_24dp -> "Control slides remotely"
+        else -> "Quick device action"
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PluginButtonWide(
@@ -644,15 +714,23 @@ private fun PluginButtonWide(
                     contentDescription = null
                 )
             }
-            Text(
-                text = button.name,
-                maxLines = 1,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = button.name,
+                    maxLines = 1,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = pluginSubtitleFor(button),
+                    maxLines = 1,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
             Icon(
                 painter = painterResource(id = R.drawable.outline_arrow_right_24),
                 contentDescription = null,
@@ -683,7 +761,7 @@ private fun PluginButton(
         onClick = onClick
     ) {
         Column(
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.padding(14.dp)
         ) {
             Box(
@@ -700,14 +778,23 @@ private fun PluginButton(
                     contentDescription = null
                 )
             }
-            Text(
-                text = button.name,
-                maxLines = 1,
-                fontSize = 14.5.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
-                overflow = TextOverflow.Ellipsis
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = button.name,
+                    maxLines = 1,
+                    fontSize = 14.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = pluginSubtitleFor(button),
+                    maxLines = 1,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }

@@ -94,6 +94,7 @@ import kotlin.math.sin
 fun PairingScreen(
     uiState: PairingUiState,
     onClick: (String) -> Unit,
+    onQuickAction: (deviceId: String, action: String) -> Unit = { _, _ -> },
     onWifiSettingsClick: () -> Unit = {},
     onNotificationSettingsClick: () -> Unit = {},
     onLocalNetworkPermissionClick: () -> Unit = {},
@@ -109,6 +110,7 @@ fun PairingScreen(
         pullRefreshState = pullRefreshState,
         uiState = uiState,
         onClick = onClick,
+        onQuickAction = onQuickAction,
         onWifiSettingsClick = onWifiSettingsClick,
         onNotificationSettingsClick = onNotificationSettingsClick,
         onLocalNetworkPermissionClick = onLocalNetworkPermissionClick,
@@ -124,6 +126,7 @@ private fun PairingScreenContent(
     pullRefreshState: PullToRefreshState,
     uiState: PairingUiState,
     onClick: (String) -> Unit,
+    onQuickAction: (deviceId: String, action: String) -> Unit = { _, _ -> },
     onWifiSettingsClick: () -> Unit,
     onNotificationSettingsClick: () -> Unit,
     onLocalNetworkPermissionClick: () -> Unit,
@@ -188,10 +191,18 @@ private fun PairingScreenContent(
                             items = uiState.connected,
                             key = { _, connectedDevice -> connectedDevice.id }
                         ) { _, connectedDevice ->
-                            CardContent(
-                                device = connectedDevice,
-                                onClick = onClick
-                            )
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                CardContent(
+                                    device = connectedDevice,
+                                    onClick = onClick
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                ConnectedDeviceShortcutPill(
+                                    deviceId = connectedDevice.id,
+                                    onQuickAction = onQuickAction
+                                )
+                                Spacer(modifier = Modifier.height(10.dp))
+                            }
                         }
                     }
 
@@ -557,6 +568,71 @@ private fun FloatingArcAddBubble(
             maxLines = 1,
             textAlign = TextAlign.Center
         )
+    }
+}
+
+@Composable
+private fun ConnectedDeviceShortcutPill(
+    deviceId: String,
+    onQuickAction: (deviceId: String, action: String) -> Unit
+) {
+    val actions = remember {
+        listOf(
+            Triple("files", "Files", R.drawable.ic_send_file_24dp),
+            Triple("clipboard", "Clipboard", R.drawable.ic_baseline_content_paste_24),
+            Triple("mirror", "Mirror", R.drawable.ic_presenter_24dp),
+            Triple("ping", "Ping", R.drawable.ic_ring_device_24dp)
+        )
+    }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            actions.forEach { (key, label, iconRes) ->
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(18.dp))
+                        .clickable { onQuickAction(deviceId, key) }
+                        .padding(vertical = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primaryContainer),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            painter = painterResource(id = iconRes),
+                            contentDescription = label,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(21.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(5.dp))
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
     }
 }
 

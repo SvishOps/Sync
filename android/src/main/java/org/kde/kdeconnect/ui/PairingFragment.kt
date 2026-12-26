@@ -36,6 +36,11 @@ import org.kde.kdeconnect.Device
 import org.kde.kdeconnect.KdeConnect
 import org.kde.kdeconnect.base.BaseFragment
 import org.kde.kdeconnect.helpers.TrustedNetworkHelper
+import org.kde.kdeconnect.plugins.clipboard.ClipboardPlugin
+import org.kde.kdeconnect.plugins.ping.PingPlugin
+import org.kde.kdeconnect.plugins.screenmirror.ScreenMirrorActivity
+import org.kde.kdeconnect.plugins.screenmirror.ScreenMirrorService
+import org.kde.kdeconnect.plugins.share.SharePlugin
 import org.kde.kdeconnect.ui.compose.KdeTheme
 import org.kde.kdeconnect.ui.compose.screen.pairing.PairingScreen
 import org.kde.kdeconnect.ui.compose.screen.pairing.PairingViewModel
@@ -145,6 +150,36 @@ class PairingFragment : BaseFragment<DevicesListBinding>() {
                         onClick = { deviceId ->
                             viewModel.getDeviceById(deviceId)?.let { device ->
                                 deviceClicked(device)
+                            }
+                        },
+                        onQuickAction = { deviceId, action ->
+                            val device = viewModel.getDeviceById(deviceId) ?: KdeConnect.getInstance().getDevice(deviceId)
+                            if (device != null) {
+                                when (action) {
+                                    "files" -> {
+                                        val btn = device.getPlugin(SharePlugin::class.java)?.getUiButtons()?.firstOrNull()
+                                        if (btn != null) btn.onClick(requireActivity()) else deviceClicked(device)
+                                    }
+                                    "clipboard" -> {
+                                        val btn = device.getPlugin(ClipboardPlugin::class.java)?.getUiButtons()?.firstOrNull()
+                                        if (btn != null) btn.onClick(requireActivity()) else deviceClicked(device)
+                                    }
+                                    "mirror" -> {
+                                        val intent = Intent(requireContext(), ScreenMirrorActivity::class.java).apply {
+                                            putExtra(ScreenMirrorService.EXTRA_DEVICE_ID, device.deviceId)
+                                        }
+                                        startActivity(intent)
+                                    }
+                                    "ping" -> {
+                                        val entry = device.getPlugin(PingPlugin::class.java)?.getUiMenuEntries()?.firstOrNull()
+                                        if (entry != null) {
+                                            entry.onClick()
+                                            view?.let { Snackbar.make(it, "Ping sent to ${device.name}", Snackbar.LENGTH_SHORT).show() }
+                                        } else {
+                                            deviceClicked(device)
+                                        }
+                                    }
+                                }
                             }
                         },
                         onWifiSettingsClick = {
