@@ -173,7 +173,7 @@ class PairingFragment : BaseFragment<DevicesListBinding>() {
                                     "ping" -> {
                                         val entry = device.getPlugin(PingPlugin::class.java)?.getUiMenuEntries()?.firstOrNull()
                                         if (entry != null) {
-                                            entry.onClick()
+                                            entry.onClick(requireActivity())
                                             view?.let { Snackbar.make(it, "Ping sent to ${device.name}", Snackbar.LENGTH_SHORT).show() }
                                         } else {
                                             deviceClicked(device)
