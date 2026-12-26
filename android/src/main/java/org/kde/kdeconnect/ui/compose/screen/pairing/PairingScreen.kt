@@ -10,10 +10,15 @@ import android.annotation.SuppressLint
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -58,6 +63,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -258,7 +264,7 @@ private fun AirDropBeamDomeHero(
     onDeviceClick: (String) -> Unit,
     onAddPairClick: () -> Unit
 ) {
-    val allNearby = (connected + available).take(4)
+    val allNearby = (connected + available).take(5)
     val primaryColor = MaterialTheme.colorScheme.primary
     val primaryContainer = MaterialTheme.colorScheme.primaryContainer
     val surfaceColor = MaterialTheme.colorScheme.surface
@@ -267,7 +273,7 @@ private fun AirDropBeamDomeHero(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2800, easing = LinearEasing),
+            animation = tween(durationMillis = 3600, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "domePulse"
@@ -282,54 +288,57 @@ private fun AirDropBeamDomeHero(
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(368.dp)
+                .height(420.dp)
                 .clip(RoundedCornerShape(28.dp))
         ) {
             val containerWidth = maxWidth
             val containerHeight = maxHeight
 
-            // Large soft semi-circular dome anchored at bottom center with generous breathing room
+            // Large multi-ring radar beam anchored at bottom center
             val domeCenterX = containerWidth / 2
-            val domeCenterY = containerHeight + 56.dp
-            val domeRadius = (containerHeight - 10.dp).coerceAtLeast(240.dp)
+            val domeCenterY = containerHeight + 24.dp
+            val maxRadius = (containerHeight - 8.dp).coerceAtLeast(320.dp)
 
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val cx = domeCenterX.toPx()
                 val cy = domeCenterY.toPx()
-                val r = domeRadius.toPx()
+                val maxR = maxRadius.toPx()
 
-                // Soft emerald-mint dome wash anchored at bottom
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            primaryContainer.copy(alpha = 0.85f),
-                            primaryContainer.copy(alpha = 0.42f),
-                            primaryContainer.copy(alpha = 0.16f)
-                        ),
-                        center = Offset(cx, cy - r * 0.35f),
-                        radius = r * 1.15f
-                    ),
-                    radius = r,
-                    center = Offset(cx, cy)
-                )
-
-                // Subtle hairline outer arc
-                drawCircle(
-                    color = primaryColor.copy(alpha = 0.12f),
-                    radius = r,
-                    center = Offset(cx, cy),
-                    style = Stroke(width = 1.2.dp.toPx())
-                )
-
-                // Animated subtle radar ripple expanding from center beam icon
-                val iconCenterY = (containerHeight - 96.dp).toPx()
-                listOf(0f, 0.5f).forEach { phaseOffset ->
-                    val p = (pulse + phaseOffset) % 1f
+                // Layered translucent radar beam zones
+                val ringFactors = listOf(1.00f, 0.83f, 0.66f, 0.50f, 0.34f)
+                ringFactors.forEachIndexed { idx, factor ->
+                    val r = maxR * factor
                     drawCircle(
-                        color = primaryColor.copy(alpha = (1f - p) * 0.18f),
-                        radius = 24.dp.toPx() + p * 72.dp.toPx(),
-                        center = Offset(cx, iconCenterY),
-                        style = Stroke(width = 1.5.dp.toPx())
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                primaryContainer.copy(alpha = 0.22f + idx * 0.08f),
+                                primaryContainer.copy(alpha = 0.12f + idx * 0.05f),
+                                primaryContainer.copy(alpha = 0.04f)
+                            ),
+                            center = Offset(cx, cy - r * 0.3f),
+                            radius = r * 1.1f
+                        ),
+                        radius = r,
+                        center = Offset(cx, cy)
+                    )
+                    drawCircle(
+                        color = primaryColor.copy(alpha = 0.10f + idx * 0.03f),
+                        radius = r,
+                        center = Offset(cx, cy),
+                        style = Stroke(width = 1.2.dp.toPx())
+                    )
+                }
+
+                // 4 staggered expanding radar beam waves radiating from the center beam icon
+                val originY = (containerHeight - 88.dp).toPx()
+                listOf(0f, 0.25f, 0.50f, 0.75f).forEach { phaseOffset ->
+                    val p = (pulse + phaseOffset) % 1f
+                    val waveRadius = 26.dp.toPx() + p * (maxR * 0.88f)
+                    drawCircle(
+                        color = primaryColor.copy(alpha = (1f - p) * 0.26f),
+                        radius = waveRadius,
+                        center = Offset(cx, originY),
+                        style = Stroke(width = (2.2f - p * 1.0f).dp.toPx())
                     )
                 }
             }
@@ -340,7 +349,7 @@ private fun AirDropBeamDomeHero(
                     .align(Alignment.TopEnd)
                     .padding(14.dp),
                 shape = RoundedCornerShape(50),
-                color = primaryContainer.copy(alpha = 0.9f)
+                color = primaryContainer.copy(alpha = 0.92f)
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -357,8 +366,8 @@ private fun AirDropBeamDomeHero(
                         text = when {
                             isRefreshing -> "Scanning…"
                             connected.isNotEmpty() -> "${connected.size} Connected"
-                            available.isNotEmpty() -> "${available.size} Nearby"
-                            else -> "Ready to Beam"
+                            available.isNotEmpty() -> "${available.size} In Range"
+                            else -> "Radar Active"
                         },
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
@@ -367,46 +376,56 @@ private fun AirDropBeamDomeHero(
                 }
             }
 
-            // Bubbles distributed symmetrically along the upper dome arc
-            // Total slots = nearby devices + 1 ("+" Pair QR bubble)
-            val totalBubbles = allNearby.size + 1
-            val bubbleSize = 60.dp
-            val orbitRadius = minOf(domeRadius - 24.dp, containerWidth * 0.36f)
-            val slotAnglesDeg: List<Double> = when (totalBubbles) {
-                1 -> listOf(-58.0)
-                2 -> listOf(-124.0, -56.0)
-                3 -> listOf(-132.0, -90.0, -48.0)
-                4 -> listOf(-138.0, -106.0, -74.0, -42.0)
-                else -> listOf(-142.0, -116.0, -90.0, -64.0, -38.0)
+            // Smaller device bubbles popping up inside the radar beam rings
+            val bubbleSize = 46.dp
+            val bubbleBoxWidth = 84.dp
+            val maxHorizontalOffset = (containerWidth / 2) - (bubbleBoxWidth / 2) - 8.dp
+            // (angleDeg, radiusFactor) coordinates placed inside the concentric radar rings
+            val radarSlots: List<Pair<Double, Float>> = when (allNearby.size) {
+                0 -> listOf(-62.0 to 0.66f)
+                1 -> listOf(-122.0 to 0.66f, -58.0 to 0.66f)
+                2 -> listOf(-124.0 to 0.68f, -84.0 to 0.82f, -54.0 to 0.65f)
+                3 -> listOf(-130.0 to 0.72f, -94.0 to 0.84f, -60.0 to 0.64f, -44.0 to 0.83f)
+                4 -> listOf(-136.0 to 0.76f, -106.0 to 0.84f, -74.0 to 0.82f, -54.0 to 0.62f, -122.0 to 0.58f)
+                else -> listOf(-136.0 to 0.78f, -106.0 to 0.85f, -74.0 to 0.83f, -52.0 to 0.64f, -124.0 to 0.60f, -42.0 to 0.82f)
             }
 
             allNearby.forEachIndexed { idx, device ->
-                val angleRad = slotAnglesDeg[idx] * PI / 180.0
-                val bx: Dp = domeCenterX + (orbitRadius * cos(angleRad).toFloat()) - 44.dp
-                val by: Dp = domeCenterY + (domeRadius * sin(angleRad).toFloat()) - (bubbleSize / 2)
+                val (angleDeg, radiusFactor) = radarSlots[idx]
+                val angleRad = angleDeg * PI / 180.0
+                val ringR = maxRadius * radiusFactor
+                val rawDx = ringR * cos(angleRad).toFloat()
+                val clampedDx = rawDx.coerceIn(-maxHorizontalOffset, maxHorizontalOffset)
+                val bx: Dp = domeCenterX + clampedDx - (bubbleBoxWidth / 2)
+                val by: Dp = domeCenterY + (ringR * sin(angleRad).toFloat()) - (bubbleSize / 2)
                 FloatingArcDeviceBubble(
                     modifier = Modifier.offset(x = bx, y = by),
                     device = device,
                     bubbleSize = bubbleSize,
+                    boxWidth = bubbleBoxWidth,
                     onClick = { onDeviceClick(device.id) }
                 )
             }
 
-            // "+" Add / Pair QR bubble on the arc
-            val addAngleRad = slotAnglesDeg.last() * PI / 180.0
-            val addX: Dp = domeCenterX + (orbitRadius * cos(addAngleRad).toFloat()) - 44.dp
-            val addY: Dp = domeCenterY + (domeRadius * sin(addAngleRad).toFloat()) - (bubbleSize / 2)
+            // Compact "+" Pair QR bubble inside the radar range
+            val (addAngleDeg, addRadiusFactor) = radarSlots.last()
+            val addAngleRad = addAngleDeg * PI / 180.0
+            val addRingR = maxRadius * addRadiusFactor
+            val addDx = (addRingR * cos(addAngleRad).toFloat()).coerceIn(-maxHorizontalOffset, maxHorizontalOffset)
+            val addX: Dp = domeCenterX + addDx - (bubbleBoxWidth / 2)
+            val addY: Dp = domeCenterY + (addRingR * sin(addAngleRad).toFloat()) - (bubbleSize / 2)
             FloatingArcAddBubble(
                 modifier = Modifier.offset(x = addX, y = addY),
                 bubbleSize = bubbleSize,
+                boxWidth = bubbleBoxWidth,
                 onClick = onAddPairClick
             )
 
-            // Centered emerald beam/radar icon + title + subtitle anchored inside dome
+            // Centered emerald beam/radar icon + title + subtitle anchored inside inner core
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(horizontal = 24.dp, vertical = 22.dp),
+                    .padding(horizontal = 24.dp, vertical = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Icon(
@@ -415,7 +434,7 @@ private fun AirDropBeamDomeHero(
                     tint = primaryColor,
                     modifier = Modifier.size(44.dp)
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = "Sync Beam",
                     style = MaterialTheme.typography.titleLarge,
@@ -425,9 +444,9 @@ private fun AirDropBeamDomeHero(
                 Spacer(modifier = Modifier.height(3.dp))
                 Text(
                     text = if (allNearby.isEmpty()) {
-                        "Tap + to scan QR, or open Sync on Wi-Fi"
+                        "Scanning nearby Wi-Fi & Bluetooth • Tap + to pair"
                     } else {
-                        "Tap a nearby device bubble to beam anytime"
+                        "Tap any device in radar range to beam"
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -444,8 +463,20 @@ private fun FloatingArcDeviceBubble(
     modifier: Modifier = Modifier,
     device: DeviceUiModel,
     bubbleSize: Dp,
+    boxWidth: Dp,
     onClick: () -> Unit
 ) {
+    var poppedIn by remember(device.id) { mutableStateOf(false) }
+    LaunchedEffect(device.id) { poppedIn = true }
+    val popScale by animateFloatAsState(
+        targetValue = if (poppedIn) 1f else 0.35f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        ),
+        label = "bubblePop"
+    )
+
     val ringColor = when {
         device.isPaired && device.isReachable -> MaterialTheme.colorScheme.primary
         device.isReachable -> Color(0xFFE5A93C)
@@ -454,8 +485,9 @@ private fun FloatingArcDeviceBubble(
 
     Column(
         modifier = modifier
-            .width(88.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .width(boxWidth)
+            .scale(popScale)
+            .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)
             .padding(vertical = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -467,7 +499,7 @@ private fun FloatingArcDeviceBubble(
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                 shadowElevation = 6.dp,
                 border = BorderStroke(
-                    width = 2.dp,
+                    width = 1.8.dp,
                     color = if (device.isPaired && device.isReachable) ringColor else MaterialTheme.colorScheme.outlineVariant
                 )
             ) {
@@ -480,17 +512,17 @@ private fun FloatingArcDeviceBubble(
                                 if (device.isPaired && device.isReachable) MaterialTheme.colorScheme.primary
                                 else MaterialTheme.colorScheme.onSurface
                             ),
-                            modifier = Modifier.size(28.dp)
+                            modifier = Modifier.size(21.dp)
                         )
                     }
                 }
             }
             Box(
                 modifier = Modifier
-                    .size(15.dp)
+                    .size(12.dp)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.surface)
-                    .padding(2.5.dp)
+                    .padding(2.dp)
             ) {
                 Box(
                     modifier = Modifier
@@ -500,10 +532,10 @@ private fun FloatingArcDeviceBubble(
                 )
             }
         }
-        Spacer(modifier = Modifier.height(5.dp))
+        Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = device.name,
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
@@ -517,12 +549,13 @@ private fun FloatingArcDeviceBubble(
 private fun FloatingArcAddBubble(
     modifier: Modifier = Modifier,
     bubbleSize: Dp,
+    boxWidth: Dp,
     onClick: () -> Unit
 ) {
     Column(
         modifier = modifier
-            .width(88.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .width(boxWidth)
+            .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)
             .padding(vertical = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -539,14 +572,14 @@ private fun FloatingArcAddBubble(
                     painter = painterResource(id = R.drawable.ic_add),
                     contentDescription = "Pair QR",
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(26.dp)
+                    modifier = Modifier.size(20.dp)
                 )
             }
         }
-        Spacer(modifier = Modifier.height(5.dp))
+        Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = "Pair QR",
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
