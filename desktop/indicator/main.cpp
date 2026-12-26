@@ -85,7 +85,7 @@ int main(int argc, char **argv)
     IndicatorHelper helper;
 
     KAboutData aboutData(QStringLiteral("kdeconnect-indicator"),
-                         i18n("Sync Indicator"),
+                         i18n("Sync"),
                          QStringLiteral(KDECONNECT_VERSION_STRING),
                          i18n("Sync Indicator tool"),
                          KAboutLicense::GPL,
