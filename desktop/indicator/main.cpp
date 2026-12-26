@@ -87,9 +87,10 @@ int main(int argc, char **argv)
     KAboutData aboutData(QStringLiteral("kdeconnect-indicator"),
                          i18n("Sync"),
                          QStringLiteral(KDECONNECT_VERSION_STRING),
-                         i18n("Sync Indicator tool"),
+                         i18n("Sync"),
                          KAboutLicense::GPL,
                          i18n("© 2026 Sync"));
+    app.setApplicationDisplayName(i18n("Sync"));
     aboutData.addAuthor(i18n("Aleix Pol Gonzalez"), {}, QStringLiteral("aleixpol@kde.org"));
     aboutData.addAuthor(i18n("Albert Vaca Cintora"), {}, QStringLiteral("albertvaka@kde.org"));
     const QIcon syncAppIcon(QStringLiteral(":/icons/kdeconnect/kdeconnect.svg"));
