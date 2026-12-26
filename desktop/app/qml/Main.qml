@@ -17,12 +17,19 @@ Kirigami.ApplicationWindow {
     font.hintingPreference: Font.PreferNoHinting
     property int columnWidth: Kirigami.Units.gridUnit * 13
 
+    readonly property bool isDark: Kirigami.Theme.backgroundColor.r < 0.5
+    readonly property color emeraldAccent: isDark ? "#3EC499" : "#2E9B77"
+    readonly property color pageBgColor: isDark ? "#161618" : "#ECE7DD"
+    readonly property color surfaceBgColor: isDark ? "#242427" : "#F7F4EC"
+    readonly property color borderSubtleColor: isDark ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(0, 0, 0, 0.08)
+
     property string pendingDeviceId
     property string pendingPluginConfig
 
     minimumWidth: Kirigami.Units.gridUnit * 15
     minimumHeight: Kirigami.Units.gridUnit * 15
     wideScreen: width > columnWidth * 5
+    color: root.pageBgColor
     pageStack.globalToolBar.canContainHandles: true
     pageStack.globalToolBar.showNavigationButtons: applicationWindow().pageStack.currentIndex > 0 ? Kirigami.ApplicationHeaderStyle.ShowBackButton : 0
 
@@ -38,6 +45,18 @@ Kirigami.ApplicationWindow {
     Component {
         id: deviceComp
         DevicePage {}
+    }
+
+    function openWelcome() {
+        qrPairingHelper.refresh();
+        pageStack.clear();
+        pageStack.push(Qt.resolvedUrl("WelcomePage.qml"));
+    }
+
+    function openSettings() {
+        pageStack.pushDialogLayer(Qt.resolvedUrl("Settings.qml"), {}, {
+            title: i18n("Settings")
+        });
     }
 
     function openDevice(deviceId, pluginConfig) {
@@ -78,7 +97,7 @@ Kirigami.ApplicationWindow {
     globalDrawer: Kirigami.OverlayDrawer {
         id: drawer
         edge: Qt.application.layoutDirection === Qt.RightToLeft ? Qt.RightEdge : Qt.LeftEdge
-        modal: Kirigami.Settings.isMobile || (applicationWindow().width < Kirigami.Units.gridUnit * 50 && !collapsed) // Only modal when not collapsed, otherwise collapsed won't show.
+        modal: Kirigami.Settings.isMobile || (applicationWindow().width < Kirigami.Units.gridUnit * 50 && !collapsed)
         width: Kirigami.Units.gridUnit * 16
         onModalChanged: drawerOpen = !modal
 
@@ -102,18 +121,29 @@ Kirigami.ApplicationWindow {
         topPadding: 0
         bottomPadding: 0
 
+        background: Rectangle {
+            color: root.isDark ? "#1C1C1F" : "#F3EFE6"
+            Rectangle {
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                anchors.right: parent.right
+                width: 1
+                color: root.borderSubtleColor
+            }
+        }
+
         contentItem: ColumnLayout {
             spacing: 0
             Rectangle {
                 Layout.fillWidth: true
-                Layout.preferredHeight: pageStack.globalToolBar.preferredHeight + 8
-                color: Qt.rgba(Kirigami.Theme.backgroundColor.r, Kirigami.Theme.backgroundColor.g, Kirigami.Theme.backgroundColor.b, 0.65)
+                Layout.preferredHeight: Math.max(44, pageStack.globalToolBar.preferredHeight)
+                color: root.isDark ? "#202024" : "#ECE7DD"
 
                 RowLayout {
                     anchors.fill: parent
-                    anchors.leftMargin: Kirigami.Units.largeSpacing
-                    anchors.rightMargin: Kirigami.Units.smallSpacing
-                    spacing: Kirigami.Units.smallSpacing
+                    anchors.leftMargin: 14
+                    anchors.rightMargin: 10
+                    spacing: 8
 
                     Image {
                         source: "qrc:/icons/kdeconnect/kdeconnect.svg"
@@ -127,24 +157,32 @@ Kirigami.ApplicationWindow {
                     Kirigami.Heading {
                         text: i18nd("kdeconnect-app", "Sync")
                         font.bold: true
-                        elide: Qt.ElideRight
+                        level: 4
+                        elide: Text.ElideRight
                         Layout.fillWidth: true
                     }
 
                     QQC2.ToolButton {
                         text: i18nc("@action:button", "Pair New Device")
-                        icon.name: 'view-barcode-qr'
                         display: QQC2.AbstractButton.IconOnly
                         Accessible.name: i18nc("@action:button accessible", "Pair New Device via QR")
+                        implicitWidth: 32
+                        implicitHeight: 32
+
+                        contentItem: Kirigami.Icon {
+                            source: "qrc:/icons/kdeconnect/ui/qr.svg"
+                            isMask: true
+                            color: Kirigami.Theme.textColor
+                            implicitWidth: 18
+                            implicitHeight: 18
+                        }
 
                         QQC2.ToolTip.text: text
                         QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
                         QQC2.ToolTip.visible: hovered
 
                         onClicked: {
-                            qrPairingHelper.refresh()
-                            pageStack.clear()
-                            pageStack.push(Qt.resolvedUrl("WelcomePage.qml"))
+                            root.openWelcome()
                             if (drawer.modal) {
                                 drawer.close()
                             }
@@ -153,9 +191,18 @@ Kirigami.ApplicationWindow {
 
                     QQC2.ToolButton {
                         text: i18nc("@action:button", "Refresh")
-                        icon.name: 'view-refresh-symbolic'
                         display: QQC2.AbstractButton.IconOnly
                         Accessible.name: i18nc("@action:button accessible", "Refresh Devices")
+                        implicitWidth: 32
+                        implicitHeight: 32
+
+                        contentItem: Kirigami.Icon {
+                            source: "qrc:/icons/kdeconnect/ui/refresh.svg"
+                            isMask: true
+                            color: Kirigami.Theme.textColor
+                            implicitWidth: 18
+                            implicitHeight: 18
+                        }
 
                         QQC2.ToolTip.text: text
                         QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
@@ -170,7 +217,16 @@ Kirigami.ApplicationWindow {
                         onClicked: DaemonDbusInterface.forceOnNetworkChange()
                     }
                 }
+
+                Rectangle {
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    height: 1
+                    color: root.borderSubtleColor
+                }
             }
+
             QQC2.ScrollView {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -180,6 +236,7 @@ Kirigami.ApplicationWindow {
                     clip: true
                     spacing: 6
                     topMargin: 8
+                    bottomMargin: 8
                     leftMargin: 10
                     rightMargin: 10
                     activeFocusOnTab: true
@@ -192,10 +249,11 @@ Kirigami.ApplicationWindow {
                             width: ListView.view.width - 20
                             leftPadding: 6
                             topPadding: 8
-                            bottomPadding: 2
-                            font.pixelSize: 11
+                            bottomPadding: 3
+                            font.pixelSize: 10
+                            font.letterSpacing: 0.9
                             font.bold: true
-                            opacity: 0.55
+                            opacity: 0.58
                             text: switch (parseInt(section)) {
                             case DevicesModel.Paired:
                                 return i18nd("kdeconnect-app", "REMEMBERED");
@@ -231,6 +289,10 @@ Kirigami.ApplicationWindow {
                         highlighted: (pageStack.items[0] as DevicePage)?.currentDevice === device
                         Accessible.role: Accessible.PageTab
                         Accessible.description: toolTip
+                        topPadding: 10
+                        bottomPadding: 10
+                        leftPadding: 12
+                        rightPadding: 12
 
                         Kirigami.MnemonicData.enabled: enabled && visible
                         Kirigami.MnemonicData.controlType: Kirigami.MnemonicData.MenuItem
@@ -244,14 +306,14 @@ Kirigami.ApplicationWindow {
                         background: Rectangle {
                             radius: 14
                             color: delegate.highlighted
-                                   ? Qt.rgba(46 / 255, 155 / 255, 119 / 255, 0.16)
+                                   ? Qt.rgba(46 / 255, 155 / 255, 119 / 255, root.isDark ? 0.22 : 0.16)
                                    : (delegate.hovered
                                       ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.06)
-                                      : Qt.rgba(Kirigami.Theme.backgroundColor.r, Kirigami.Theme.backgroundColor.g, Kirigami.Theme.backgroundColor.b, 0.55))
+                                      : root.surfaceBgColor)
                             border.width: 1
                             border.color: delegate.highlighted
-                                          ? Qt.rgba(46 / 255, 155 / 255, 119 / 255, 0.45)
-                                          : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.08)
+                                          ? Qt.rgba(46 / 255, 155 / 255, 119 / 255, 0.55)
+                                          : root.borderSubtleColor
                         }
 
                         contentItem: RowLayout {
@@ -261,15 +323,15 @@ Kirigami.ApplicationWindow {
                                 height: 8
                                 radius: 4
                                 color: {
-                                    if (model.status === (DevicesModel.Reachable | DevicesModel.Paired)) return "#34C759" // Connected (Green)
-                                    if (model.status === DevicesModel.Reachable) return "#FF9F0A" // Searching / Available (Amber)
-                                    return "#8E8E93" // Offline (Gray)
+                                    if (model.status === (DevicesModel.Reachable | DevicesModel.Paired)) return "#2E9B77"
+                                    if (model.status === DevicesModel.Reachable) return "#F4B41A"
+                                    return "#8E8E93"
                                 }
                             }
                             Kirigami.Icon {
                                 source: delegate.icon.name
-                                implicitWidth: 24
-                                implicitHeight: 24
+                                implicitWidth: 22
+                                implicitHeight: 22
                             }
                             ColumnLayout {
                                 Layout.fillWidth: true
@@ -277,6 +339,7 @@ Kirigami.ApplicationWindow {
                                 QQC2.Label {
                                     text: delegate.text
                                     font.bold: true
+                                    font.pixelSize: 13
                                     elide: Text.ElideRight
                                     Layout.fillWidth: true
                                 }
@@ -305,28 +368,31 @@ Kirigami.ApplicationWindow {
 
             QQC2.ToolBar {
                 Layout.fillWidth: true
-                Layout.preferredHeight: pageStack.globalToolBar.preferredHeight
+                Layout.preferredHeight: 46
                 position: QQC2.ToolBar.Footer
+                padding: 0
+                leftPadding: 14
+                rightPadding: 10
 
                 background: Rectangle {
-                    color: Qt.rgba(Kirigami.Theme.backgroundColor.r, Kirigami.Theme.backgroundColor.g, Kirigami.Theme.backgroundColor.b, 0.65)
+                    color: root.isDark ? "#202024" : "#ECE7DD"
                     Rectangle {
                         anchors.top: parent.top
                         anchors.left: parent.left
                         anchors.right: parent.right
                         height: 1
-                        color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.08)
+                        color: root.borderSubtleColor
                     }
                 }
 
                 contentItem: RowLayout {
-                    spacing: Kirigami.Units.smallSpacing
+                    spacing: 8
                     QQC2.Label {
                         text: announcedNameProperty.value
-                        elide: Qt.ElideRight
-
+                        font.pixelSize: 12
+                        font.weight: Font.Medium
+                        elide: Text.ElideRight
                         Layout.fillWidth: true
-                        Layout.leftMargin: Kirigami.Units.largeSpacing
 
                         DBusProperty {
                             id: announcedNameProperty
@@ -338,22 +404,29 @@ Kirigami.ApplicationWindow {
 
                     QQC2.ToolButton {
                         text: i18nc("@action:button", "Settings")
-                        icon.name: "settings-configure"
                         display: QQC2.AbstractButton.IconOnly
+                        implicitWidth: 32
+                        implicitHeight: 32
+
+                        contentItem: Kirigami.Icon {
+                            source: "qrc:/icons/kdeconnect/ui/settings.svg"
+                            isMask: true
+                            color: Kirigami.Theme.textColor
+                            implicitWidth: 18
+                            implicitHeight: 18
+                        }
 
                         QQC2.ToolTip.text: text
                         QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
                         QQC2.ToolTip.visible: hovered
 
                         Keys.onUpPressed: event => {
-                            devices.currentIndex = devices.count-1;
-                            event.accepted = false; // Pass to KeyNavigation.up
+                            devices.currentIndex = devices.count - 1;
+                            event.accepted = false;
                         }
                         KeyNavigation.up: devices
 
-                        onClicked: pageStack.pushDialogLayer(Qt.resolvedUrl("Settings.qml"), {}, {
-                            title: i18n("Settings")
-                        })
+                        onClicked: root.openSettings()
                     }
                 }
             }

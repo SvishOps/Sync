@@ -18,6 +18,21 @@ Kirigami.ScrollablePage {
     property QtObject currentDevice
     title: root.currentDevice ? root.currentDevice.name : ""
 
+    readonly property bool isDark: Kirigami.Theme.backgroundColor.r < 0.5
+    readonly property color emeraldAccent: root.isDark ? "#3EC499" : "#2E9B77"
+    readonly property color emeraldContainer: root.isDark ? "#133429" : "#DDEEE7"
+    readonly property color pageBg: root.isDark ? "#161618" : "#ECE7DD"
+    readonly property color cardBg: root.isDark ? "#242427" : "#F7F4EC"
+    readonly property color trackBg: root.isDark ? "#1C1C1F" : "#E5DFD2"
+    readonly property color borderSubtle: root.isDark ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(0, 0, 0, 0.08)
+
+    property int selectedMirrorMode: 0
+    property int selectedFooterIdx: 0
+
+    background: Rectangle {
+        color: root.pageBg
+    }
+
     BatteryInfo {
         id: batteryInfo
         device: root.currentDevice
@@ -88,13 +103,11 @@ Kirigami.ScrollablePage {
                     top: parent.top
                     margins: Kirigami.Units.largeSpacing
                 }
-                height: glassCol.implicitHeight + Kirigami.Units.largeSpacing * 2
-                radius: 22
-                color: Kirigami.Theme.backgroundColor.r < 0.5
-                    ? Qt.rgba(36 / 255, 36 / 255, 39 / 255, 0.88)
-                    : Qt.rgba(247 / 255, 244 / 255, 236 / 255, 0.92)
+                height: glassCol.implicitHeight + 32
+                radius: 24
+                color: root.cardBg
                 border.width: 1
-                border.color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.08)
+                border.color: root.borderSubtle
 
                 ColumnLayout {
                     id: glassCol
@@ -102,13 +115,13 @@ Kirigami.ScrollablePage {
                         left: parent.left
                         right: parent.right
                         top: parent.top
-                        margins: Kirigami.Units.largeSpacing
+                        margins: 16
                     }
-                    spacing: Kirigami.Units.mediumSpacing
+                    spacing: 14
 
                     RowLayout {
                         Layout.fillWidth: true
-                        spacing: Kirigami.Units.smallSpacing
+                        spacing: 10
                         QQC2.Label {
                             text: root.currentDevice ? root.currentDevice.name : ""
                             font.bold: true
@@ -118,17 +131,17 @@ Kirigami.ScrollablePage {
                         }
                         Rectangle {
                             visible: batteryInfo.hasBattery && batteryInfo.charge >= 0
-                            implicitHeight: 26
+                            implicitHeight: 28
                             implicitWidth: batteryPillRow.implicitWidth + 16
-                            radius: 13
-                            color: Qt.rgba(52 / 255, 199 / 255, 89 / 255, 0.16)
+                            radius: 14
+                            color: Qt.rgba(46 / 255, 155 / 255, 119 / 255, 0.16)
                             border.width: 1
-                            border.color: Qt.rgba(52 / 255, 199 / 255, 89 / 255, 0.35)
+                            border.color: Qt.rgba(46 / 255, 155 / 255, 119 / 255, 0.38)
 
                             RowLayout {
                                 id: batteryPillRow
                                 anchors.centerIn: parent
-                                spacing: 4
+                                spacing: 5
                                 Kirigami.Icon {
                                     source: batteryInfo.iconName
                                     implicitWidth: 14
@@ -136,7 +149,7 @@ Kirigami.ScrollablePage {
                                 }
                                 QQC2.Label {
                                     text: batteryInfo.charge + "%"
-                                    color: "#34C759"
+                                    color: root.emeraldAccent
                                     font.bold: true
                                     font.pixelSize: 12
                                 }
@@ -147,18 +160,20 @@ Kirigami.ScrollablePage {
                     // Nearby Beam Header (This PC <-> Target Device)
                     RowLayout {
                         Layout.fillWidth: true
-                        spacing: Kirigami.Units.smallSpacing
+                        spacing: 10
 
                         Rectangle {
-                            width: 40
-                            height: 40
-                            radius: 20
-                            color: Kirigami.Theme.backgroundColor.r < 0.5 ? "#2B2B2F" : "#E5DFD2"
+                            width: 42
+                            height: 42
+                            radius: 21
+                            color: root.trackBg
                             border.width: 1.5
-                            border.color: Kirigami.Theme.backgroundColor.r < 0.5 ? "#3EC499" : "#2E9B77"
+                            border.color: root.emeraldAccent
                             Kirigami.Icon {
                                 anchors.centerIn: parent
-                                source: "computer"
+                                source: "qrc:/icons/kdeconnect/ui/desktop.svg"
+                                isMask: true
+                                color: Kirigami.Theme.textColor
                                 implicitWidth: 20
                                 implicitHeight: 20
                             }
@@ -173,24 +188,25 @@ Kirigami.ScrollablePage {
                                 anchors.right: parent.right
                                 height: 3
                                 radius: 1.5
-                                color: Kirigami.Theme.backgroundColor.r < 0.5 ? "#3EC499" : "#2E9B77"
-                                opacity: 0.7
+                                color: root.emeraldAccent
+                                opacity: 0.65
                             }
                             Rectangle {
                                 anchors.centerIn: parent
-                                width: beamBadgeLbl.implicitWidth + 16
+                                width: beamBadgeLbl.implicitWidth + 18
                                 height: 22
                                 radius: 11
-                                color: Kirigami.Theme.backgroundColor.r < 0.5 ? "#133429" : "#DDEEE7"
+                                color: root.emeraldContainer
                                 border.width: 1
-                                border.color: Kirigami.Theme.backgroundColor.r < 0.5 ? "#3EC499" : "#2E9B77"
+                                border.color: Qt.rgba(root.emeraldAccent.r, root.emeraldAccent.g, root.emeraldAccent.b, 0.55)
                                 QQC2.Label {
                                     id: beamBadgeLbl
                                     anchors.centerIn: parent
                                     text: "TLS BEAM"
                                     font.pixelSize: 10
                                     font.bold: true
-                                    color: Kirigami.Theme.backgroundColor.r < 0.5 ? "#C8F5E4" : "#0E3F2F"
+                                    letterSpacing: 0.6
+                                    color: root.isDark ? "#C8F5E4" : "#0E3F2F"
                                 }
                             }
                         }
@@ -199,178 +215,142 @@ Kirigami.ScrollablePage {
                             width: 42
                             height: 42
                             radius: 21
-                            color: Kirigami.Theme.backgroundColor.r < 0.5 ? "#133429" : "#DDEEE7"
+                            color: root.emeraldContainer
                             border.width: 2
-                            border.color: Kirigami.Theme.backgroundColor.r < 0.5 ? "#3EC499" : "#2E9B77"
+                            border.color: root.emeraldAccent
                             Kirigami.Icon {
                                 anchors.centerIn: parent
-                                source: root.currentDevice ? root.currentDevice.iconName : "smartphone"
-                                implicitWidth: 22
-                                implicitHeight: 22
+                                source: "qrc:/icons/kdeconnect/ui/phone.svg"
+                                isMask: true
+                                color: root.emeraldAccent
+                                implicitWidth: 20
+                                implicitHeight: 20
                             }
                         }
                     }
 
-                    // Material 3 Pill Action Bar
-                    Rectangle {
+                    // Cohesive Material 3 Segmented Pill Bar for Screen Mirroring
+                    ColumnLayout {
                         Layout.fillWidth: true
-                        implicitHeight: pillActionRow.implicitHeight + 12
-                        radius: 26
-                        color: Kirigami.Theme.backgroundColor.r < 0.5 ? "#1C1C1F" : "#E5DFD2"
-                        border.width: 1
-                        border.color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.08)
+                        spacing: 6
 
-                        RowLayout {
-                            id: pillActionRow
-                            anchors {
-                                left: parent.left
-                                right: parent.right
-                                verticalCenter: parent.verticalCenter
-                                margins: 6
-                            }
-                            spacing: 6
-
-                            QQC2.Button {
-                                Layout.fillWidth: true
-                                implicitHeight: 38
-                                text: i18n("Send File")
-                                icon.name: "document-share"
-                                enabled: sharePlugin.loaded
-                                onClicked: fileDialog.open()
-                                background: Rectangle {
-                                    radius: 19
-                                    color: parent.pressed ? "#258565" : (parent.hovered ? "#34B087" : "#2E9B77")
-                                }
-                                contentItem: RowLayout {
-                                    spacing: 6
-                                    Item { Layout.fillWidth: true }
-                                    Kirigami.Icon { source: "document-share"; implicitWidth: 16; implicitHeight: 16; color: "#FFFFFF" }
-                                    QQC2.Label {
-                                        text: i18n("Send File")
-                                        color: "#FFFFFF"
-                                        font.bold: true
-                                        font.pixelSize: 12
-                                        renderType: Text.QtRendering
-                                        font.hintingPreference: Font.PreferNoHinting
-                                    }
-                                    Item { Layout.fillWidth: true }
-                                }
-                            }
-                            QQC2.Button {
-                                Layout.fillWidth: true
-                                implicitHeight: 38
-                                text: i18n("Clipboard")
-                                icon.name: "klipper"
-                                enabled: clipboardPlugin.loaded
-                                onClicked: root.currentDevice.pluginCall("clipboard", "sendClipboard")
-                                background: Rectangle {
-                                    radius: 19
-                                    color: parent.hovered ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.08) : "transparent"
-                                }
-                                contentItem: RowLayout {
-                                    spacing: 6
-                                    Item { Layout.fillWidth: true }
-                                    Kirigami.Icon { source: "klipper"; implicitWidth: 16; implicitHeight: 16 }
-                                    QQC2.Label {
-                                        text: i18n("Clipboard")
-                                        font.weight: Font.SemiBold
-                                        font.pixelSize: 12
-                                        renderType: Text.QtRendering
-                                        font.hintingPreference: Font.PreferNoHinting
-                                    }
-                                    Item { Layout.fillWidth: true }
-                                }
-                            }
-                            QQC2.Button {
-                                Layout.fillWidth: true
-                                implicitHeight: 38
-                                text: i18n("Ring")
-                                icon.name: "irc-voice"
-                                enabled: findmyphonePlugin.loaded
-                                onClicked: root.currentDevice.pluginCall("findmyphone", "ring")
-                                background: Rectangle {
-                                    radius: 19
-                                    color: parent.hovered ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.08) : "transparent"
-                                }
-                                contentItem: RowLayout {
-                                    spacing: 6
-                                    Item { Layout.fillWidth: true }
-                                    Kirigami.Icon { source: "irc-voice"; implicitWidth: 16; implicitHeight: 16 }
-                                    QQC2.Label {
-                                        text: i18n("Ring")
-                                        font.weight: Font.SemiBold
-                                        font.pixelSize: 12
-                                        renderType: Text.QtRendering
-                                        font.hintingPreference: Font.PreferNoHinting
-                                    }
-                                    Item { Layout.fillWidth: true }
-                                }
-                            }
-                        }
-                    }
-
-                    // Screen Mirroring Segmented Control (Native Mirror | Pro Control scrcpy)
-                    Rectangle {
-                        Layout.fillWidth: true
-                        implicitHeight: mirrorCol.implicitHeight + 16
-                        radius: 14
-                        color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.04)
-                        border.width: 1
-                        border.color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.08)
-
-                        ColumnLayout {
-                            id: mirrorCol
-                            anchors {
-                                left: parent.left
-                                right: parent.right
-                                top: parent.top
-                                margins: 8
-                            }
-                            spacing: 6
+                        Rectangle {
+                            Layout.fillWidth: true
+                            implicitHeight: 44
+                            radius: 22
+                            color: root.trackBg
+                            border.width: 1
+                            border.color: root.borderSubtle
 
                             RowLayout {
-                                Layout.fillWidth: true
-                                spacing: 6
+                                anchors.fill: parent
+                                anchors.margins: 4
+                                spacing: 4
 
-                                QQC2.Button {
+                                Rectangle {
                                     Layout.fillWidth: true
-                                    text: i18n("Native Mirror")
-                                    icon.name: "video-display"
-                                    highlighted: true
-                                    enabled: root.currentDevice && root.currentDevice.isPluginEnabled("screenmirror")
-                                    onClicked: root.currentDevice.pluginCall("screenmirror", "startMirror")
+                                    Layout.fillHeight: true
+                                    radius: 18
+                                    color: root.selectedMirrorMode === 0
+                                           ? (mirrorMouse1.pressed ? "#258565" : (mirrorMouse1.containsMouse ? "#34B087" : root.emeraldAccent))
+                                           : (mirrorMouse1.containsMouse ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.06) : "transparent")
+                                    opacity: (root.currentDevice && root.currentDevice.isPluginEnabled("screenmirror")) ? 1.0 : 0.45
+
+                                    MouseArea {
+                                        id: mirrorMouse1
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        enabled: root.currentDevice && root.currentDevice.isPluginEnabled("screenmirror")
+                                        onClicked: {
+                                            root.selectedMirrorMode = 0
+                                            root.currentDevice.pluginCall("screenmirror", "startMirror")
+                                        }
+                                    }
+
+                                    RowLayout {
+                                        anchors.centerIn: parent
+                                        spacing: 7
+                                        Kirigami.Icon {
+                                            source: "qrc:/icons/kdeconnect/ui/mirror.svg"
+                                            isMask: true
+                                            color: root.selectedMirrorMode === 0 ? "#FFFFFF" : Kirigami.Theme.textColor
+                                            implicitWidth: 16
+                                            implicitHeight: 16
+                                        }
+                                        QQC2.Label {
+                                            text: i18n("Native Mirror")
+                                            color: root.selectedMirrorMode === 0 ? "#FFFFFF" : Kirigami.Theme.textColor
+                                            font.bold: true
+                                            font.pixelSize: 12
+                                            renderType: Text.QtRendering
+                                            font.hintingPreference: Font.PreferNoHinting
+                                        }
+                                    }
                                 }
-                                QQC2.Button {
+
+                                Rectangle {
                                     Layout.fillWidth: true
-                                    text: i18n("Pro Control (scrcpy)")
-                                    icon.name: "input-mouse"
-                                    onClicked: {
-                                        if (!scrcpyHelper.launch(root.currentDevice.name)) {
-                                            scrcpyErrorMsg.visible = true
-                                        } else {
-                                            scrcpyErrorMsg.visible = false
+                                    Layout.fillHeight: true
+                                    radius: 18
+                                    color: root.selectedMirrorMode === 1
+                                           ? (mirrorMouse2.pressed ? "#258565" : (mirrorMouse2.containsMouse ? "#34B087" : root.emeraldAccent))
+                                           : (mirrorMouse2.containsMouse ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.06) : "transparent")
+
+                                    MouseArea {
+                                        id: mirrorMouse2
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            root.selectedMirrorMode = 1
+                                            if (!scrcpyHelper.launch(root.currentDevice.name)) {
+                                                scrcpyErrorMsg.visible = true
+                                            } else {
+                                                scrcpyErrorMsg.visible = false
+                                            }
+                                        }
+                                    }
+
+                                    RowLayout {
+                                        anchors.centerIn: parent
+                                        spacing: 7
+                                        Kirigami.Icon {
+                                            source: "qrc:/icons/kdeconnect/ui/remote.svg"
+                                            isMask: true
+                                            color: root.selectedMirrorMode === 1 ? "#FFFFFF" : Kirigami.Theme.textColor
+                                            implicitWidth: 16
+                                            implicitHeight: 16
+                                        }
+                                        QQC2.Label {
+                                            text: i18n("Pro Control (scrcpy)")
+                                            color: root.selectedMirrorMode === 1 ? "#FFFFFF" : Kirigami.Theme.textColor
+                                            font.bold: true
+                                            font.pixelSize: 12
+                                            renderType: Text.QtRendering
+                                            font.hintingPreference: Font.PreferNoHinting
                                         }
                                     }
                                 }
                             }
+                        }
 
-                            Kirigami.InlineMessage {
-                                id: scrcpyErrorMsg
-                                Layout.fillWidth: true
-                                type: Kirigami.MessageType.Warning
-                                visible: false
-                                showCloseButton: true
-                                text: i18n("scrcpy was not found in PATH. Install scrcpy for Pro Control, or use Native Mirror.")
-                            }
+                        Kirigami.InlineMessage {
+                            id: scrcpyErrorMsg
+                            Layout.fillWidth: true
+                            type: Kirigami.MessageType.Warning
+                            visible: false
+                            showCloseButton: true
+                            text: i18n("scrcpy was not found in PATH. Install scrcpy for Pro Control, or use Native Mirror.")
+                        }
 
-                            QQC2.Label {
-                                Layout.fillWidth: true
-                                text: i18n("Native Mirror: zero-setup view-only stream • Pro Control: full mouse & keyboard via scrcpy")
-                                font.pixelSize: 11
-                                opacity: 0.68
-                                wrapMode: Text.WordWrap
-                                horizontalAlignment: Text.AlignHCenter
-                            }
+                        QQC2.Label {
+                            Layout.fillWidth: true
+                            text: i18n("Native Mirror: zero-setup view-only stream  •  Pro Control: full mouse & keyboard via scrcpy")
+                            font.pixelSize: 11
+                            opacity: 0.65
+                            wrapMode: Text.WordWrap
+                            horizontalAlignment: Text.AlignHCenter
                         }
                     }
                 }
@@ -411,7 +391,7 @@ Kirigami.ScrollablePage {
             delegate: QQC2.ItemDelegate {
                 id: pluginDelegate
                 text: Kirigami.MnemonicData.richTextLabel
-                Accessible.name: Kirigami.MnemonicData.plainTextLabel ?? modelData.name // fallback needed for KF < 6.12
+                Accessible.name: Kirigami.MnemonicData.plainTextLabel ?? modelData.name
                 Accessible.role: modelData.clickable ? Accessible.Button : Accessible.StaticText
                 icon.name: modelData.iconName
                 highlighted: modelData === sharePlugin && dropArea.containsDrag
@@ -612,7 +592,9 @@ Kirigami.ScrollablePage {
                     anchors.centerIn: parent
                     spacing: Kirigami.Units.smallSpacing
                     Kirigami.Icon {
-                        source: "document-send"
+                        source: "qrc:/icons/kdeconnect/ui/send-file.svg"
+                        isMask: true
+                        color: root.emeraldAccent
                         Layout.alignment: Qt.AlignHCenter
                         implicitWidth: Kirigami.Units.iconSizes.large
                         implicitHeight: Kirigami.Units.iconSizes.large
@@ -633,7 +615,7 @@ Kirigami.ScrollablePage {
             visible: root.currentDevice && root.currentDevice.isReachable && !root.currentDevice.isPaired && !root.currentDevice.isPairRequestedByPeer && !root.currentDevice.isPairRequested
             helpfulAction: Kirigami.Action {
                 text: i18ndc("kdeconnect-app", "Request pairing with a given device", "Pair")
-                icon.name:"network-connect"
+                icon.name: "network-connect"
                 onTriggered: root.currentDevice.requestPairing()
             }
         }
@@ -655,13 +637,13 @@ Kirigami.ScrollablePage {
             RowLayout {
                 QQC2.Button {
                     text: i18nd("kdeconnect-app", "Accept")
-                    icon.name:"dialog-ok"
+                    icon.name: "dialog-ok"
                     onClicked: root.currentDevice.acceptPairing()
                 }
 
                 QQC2.Button {
                     text: i18nd("kdeconnect-app", "Reject")
-                    icon.name:"dialog-cancel"
+                    icon.name: "dialog-cancel"
                     onClicked: root.currentDevice.cancelPairing()
                 }
             }
@@ -671,6 +653,101 @@ Kirigami.ScrollablePage {
             visible: root.currentDevice && !root.currentDevice.isReachable
             text: i18nd("kdeconnect-app", "This device is not reachable")
             anchors.centerIn: parent
+        }
+    }
+
+    // Material 3 Bottom Pill Navigation Bar for quick device actions
+    footer: Rectangle {
+        visible: root.currentDevice && root.currentDevice.isPaired && root.currentDevice.isReachable
+        height: visible ? 74 : 0
+        color: root.cardBg
+
+        Rectangle {
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: 1
+            color: root.borderSubtle
+        }
+
+        RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: 16
+            anchors.rightMargin: 16
+            spacing: 8
+
+            Repeater {
+                model: [
+                    { label: i18n("Send File"), icon: "qrc:/icons/kdeconnect/ui/send-file.svg", enabled: sharePlugin.loaded },
+                    { label: i18n("Clipboard"), icon: "qrc:/icons/kdeconnect/ui/clipboard.svg", enabled: clipboardPlugin.loaded },
+                    { label: i18n("Ring"), icon: "qrc:/icons/kdeconnect/ui/ring.svg", enabled: findmyphonePlugin.loaded },
+                    { label: i18n("Mirror"), icon: "qrc:/icons/kdeconnect/ui/mirror.svg", enabled: root.currentDevice && root.currentDevice.isPluginEnabled("screenmirror") }
+                ]
+                delegate: Item {
+                    required property int index
+                    required property var modelData
+                    readonly property bool isSelected: root.selectedFooterIdx === index
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    opacity: modelData.enabled ? 1.0 : 0.42
+
+                    MouseArea {
+                        id: footerTabMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        enabled: modelData.enabled
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            root.selectedFooterIdx = index
+                            if (index === 0) {
+                                fileDialog.open()
+                            } else if (index === 1) {
+                                root.currentDevice.pluginCall("clipboard", "sendClipboard")
+                            } else if (index === 2) {
+                                root.currentDevice.pluginCall("findmyphone", "ring")
+                            } else if (index === 3) {
+                                root.selectedMirrorMode = 0
+                                root.currentDevice.pluginCall("screenmirror", "startMirror")
+                            }
+                        }
+                    }
+
+                    ColumnLayout {
+                        anchors.centerIn: parent
+                        spacing: 4
+
+                        Rectangle {
+                            Layout.alignment: Qt.AlignHCenter
+                            width: 60
+                            height: 30
+                            radius: 15
+                            color: isSelected
+                                   ? root.emeraldContainer
+                                   : (footerTabMa.containsMouse
+                                      ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.06)
+                                      : "transparent")
+
+                            Kirigami.Icon {
+                                anchors.centerIn: parent
+                                source: modelData.icon
+                                isMask: true
+                                color: isSelected ? root.emeraldAccent : Kirigami.Theme.textColor
+                                opacity: isSelected ? 1.0 : 0.72
+                                implicitWidth: 20
+                                implicitHeight: 20
+                            }
+                        }
+
+                        QQC2.Label {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: modelData.label
+                            font.pixelSize: 11
+                            font.weight: isSelected ? Font.Bold : Font.Medium
+                            opacity: isSelected ? 1.0 : 0.72
+                        }
+                    }
+                }
+            }
         }
     }
 

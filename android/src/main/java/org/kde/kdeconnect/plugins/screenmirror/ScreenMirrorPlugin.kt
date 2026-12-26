@@ -46,6 +46,7 @@ class ScreenMirrorPlugin : Plugin() {
                 )
                 val notification = NotificationCompat.Builder(context, NotificationHelper.Channels.DEFAULT)
                     .setSmallIcon(R.drawable.ic_notification)
+                    .setColor(NotificationHelper.syncColor(context))
                     .setContentTitle(displayName)
                     .setContentText("Tap to allow ${device.name} to view your screen")
                     .setPriority(NotificationCompat.PRIORITY_HIGH)

@@ -14,6 +14,10 @@ Kirigami.ScrollablePage
     id: page
     title: i18nc("@title:window", "Settings")
 
+    background: Rectangle {
+        color: Kirigami.Theme.backgroundColor.r < 0.5 ? "#161618" : "#ECE7DD"
+    }
+
     ColumnLayout
     {
 

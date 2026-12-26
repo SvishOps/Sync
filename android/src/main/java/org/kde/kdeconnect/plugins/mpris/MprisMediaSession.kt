@@ -346,6 +346,7 @@ class MprisMediaSession : OnSharedPreferenceChangeListener, NotificationReceiver
             .setAutoCancel(false)
             .setContentIntent(piOpenActivity)
             .setSmallIcon(R.drawable.ic_play_white)
+            .setColor(NotificationHelper.syncColor(context))
             .setShowWhen(false)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setSubText(device.name)

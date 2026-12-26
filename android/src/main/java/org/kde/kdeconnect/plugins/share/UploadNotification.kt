@@ -75,6 +75,7 @@ internal class UploadNotification(private val device: Device, private val jobId:
         builder.setContentTitle(message)
             .setTicker(message)
             .setSmallIcon(android.R.drawable.stat_sys_upload_done)
+            .setColor(NotificationHelper.syncColor(device.context))
             .setAutoCancel(true)
             .setOngoing(false)
 

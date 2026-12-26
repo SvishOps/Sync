@@ -321,6 +321,13 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
         super.onStop()
     }
 
+    fun openSettings() {
+        mCurrentMenuEntry = MENU_ENTRY_SETTINGS
+        preferences.edit { putString(STATE_SELECTED_DEVICE, null) }
+        mNavigationView.setCheckedItem(MENU_ENTRY_SETTINGS)
+        setContentFragment(SettingsFragment())
+    }
+
     fun onDeviceSelected(deviceId: String?, fromDeviceList: Boolean = false) {
         mCurrentDevice = deviceId
         preferences.edit { putString(STATE_SELECTED_DEVICE, deviceId) }

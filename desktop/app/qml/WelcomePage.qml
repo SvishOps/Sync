@@ -13,21 +13,27 @@ import org.kde.kdeconnect
 
 Kirigami.Page {
     id: root
-    title: i18nc("@title", "Sync")
+    title: i18nc("@title", "Sync Beam")
     padding: 0
 
     readonly property bool isDark: Kirigami.Theme.backgroundColor.r < 0.5
     readonly property color emeraldAccent: root.isDark ? "#3EC499" : "#2E9B77"
     readonly property color emeraldContainer: root.isDark ? "#133429" : "#DDEEE7"
+    readonly property color pageBg: root.isDark ? "#161618" : "#ECE7DD"
+    readonly property color cardBg: root.isDark ? "#242427" : "#F7F4EC"
+    readonly property color bubbleBg: root.isDark ? "#2B2B2F" : "#FFFFFF"
+    readonly property color borderSubtle: root.isDark ? Qt.rgba(1, 1, 1, 0.11) : Qt.rgba(0, 0, 0, 0.08)
+
     property int qrRevision: 1
     property string firewallStatusMessage: ""
     property bool firewallStatusError: false
+    property int activeTab: 0
     property real beamPhase: 0.0
 
     NumberAnimation on beamPhase {
         from: 0.0
         to: 1.0
-        duration: 2200
+        duration: 2800
         loops: Animation.Infinite
         running: true
     }
@@ -49,155 +55,173 @@ Kirigami.Page {
     }
 
     background: Rectangle {
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: root.isDark ? "#161618" : "#EFEBE1" }
-            GradientStop { position: 0.55; color: root.isDark ? "#19191B" : "#ECE7DD" }
-            GradientStop { position: 1.0; color: root.isDark ? "#141416" : "#E6E0D3" }
-        }
+        color: root.pageBg
     }
 
     Flickable {
+        id: mainScroll
         anchors.fill: parent
         contentWidth: width
-        contentHeight: Math.max(height, contentCol.implicitHeight + 64)
+        contentHeight: Math.max(height, contentCol.implicitHeight + 40)
         clip: true
 
         ColumnLayout {
             id: contentCol
-            width: Math.min(parent.width - 48, 460)
+            width: Math.min(parent.width - 40, 560)
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: parent.top
-            anchors.topMargin: 20
-            spacing: 12
+            anchors.topMargin: 18
+            spacing: 16
 
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 12
-
-                Image {
-                    source: "qrc:/icons/kdeconnect/kdeconnect.svg"
-                    sourceSize.width: 48
-                    sourceSize.height: 48
-                    Layout.preferredWidth: 48
-                    Layout.preferredHeight: 48
-                    fillMode: Image.PreserveAspectFit
-                }
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 2
-                    Controls.Label {
-                        Layout.fillWidth: true
-                        text: i18nc("@title", "Welcome to Sync")
-                        font.pixelSize: 24
-                        font.bold: true
-                        wrapMode: Text.WordWrap
-                    }
-                    Controls.Label {
-                        Layout.fillWidth: true
-                        text: i18nc("@info", "Tap a nearby device bubble to beam files, or scan the QR code to pair.")
-                        font.pixelSize: 13
-                        opacity: 0.72
-                        wrapMode: Text.WordWrap
-                    }
-                }
-            }
-
-            // Nearby Beam & Connected Device Bubbles (Material 3)
+            // AirDrop / FilesDrop-style Nearby Beam Dome Stage
             Rectangle {
+                id: domeStage
                 Layout.fillWidth: true
-                Layout.topMargin: 4
-                implicitHeight: beamCardCol.implicitHeight + 36
-                radius: 24
-                color: root.isDark ? Qt.rgba(36 / 255, 36 / 255, 39 / 255, 0.90) : Qt.rgba(247 / 255, 244 / 255, 236 / 255, 0.94)
+                implicitHeight: 332
+                radius: 28
+                clip: true
+                color: root.cardBg
                 border.width: 1
-                border.color: root.isDark ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.08)
+                border.color: root.borderSubtle
 
-                ColumnLayout {
-                    id: beamCardCol
-                    anchors {
-                        left: parent.left
-                        right: parent.right
-                        top: parent.top
-                        margins: 18
+                // Large soft semi-circular dome anchored at bottom center
+                readonly property real domeRadius: Math.min(width * 0.44, 224)
+                readonly property real domeCenterX: width / 2
+                readonly property real domeCenterY: height + 36
+
+                Rectangle {
+                    id: softDome
+                    width: domeStage.domeRadius * 2
+                    height: domeStage.domeRadius * 2
+                    radius: domeStage.domeRadius
+                    x: domeStage.domeCenterX - domeStage.domeRadius
+                    y: domeStage.domeCenterY - domeStage.domeRadius
+                    color: root.isDark
+                           ? Qt.rgba(19 / 255, 52 / 255, 41 / 255, 0.55)
+                           : Qt.rgba(221 / 255, 238 / 255, 231 / 255, 0.65)
+                    border.width: 1
+                    border.color: Qt.rgba(root.emeraldAccent.r, root.emeraldAccent.g, root.emeraldAccent.b, 0.14)
+                }
+
+                // Subtle animated radar pulse rings from center beam icon
+                Repeater {
+                    model: 2
+                    delegate: Rectangle {
+                        required property int index
+                        readonly property real p: (root.beamPhase + index * 0.5) % 1.0
+                        readonly property real ringRadius: 28 + p * 86
+                        width: ringRadius * 2
+                        height: ringRadius * 2
+                        radius: ringRadius
+                        x: domeStage.domeCenterX - ringRadius
+                        y: (domeStage.height - 96) - ringRadius
+                        color: "transparent"
+                        border.width: 1.5
+                        border.color: Qt.rgba(root.emeraldAccent.r, root.emeraldAccent.g, root.emeraldAccent.b, (1.0 - p) * 0.22)
                     }
-                    spacing: 12
+                }
+
+                // Top-right status pill
+                Rectangle {
+                    anchors.top: parent.top
+                    anchors.right: parent.right
+                    anchors.margins: 16
+                    implicitHeight: 26
+                    implicitWidth: statusPillRow.implicitWidth + 18
+                    radius: 13
+                    color: root.emeraldContainer
 
                     RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 8
+                        id: statusPillRow
+                        anchors.centerIn: parent
+                        spacing: 6
                         Rectangle {
-                            width: 9
-                            height: 9
-                            radius: 4.5
-                            color: root.emeraldAccent
+                            width: 7
+                            height: 7
+                            radius: 3.5
+                            color: bubbleRepeater.count > 0 ? root.emeraldAccent : "#F4B41A"
                         }
                         Controls.Label {
-                            text: i18nc("@title", "NEARBY BEAM")
-                            font.bold: true
+                            text: bubbleRepeater.count > 0
+                                  ? i18nc("@info", "%1 Nearby", bubbleRepeater.count)
+                                  : i18nc("@info", "Ready to Beam")
                             font.pixelSize: 11
-                            font.letterSpacing: 1.1
-                            color: root.emeraldAccent
-                            Layout.fillWidth: true
-                        }
-                        Rectangle {
-                            implicitHeight: 24
-                            implicitWidth: radarStatusLbl.implicitWidth + 18
-                            radius: 12
-                            color: root.emeraldContainer
-                            Controls.Label {
-                                id: radarStatusLbl
-                                anchors.centerIn: parent
-                                text: bubbleRepeater.count > 0
-                                      ? i18nc("@info", "%1 Nearby", bubbleRepeater.count)
-                                      : i18nc("@info", "Scanning LAN")
-                                font.pixelSize: 11
-                                font.bold: true
-                                color: root.isDark ? "#C8F5E4" : "#0E3F2F"
-                            }
+                            font.bold: true
+                            color: root.isDark ? "#C8F5E4" : "#0E3F2F"
                         }
                     }
+                }
 
-                    Flow {
-                        Layout.fillWidth: true
-                        spacing: 14
-                        Layout.alignment: Qt.AlignHCenter
+                // Floating circular device bubbles positioned along the upper arc
+                Item {
+                    anchors.fill: parent
 
-                        Repeater {
-                            id: bubbleRepeater
-                            model: radarProxyModel
-                            delegate: Item {
-                                width: 88
-                                height: bubbleCol.implicitHeight + 8
+                    readonly property int maxDevices: Math.min(bubbleRepeater.count, 4)
+                    readonly property var slotAnglesDeg: {
+                        const total = maxDevices + 1;
+                        if (total === 1) return [-90];
+                        if (total === 2) return [-122, -58];
+                        if (total === 3) return [-132, -90, -48];
+                        if (total === 4) return [-140, -106, -74, -40];
+                        return [-145, -118, -90, -62, -35];
+                    }
 
-                                readonly property bool isConnected: model.status === (DevicesModel.Reachable | DevicesModel.Paired)
-                                readonly property bool isReachable: (model.status & DevicesModel.Reachable) !== 0
-                                readonly property color ringColor: isConnected ? root.emeraldAccent : (isReachable ? "#E5A93C" : "#8E8E93")
+                    Repeater {
+                        id: bubbleRepeater
+                        model: radarProxyModel
+                        delegate: Item {
+                            visible: index < 4
+                            width: 96
+                            height: 92
 
-                                MouseArea {
-                                    anchors.fill: parent
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        if (typeof applicationWindow === "function" && applicationWindow().openDevice) {
-                                            applicationWindow().openDevice(model.device.id(), "")
-                                        }
+                            readonly property real angleDeg: index < parent.slotAnglesDeg.length ? parent.slotAnglesDeg[index] : -90
+                            readonly property real angleRad: angleDeg * Math.PI / 180.0
+                            x: domeStage.domeCenterX + domeStage.domeRadius * Math.cos(angleRad) - width / 2
+                            y: domeStage.domeCenterY + domeStage.domeRadius * Math.sin(angleRad) - 34
+
+                            readonly property bool isConnected: model.status === (DevicesModel.Reachable | DevicesModel.Paired)
+                            readonly property bool isReachable: (model.status & DevicesModel.Reachable) !== 0
+                            readonly property color ringColor: isConnected ? root.emeraldAccent : (isReachable ? "#F4B41A" : "#8E8E93")
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (typeof applicationWindow === "function" && applicationWindow().openDevice) {
+                                        applicationWindow().openDevice(model.device.id(), "")
                                     }
                                 }
+                            }
 
-                                ColumnLayout {
-                                    id: bubbleCol
-                                    anchors.centerIn: parent
-                                    width: parent.width
-                                    spacing: 6
+                            ColumnLayout {
+                                anchors.top: parent.top
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                width: parent.width
+                                spacing: 6
+
+                                // Soft outer shadow halo
+                                Item {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    width: 64
+                                    height: 64
 
                                     Rectangle {
-                                        Layout.alignment: Qt.AlignHCenter
-                                        width: 56
-                                        height: 56
-                                        radius: 28
-                                        color: isConnected ? root.emeraldContainer : (root.isDark ? "#2B2B2F" : "#E5DFD2")
-                                        border.width: 2
-                                        border.color: ringColor
+                                        anchors.centerIn: parent
+                                        anchors.verticalCenterOffset: 3
+                                        width: 62
+                                        height: 62
+                                        radius: 31
+                                        color: Qt.rgba(0, 0, 0, root.isDark ? 0.35 : 0.08)
+                                    }
+
+                                    Rectangle {
+                                        anchors.centerIn: parent
+                                        width: 60
+                                        height: 60
+                                        radius: 30
+                                        color: root.bubbleBg
+                                        border.width: isConnected ? 2 : 1.5
+                                        border.color: isConnected ? ringColor : root.borderSubtle
 
                                         Kirigami.Icon {
                                             anchors.centerIn: parent
@@ -212,7 +236,7 @@ Kirigami.Page {
                                             width: 14
                                             height: 14
                                             radius: 7
-                                            color: root.isDark ? "#242427" : "#F7F4EC"
+                                            color: root.bubbleBg
                                             Rectangle {
                                                 anchors.centerIn: parent
                                                 width: 9
@@ -222,156 +246,141 @@ Kirigami.Page {
                                             }
                                         }
                                     }
+                                }
 
-                                    Controls.Label {
-                                        Layout.fillWidth: true
-                                        text: model.name
-                                        font.pixelSize: 12
-                                        font.bold: true
-                                        horizontalAlignment: Text.AlignHCenter
-                                        wrapMode: Text.WordWrap
-                                        maximumLineCount: 2
-                                        elide: Text.ElideRight
+                                Controls.Label {
+                                    Layout.fillWidth: true
+                                    text: model.name
+                                    font.pixelSize: 12
+                                    font.weight: Font.SemiBold
+                                    horizontalAlignment: Text.AlignHCenter
+                                    elide: Text.ElideRight
+                                    maximumLineCount: 1
+                                }
+                            }
+                        }
+                    }
+
+                    // "+" Add / Pair QR bubble on the right side of the arc
+                    Item {
+                        width: 96
+                        height: 92
+                        readonly property int slotIdx: parent.slotAnglesDeg.length - 1
+                        readonly property real angleDeg: slotIdx >= 0 ? parent.slotAnglesDeg[slotIdx] : -58
+                        readonly property real angleRad: angleDeg * Math.PI / 180.0
+                        x: domeStage.domeCenterX + domeStage.domeRadius * Math.cos(angleRad) - width / 2
+                        y: domeStage.domeCenterY + domeStage.domeRadius * Math.sin(angleRad) - 34
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                root.activeTab = 1
+                                qrPairingHelper.refresh()
+                                mainScroll.contentY = Math.max(0, qrCard.y - 16)
+                            }
+                        }
+
+                        ColumnLayout {
+                            anchors.top: parent.top
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: parent.width
+                            spacing: 6
+
+                            Item {
+                                Layout.alignment: Qt.AlignHCenter
+                                width: 64
+                                height: 64
+
+                                Rectangle {
+                                    anchors.centerIn: parent
+                                    anchors.verticalCenterOffset: 3
+                                    width: 62
+                                    height: 62
+                                    radius: 31
+                                    color: Qt.rgba(0, 0, 0, root.isDark ? 0.35 : 0.08)
+                                }
+
+                                Rectangle {
+                                    anchors.centerIn: parent
+                                    width: 60
+                                    height: 60
+                                    radius: 30
+                                    color: root.bubbleBg
+                                    border.width: 1.5
+                                    border.color: Qt.rgba(root.emeraldAccent.r, root.emeraldAccent.g, root.emeraldAccent.b, 0.50)
+
+                                    Kirigami.Icon {
+                                        anchors.centerIn: parent
+                                        source: "qrc:/icons/kdeconnect/ui/add-plus.svg"
+                                        isMask: true
+                                        color: root.emeraldAccent
+                                        implicitWidth: 26
+                                        implicitHeight: 26
                                     }
                                 }
                             }
-                        }
-                    }
 
-                    Controls.Label {
-                        visible: bubbleRepeater.count === 0
-                        Layout.fillWidth: true
-                        text: i18nc("@info", "Looking for phones & PCs on your Wi-Fi...")
-                        font.pixelSize: 12
-                        opacity: 0.68
-                        horizontalAlignment: Text.AlignHCenter
-                        wrapMode: Text.WordWrap
-                    }
-
-                    // Central Energy Beam
-                    Item {
-                        Layout.fillWidth: true
-                        height: 56
-
-                        Rectangle {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            anchors.top: parent.top
-                            anchors.bottom: parent.bottom
-                            width: 12
-                            radius: 6
-                            gradient: Gradient {
-                                GradientStop { position: 0.0; color: Qt.rgba(root.emeraldAccent.r, root.emeraldAccent.g, root.emeraldAccent.b, 0.08) }
-                                GradientStop { position: 0.5; color: Qt.rgba(root.emeraldAccent.r, root.emeraldAccent.g, root.emeraldAccent.b, 0.34) }
-                                GradientStop { position: 1.0; color: Qt.rgba(root.emeraldAccent.r, root.emeraldAccent.g, root.emeraldAccent.b, 0.12) }
-                            }
-                        }
-
-                        Rectangle {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            anchors.top: parent.top
-                            anchors.bottom: parent.bottom
-                            width: 3
-                            radius: 1.5
-                            color: root.emeraldAccent
-                        }
-
-                        Rectangle {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            y: (parent.height - height) * (1.0 - root.beamPhase)
-                            width: 12
-                            height: 12
-                            radius: 6
-                            color: "#FFFFFF"
-                            border.width: 2.5
-                            border.color: root.emeraldAccent
-                        }
-                    }
-
-                    // Origin PC Pill
-                    Rectangle {
-                        Layout.alignment: Qt.AlignHCenter
-                        implicitHeight: 30
-                        implicitWidth: originRow.implicitWidth + 24
-                        radius: 15
-                        color: root.isDark ? "#2B2B2F" : "#E5DFD2"
-                        border.width: 1
-                        border.color: Qt.rgba(root.emeraldAccent.r, root.emeraldAccent.g, root.emeraldAccent.b, 0.45)
-
-                        RowLayout {
-                            id: originRow
-                            anchors.centerIn: parent
-                            spacing: 6
-                            Rectangle {
-                                width: 8
-                                height: 8
-                                radius: 4
-                                color: root.emeraldAccent
-                            }
                             Controls.Label {
-                                text: i18nc("@info", "This PC • Ready to Beam")
+                                Layout.fillWidth: true
+                                text: i18nc("@action:button", "Pair QR")
                                 font.pixelSize: 12
-                                font.bold: true
-                            }
-                        }
-                    }
-
-                    // Material Pill Bar
-                    Rectangle {
-                        Layout.alignment: Qt.AlignHCenter
-                        implicitHeight: 42
-                        implicitWidth: pillRow.implicitWidth + 12
-                        radius: 21
-                        color: root.isDark ? "#1C1C1F" : "#E5DFD2"
-                        border.width: 1
-                        border.color: root.isDark ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(0, 0, 0, 0.08)
-
-                        RowLayout {
-                            id: pillRow
-                            anchors.centerIn: parent
-                            spacing: 4
-
-                            Rectangle {
-                                implicitHeight: 32
-                                implicitWidth: beamPillLbl.implicitWidth + 24
-                                radius: 16
-                                color: root.emeraldContainer
-                                Controls.Label {
-                                    id: beamPillLbl
-                                    anchors.centerIn: parent
-                                    text: i18nc("@action:button", "Beam")
-                                    font.pixelSize: 12
-                                    font.bold: true
-                                    color: root.isDark ? "#C8F5E4" : "#0E3F2F"
-                                }
-                            }
-
-                            Controls.ToolButton {
-                                text: i18nc("@action:button", "Scan")
-                                icon.name: "view-refresh-symbolic"
-                                display: Controls.AbstractButton.TextBesideIcon
-                                onClicked: DaemonDbusInterface.forceOnNetworkChange()
-                            }
-
-                            Controls.ToolButton {
-                                text: i18nc("@action:button", "New QR")
-                                icon.name: "view-barcode-qr"
-                                display: Controls.AbstractButton.TextBesideIcon
-                                onClicked: qrPairingHelper.refresh()
+                                font.weight: Font.SemiBold
+                                opacity: 0.78
+                                horizontalAlignment: Text.AlignHCenter
                             }
                         }
                     }
                 }
+
+                // Centered Emerald Beam/Radar Icon + Title + Subtitle inside the dome
+                ColumnLayout {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: 22
+                    width: parent.width - 48
+                    spacing: 4
+
+                    Kirigami.Icon {
+                        Layout.alignment: Qt.AlignHCenter
+                        source: "qrc:/icons/kdeconnect/ui/beam.svg"
+                        isMask: true
+                        color: root.emeraldAccent
+                        implicitWidth: 42
+                        implicitHeight: 42
+                    }
+
+                    Controls.Label {
+                        Layout.fillWidth: true
+                        Layout.topMargin: 4
+                        text: i18nc("@title", "Sync Beam")
+                        font.pixelSize: 20
+                        font.bold: true
+                        horizontalAlignment: Text.AlignHCenter
+                    }
+
+                    Controls.Label {
+                        Layout.fillWidth: true
+                        text: bubbleRepeater.count > 0
+                              ? i18nc("@info", "Click a nearby device bubble to beam files, or pair a new device")
+                              : i18nc("@info", "Scan the QR code below with Sync on Android, or click + to pair")
+                        font.pixelSize: 12
+                        opacity: 0.70
+                        horizontalAlignment: Text.AlignHCenter
+                        wrapMode: Text.WordWrap
+                    }
+                }
             }
 
-            // Pair via QR Code Card (Dual Wi-Fi + Bluetooth) — placed first so it's visible immediately
+            // Pair via QR Code Card (Dual Wi-Fi + Bluetooth)
             Rectangle {
+                id: qrCard
                 Layout.fillWidth: true
-                Layout.topMargin: 4
                 implicitHeight: qrCardCol.implicitHeight + 36
-                radius: 20
-                color: root.isDark ? Qt.rgba(36 / 255, 36 / 255, 39 / 255, 0.88) : Qt.rgba(247 / 255, 244 / 255, 236 / 255, 0.90)
-                border.width: 1
-                border.color: root.isDark ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.07)
+                radius: 24
+                color: root.cardBg
+                border.width: root.activeTab === 1 ? 1.5 : 1
+                border.color: root.activeTab === 1 ? root.emeraldAccent : root.borderSubtle
 
                 ColumnLayout {
                     id: qrCardCol
@@ -387,10 +396,10 @@ Kirigami.Page {
                         Layout.fillWidth: true
                         spacing: 10
                         Rectangle {
-                            width: 10
-                            height: 10
-                            radius: 5
-                            color: "#49B694"
+                            width: 9
+                            height: 9
+                            radius: 4.5
+                            color: root.emeraldAccent
                         }
                         Controls.Label {
                             text: i18nc("@title", "Pair via QR Code")
@@ -400,14 +409,15 @@ Kirigami.Page {
                         }
                         Controls.ToolButton {
                             text: i18nc("@action:button", "Refresh")
-                            icon.name: "view-refresh-symbolic"
                             display: Controls.AbstractButton.TextBesideIcon
+                            icon.source: "qrc:/icons/kdeconnect/ui/refresh.svg"
+                            icon.color: Kirigami.Theme.textColor
                             onClicked: qrPairingHelper.refresh()
                         }
                     }
 
                     Controls.Label {
-                        text: i18nc("@info", "Open Sync on Android and tap \"Scan QR to Pair\" for instant Wi-Fi & Bluetooth pairing.")
+                        text: i18nc("@info", "Open Sync on Android and tap \"Pair QR\" for instant Wi-Fi & Bluetooth pairing.")
                         font.pixelSize: 12
                         wrapMode: Text.WordWrap
                         opacity: 0.74
@@ -416,20 +426,20 @@ Kirigami.Page {
 
                     Rectangle {
                         Layout.alignment: Qt.AlignHCenter
-                        width: 212
-                        height: 212
-                        radius: 16
+                        width: 204
+                        height: 204
+                        radius: 18
                         color: "#FFFFFF"
                         border.width: 1
-                        border.color: root.isDark ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(0, 0, 0, 0.08)
+                        border.color: root.borderSubtle
 
                         Image {
                             id: qrImage
                             anchors.centerIn: parent
-                            width: 192
-                            height: 192
-                            sourceSize.width: 192
-                            sourceSize.height: 192
+                            width: 184
+                            height: 184
+                            sourceSize.width: 184
+                            sourceSize.height: 184
                             source: "image://qrcode/pair?rev=" + root.qrRevision
                             smooth: false
                             cache: false
@@ -443,7 +453,7 @@ Kirigami.Page {
 
                         Rectangle {
                             Layout.fillWidth: true
-                            implicitHeight: 32
+                            implicitHeight: 34
                             radius: 10
                             color: root.isDark ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(0, 0, 0, 0.04)
 
@@ -467,7 +477,7 @@ Kirigami.Page {
 
                         Rectangle {
                             Layout.fillWidth: true
-                            implicitHeight: 32
+                            implicitHeight: 34
                             radius: 10
                             color: root.isDark ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(0, 0, 0, 0.04)
 
@@ -495,7 +505,7 @@ Kirigami.Page {
                         visible: Qt.platform.os === "windows"
                         text: i18nc("@action:button", "Allow Windows Firewall (Ports 1714–1764)")
                         Layout.fillWidth: true
-                        implicitHeight: 34
+                        implicitHeight: 36
                         onClicked: {
                             const ok = qrPairingHelper.configureWindowsFirewall()
                             if (ok) {
@@ -508,14 +518,18 @@ Kirigami.Page {
                         }
 
                         background: Rectangle {
-                            radius: 10
-                            color: firewallBtn.pressed ? Qt.rgba(0.29, 0.71, 0.58, 0.28) : Qt.rgba(0.29, 0.71, 0.58, 0.14)
+                            radius: 12
+                            color: firewallBtn.pressed
+                                   ? Qt.rgba(root.emeraldAccent.r, root.emeraldAccent.g, root.emeraldAccent.b, 0.28)
+                                   : (firewallBtn.hovered
+                                      ? Qt.rgba(root.emeraldAccent.r, root.emeraldAccent.g, root.emeraldAccent.b, 0.20)
+                                      : Qt.rgba(root.emeraldAccent.r, root.emeraldAccent.g, root.emeraldAccent.b, 0.12))
                             border.width: 1
-                            border.color: Qt.rgba(0.29, 0.71, 0.58, 0.4)
+                            border.color: Qt.rgba(root.emeraldAccent.r, root.emeraldAccent.g, root.emeraldAccent.b, 0.42)
                         }
                         contentItem: Controls.Label {
                             text: firewallBtn.text
-                            font.pixelSize: 11
+                            font.pixelSize: 12
                             font.bold: true
                             horizontalAlignment: Text.AlignHCenter
                             verticalAlignment: Text.AlignVCenter
@@ -529,7 +543,103 @@ Kirigami.Page {
                         font.pixelSize: 11
                         wrapMode: Text.WordWrap
                         horizontalAlignment: Text.AlignHCenter
-                        color: root.firewallStatusError ? "#FF453A" : "#34C759"
+                        color: root.firewallStatusError ? "#E63946" : root.emeraldAccent
+                    }
+                }
+            }
+        }
+    }
+
+    // Material 3 Bottom Pill Navigation Bar
+    footer: Rectangle {
+        height: 74
+        color: root.cardBg
+
+        Rectangle {
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: 1
+            color: root.borderSubtle
+        }
+
+        RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: 16
+            anchors.rightMargin: 16
+            spacing: 8
+
+            Repeater {
+                model: [
+                    { label: i18nc("@action:button", "Beam"), icon: "qrc:/icons/kdeconnect/ui/beam.svg" },
+                    { label: i18nc("@action:button", "Pair QR"), icon: "qrc:/icons/kdeconnect/ui/qr.svg" },
+                    { label: i18nc("@action:button", "Scan"), icon: "qrc:/icons/kdeconnect/ui/refresh.svg" },
+                    { label: i18nc("@action:button", "Settings"), icon: "qrc:/icons/kdeconnect/ui/settings.svg" }
+                ]
+                delegate: Item {
+                    required property int index
+                    required property var modelData
+                    readonly property bool isSelected: root.activeTab === index
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+
+                    MouseArea {
+                        id: tabMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (index === 0) {
+                                root.activeTab = 0
+                                mainScroll.contentY = 0
+                            } else if (index === 1) {
+                                root.activeTab = 1
+                                qrPairingHelper.refresh()
+                                mainScroll.contentY = Math.max(0, qrCard.y - 16)
+                            } else if (index === 2) {
+                                root.activeTab = 2
+                                DaemonDbusInterface.forceOnNetworkChange()
+                            } else if (index === 3) {
+                                if (typeof applicationWindow === "function" && applicationWindow().openSettings) {
+                                    applicationWindow().openSettings()
+                                }
+                            }
+                        }
+                    }
+
+                    ColumnLayout {
+                        anchors.centerIn: parent
+                        spacing: 4
+
+                        Rectangle {
+                            Layout.alignment: Qt.AlignHCenter
+                            width: 60
+                            height: 30
+                            radius: 15
+                            color: isSelected
+                                   ? root.emeraldContainer
+                                   : (tabMa.containsMouse
+                                      ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.06)
+                                      : "transparent")
+
+                            Kirigami.Icon {
+                                anchors.centerIn: parent
+                                source: modelData.icon
+                                isMask: true
+                                color: isSelected ? root.emeraldAccent : Kirigami.Theme.textColor
+                                opacity: isSelected ? 1.0 : 0.72
+                                implicitWidth: 20
+                                implicitHeight: 20
+                            }
+                        }
+
+                        Controls.Label {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: modelData.label
+                            font.pixelSize: 11
+                            font.weight: isSelected ? Font.Bold : Font.Medium
+                            opacity: isSelected ? 1.0 : 0.72
+                        }
                     }
                 }
             }

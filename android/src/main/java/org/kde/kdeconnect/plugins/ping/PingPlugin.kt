@@ -70,6 +70,7 @@ class PingPlugin : Plugin() {
             .setContentIntent(resultPendingIntent)
             .setTicker(message)
             .setSmallIcon(R.drawable.ic_notification)
+            .setColor(NotificationHelper.syncColor(context))
             .setAutoCancel(true)
             .setDefaults(Notification.DEFAULT_ALL)
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))

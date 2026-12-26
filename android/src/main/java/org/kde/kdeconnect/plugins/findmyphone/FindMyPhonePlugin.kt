@@ -163,6 +163,7 @@ class FindMyPhonePlugin : Plugin() {
     private fun createNotification(pendingIntent: PendingIntent) {
         val notification = NotificationCompat.Builder(context, NotificationHelper.Channels.HIGHPRIORITY)
             .setSmallIcon(R.drawable.ic_notification)
+            .setColor(NotificationHelper.syncColor(context))
             .setOngoing(true)
             .setFullScreenIntent(pendingIntent, true)
             .setDeleteIntent(pendingIntent)

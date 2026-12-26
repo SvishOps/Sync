@@ -308,6 +308,7 @@ class Device : PacketReceiver {
             .setContentText(res.getString(R.string.pairing_verification_code, verificationKey))
             .setTicker(res.getString(R.string.pair_requested))
             .setSmallIcon(R.drawable.ic_notification)
+            .setColor(NotificationHelper.syncColor(context))
             .setContentIntent(pendingIntent)
             .addAction(R.drawable.ic_accept_pairing_24dp, res.getString(R.string.pairing_accept), acceptedPendingIntent)
             .addAction(R.drawable.ic_reject_pairing_24dp, res.getString(R.string.pairing_reject), rejectedPendingIntent)

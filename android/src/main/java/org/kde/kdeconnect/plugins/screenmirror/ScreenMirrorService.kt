@@ -66,6 +66,7 @@ class ScreenMirrorService : Service() {
             .setContentTitle(getString(R.string.kde_connect))
             .setContentText(getString(R.string.pref_plugin_screenmirror_desc))
             .setSmallIcon(R.drawable.ic_notification)
+            .setColor(NotificationHelper.syncColor(this))
             .setOngoing(true)
             .addAction(0, getString(R.string.cancel), stopPendingIntent)
             .build()

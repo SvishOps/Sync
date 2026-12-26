@@ -6,6 +6,8 @@
 
 package org.kde.kdeconnect.ui.compose.screen.pairing
 
+import android.annotation.SuppressLint
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -18,11 +20,11 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,16 +32,17 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -49,6 +52,9 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,7 +62,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -66,6 +71,7 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.kde.kdeconnect.extensions.safeDrawingBottomPadding
@@ -74,6 +80,9 @@ import org.kde.kdeconnect.ui.compose.components.KdeThemePreviews
 import org.kde.kdeconnect.ui.compose.components.SectionHeader
 import org.kde.kdeconnect.ui.compose.model.device.DeviceUiModel
 import org.kde.kdeconnect_tp.R
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 @Composable
 fun PairingScreen(
@@ -83,7 +92,8 @@ fun PairingScreen(
     onNotificationSettingsClick: () -> Unit = {},
     onLocalNetworkPermissionClick: () -> Unit = {},
     onScanQrClick: () -> Unit = {},
-    onRefresh: () -> Unit = {}
+    onRefresh: () -> Unit = {},
+    onSettingsClick: () -> Unit = {}
 ) {
     val lazyListState = rememberLazyListState()
     val pullRefreshState = rememberPullToRefreshState()
@@ -97,7 +107,8 @@ fun PairingScreen(
         onNotificationSettingsClick = onNotificationSettingsClick,
         onLocalNetworkPermissionClick = onLocalNetworkPermissionClick,
         onScanQrClick = onScanQrClick,
-        onRefresh = onRefresh
+        onRefresh = onRefresh,
+        onSettingsClick = onSettingsClick
     )
 }
 
@@ -111,9 +122,11 @@ private fun PairingScreenContent(
     onNotificationSettingsClick: () -> Unit,
     onLocalNetworkPermissionClick: () -> Unit,
     onScanQrClick: () -> Unit = {},
-    onRefresh: () -> Unit = {}
+    onRefresh: () -> Unit = {},
+    onSettingsClick: () -> Unit = {}
 ) {
     val bottomInset = safeDrawingBottomPadding().calculateBottomPadding()
+    var selectedTab by remember { mutableIntStateOf(0) }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -136,20 +149,17 @@ private fun PairingScreenContent(
                     state = lazyListState
                 ) {
                     item {
-                        NearbyBeamRadarCard(
+                        AirDropBeamDomeHero(
                             connected = uiState.connected,
                             available = uiState.available,
-                            onDeviceClick = onClick
+                            isRefreshing = uiState.isRefreshing,
+                            onDeviceClick = onClick,
+                            onAddPairClick = onScanQrClick
                         )
-                        Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
                     }
 
-                    item {
-                        ScanQrHeroCard(onClick = onScanQrClick)
-                        Spacer(modifier = Modifier.height(8.dp))
-                    }
-
-                    // Explanations
+                    // Permission & network status banners
                     item {
                         PairingExplanations(
                             uiState = uiState,
@@ -213,218 +223,226 @@ private fun PairingScreenContent(
                 }
             }
 
-            // Material 3 Floating Pill Bar (Nearby Beam quick navigation)
-            RadarBottomPillBar(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(horizontal = 20.dp, vertical = 12.dp)
-                    .padding(bottom = bottomInset),
-                onScanQrClick = onScanQrClick,
-                onRefresh = onRefresh
+            // Material 3 Bottom Pill Navigation Bar
+            SyncBottomPillBar(
+                modifier = Modifier.align(Alignment.BottomCenter),
+                bottomInset = bottomInset,
+                selectedIndex = selectedTab,
+                onSelect = { idx ->
+                    when (idx) {
+                        0 -> selectedTab = 0
+                        1 -> {
+                            selectedTab = 0
+                            onScanQrClick()
+                        }
+                        2 -> {
+                            selectedTab = 2
+                            onRefresh()
+                        }
+                        3 -> {
+                            onSettingsClick()
+                        }
+                    }
+                }
             )
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@SuppressLint("UnusedBoxWithConstraintsScope")
 @Composable
-private fun NearbyBeamRadarCard(
+private fun AirDropBeamDomeHero(
     connected: List<DeviceUiModel>,
     available: List<DeviceUiModel>,
-    onDeviceClick: (String) -> Unit
+    isRefreshing: Boolean,
+    onDeviceClick: (String) -> Unit,
+    onAddPairClick: () -> Unit
 ) {
-    val allNearby = connected + available
+    val allNearby = (connected + available).take(4)
     val primaryColor = MaterialTheme.colorScheme.primary
-    val infiniteTransition = rememberInfiniteTransition(label = "beamRadar")
-    val beamPhase by infiniteTransition.animateFloat(
+    val primaryContainer = MaterialTheme.colorScheme.primaryContainer
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val infiniteTransition = rememberInfiniteTransition(label = "beamDome")
+    val pulse by infiniteTransition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2200, easing = LinearEasing),
+            animation = tween(durationMillis = 2800, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
-        label = "beamPhase"
+        label = "domePulse"
     )
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(26.dp),
-        color = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(28.dp),
+        color = surfaceColor,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
-        Column(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 18.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .height(332.dp)
+                .clip(RoundedCornerShape(28.dp))
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(9.dp)
-                            .clip(CircleShape)
-                            .background(primaryColor)
-                    )
-                    Text(
-                        text = "NEARBY BEAM",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.1.sp,
-                        color = primaryColor
-                    )
-                }
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = MaterialTheme.colorScheme.primaryContainer
-                ) {
-                    Text(
-                        text = if (connected.isNotEmpty()) "${connected.size} Connected" else "Scanning LAN",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+            val containerWidth = maxWidth
+            val containerHeight = maxHeight
+
+            // Soft semi-circular dome anchored at the bottom center
+            val domeCenterX = containerWidth / 2
+            val domeCenterY = containerHeight + 24.dp
+            val domeRadius = minOf(containerWidth * 0.56f, 224.dp)
+
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val cx = domeCenterX.toPx()
+                val cy = domeCenterY.toPx()
+                val r = domeRadius.toPx()
+
+                // Soft emerald-mint dome wash anchored at bottom
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            primaryContainer.copy(alpha = 0.85f),
+                            primaryContainer.copy(alpha = 0.42f),
+                            primaryContainer.copy(alpha = 0.16f)
+                        ),
+                        center = Offset(cx, cy - r * 0.35f),
+                        radius = r * 1.15f
+                    ),
+                    radius = r,
+                    center = Offset(cx, cy)
+                )
+
+                // Subtle hairline outer arc
+                drawCircle(
+                    color = primaryColor.copy(alpha = 0.12f),
+                    radius = r,
+                    center = Offset(cx, cy),
+                    style = Stroke(width = 1.2.dp.toPx())
+                )
+
+                // Animated subtle radar ripple expanding from center beam icon
+                val iconCenterY = (containerHeight - 108.dp).toPx()
+                listOf(0f, 0.5f).forEach { phaseOffset ->
+                    val p = (pulse + phaseOffset) % 1f
+                    drawCircle(
+                        color = primaryColor.copy(alpha = (1f - p) * 0.18f),
+                        radius = 28.dp.toPx() + p * 84.dp.toPx(),
+                        center = Offset(cx, iconCenterY),
+                        style = Stroke(width = 1.5.dp.toPx())
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            // Status chip at top-right
+            Surface(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(14.dp),
+                shape = RoundedCornerShape(50),
+                color = primaryContainer.copy(alpha = 0.9f)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(7.dp)
+                            .clip(CircleShape)
+                            .background(if (connected.isNotEmpty()) primaryColor else Color(0xFFE5A93C))
+                    )
+                    Text(
+                        text = when {
+                            isRefreshing -> "Scanning…"
+                            connected.isNotEmpty() -> "${connected.size} Connected"
+                            available.isNotEmpty() -> "${available.size} Nearby"
+                            else -> "Ready to Beam"
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
+            }
 
-            // Device Bubbles Row (Connected + Available)
-            if (allNearby.isEmpty()) {
+            // Bubbles distributed symmetrically along the upper dome arc
+            // Total slots = nearby devices + 1 ("+" Pair QR bubble)
+            val totalBubbles = allNearby.size + 1
+            val bubbleSize = 62.dp
+            val slotAnglesDeg: List<Double> = when (totalBubbles) {
+                1 -> listOf(-90.0)
+                2 -> listOf(-124.0, -56.0)
+                3 -> listOf(-134.0, -90.0, -46.0)
+                4 -> listOf(-142.0, -108.0, -72.0, -38.0)
+                else -> listOf(-146.0, -118.0, -90.0, -62.0, -34.0)
+            }
+
+            allNearby.forEachIndexed { idx, device ->
+                val angleRad = slotAnglesDeg[idx] * PI / 180.0
+                val bx: Dp = domeCenterX + (domeRadius * cos(angleRad).toFloat()) - (44.dp)
+                val by: Dp = domeCenterY + (domeRadius * sin(angleRad).toFloat()) - (bubbleSize / 2)
+                FloatingArcDeviceBubble(
+                    modifier = Modifier.offset(x = bx, y = by),
+                    device = device,
+                    bubbleSize = bubbleSize,
+                    onClick = { onDeviceClick(device.id) }
+                )
+            }
+
+            // "+" Add / Pair QR bubble on the arc
+            val addAngleRad = slotAnglesDeg.last() * PI / 180.0
+            val addX: Dp = domeCenterX + (domeRadius * cos(addAngleRad).toFloat()) - 44.dp
+            val addY: Dp = domeCenterY + (domeRadius * sin(addAngleRad).toFloat()) - (bubbleSize / 2)
+            FloatingArcAddBubble(
+                modifier = Modifier.offset(x = addX, y = addY),
+                bubbleSize = bubbleSize,
+                onClick = onAddPairClick
+            )
+
+            // Centered emerald beam/radar icon + title + subtitle anchored inside dome
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(horizontal = 24.dp, vertical = 22.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_nearby_beam_24dp),
+                    contentDescription = null,
+                    tint = primaryColor,
+                    modifier = Modifier.size(44.dp)
+                )
+                Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Looking for nearby PCs & phones on your Wi-Fi...",
+                    text = "Sync Beam",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(3.dp))
+                Text(
+                    text = if (allNearby.isEmpty()) {
+                        "Tap + to scan QR, or open Sync on Wi-Fi"
+                    } else {
+                        "Tap a nearby device bubble to beam anytime"
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(vertical = 10.dp)
+                    maxLines = 2
                 )
-            } else {
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    allNearby.take(6).forEach { device ->
-                        DeviceBubble(
-                            device = device,
-                            onClick = { onDeviceClick(device.id) }
-                        )
-                    }
-                }
-            }
-
-            // Central Energy Beam connecting bubbles down to This Device
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(68.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val centerX = size.width / 2f
-                    val topY = 4.dp.toPx()
-                    val bottomY = size.height - 4.dp.toPx()
-
-                    // Soft radial radar arcs
-                    listOf(0.45f, 0.78f).forEachIndexed { idx, radiusFactor ->
-                        val pulse = (beamPhase + idx * 0.5f) % 1f
-                        drawCircle(
-                            color = primaryColor.copy(alpha = (1f - pulse) * 0.16f),
-                            radius = size.height * (0.4f + pulse * radiusFactor),
-                            center = Offset(centerX, bottomY),
-                            style = Stroke(width = 1.5.dp.toPx())
-                        )
-                    }
-
-                    // Outer beam glow
-                    drawLine(
-                        brush = Brush.verticalGradient(
-                            colors = listOf(
-                                primaryColor.copy(alpha = 0.08f),
-                                primaryColor.copy(alpha = 0.36f),
-                                primaryColor.copy(alpha = 0.12f)
-                            ),
-                            startY = topY,
-                            endY = bottomY
-                        ),
-                        start = Offset(centerX, topY),
-                        end = Offset(centerX, bottomY),
-                        strokeWidth = 14.dp.toPx(),
-                        cap = StrokeCap.Round
-                    )
-
-                    // Core beam
-                    drawLine(
-                        brush = Brush.verticalGradient(
-                            colors = listOf(
-                                primaryColor.copy(alpha = 0.35f),
-                                primaryColor,
-                                primaryColor.copy(alpha = 0.45f)
-                            ),
-                            startY = topY,
-                            endY = bottomY
-                        ),
-                        start = Offset(centerX, topY),
-                        end = Offset(centerX, bottomY),
-                        strokeWidth = 3.dp.toPx(),
-                        cap = StrokeCap.Round
-                    )
-
-                    // Traveling energy orb
-                    val orbY = bottomY - (bottomY - topY) * beamPhase
-                    drawCircle(
-                        color = primaryColor.copy(alpha = 0.35f),
-                        radius = 8.dp.toPx(),
-                        center = Offset(centerX, orbY)
-                    )
-                    drawCircle(
-                        color = Color.White.copy(alpha = 0.92f),
-                        radius = 3.5.dp.toPx(),
-                        center = Offset(centerX, orbY)
-                    )
-                }
-            }
-
-            // Local Device Origin Pill
-            Surface(
-                shape = RoundedCornerShape(50),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                border = BorderStroke(1.dp, primaryColor.copy(alpha = 0.35f))
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(primaryColor)
-                    )
-                    Text(
-                        text = "This Device • Ready to Beam",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
             }
         }
     }
 }
 
 @Composable
-private fun DeviceBubble(
+private fun FloatingArcDeviceBubble(
+    modifier: Modifier = Modifier,
     device: DeviceUiModel,
+    bubbleSize: Dp,
     onClick: () -> Unit
 ) {
     val ringColor = when {
@@ -434,43 +452,44 @@ private fun DeviceBubble(
     }
 
     Column(
-        modifier = Modifier
-            .widthIn(min = 76.dp, max = 96.dp)
-            .clip(RoundedCornerShape(18.dp))
+        modifier = modifier
+            .width(88.dp)
+            .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
-            .padding(vertical = 6.dp, horizontal = 4.dp),
+            .padding(vertical = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(contentAlignment = Alignment.BottomEnd) {
-            Box(
-                modifier = Modifier
-                    .size(58.dp)
-                    .clip(CircleShape)
-                    .background(
-                        if (device.isPaired && device.isReachable) MaterialTheme.colorScheme.primaryContainer
-                        else MaterialTheme.colorScheme.surfaceContainerHigh
-                    )
-                    .border(2.dp, ringColor, CircleShape),
-                contentAlignment = Alignment.Center
+            Surface(
+                modifier = Modifier.size(bubbleSize),
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                shadowElevation = 6.dp,
+                border = BorderStroke(
+                    width = 2.dp,
+                    color = if (device.isPaired && device.isReachable) ringColor else MaterialTheme.colorScheme.outlineVariant
+                )
             ) {
-                if (device.icon > 0) {
-                    Image(
-                        imageVector = ImageVector.vectorResource(id = device.icon),
-                        contentDescription = device.name,
-                        colorFilter = ColorFilter.tint(
-                            if (device.isPaired && device.isReachable) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.onSurface
-                        ),
-                        modifier = Modifier.size(28.dp)
-                    )
+                Box(contentAlignment = Alignment.Center) {
+                    if (device.icon > 0) {
+                        Image(
+                            imageVector = ImageVector.vectorResource(id = device.icon),
+                            contentDescription = device.name,
+                            colorFilter = ColorFilter.tint(
+                                if (device.isPaired && device.isReachable) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.onSurface
+                            ),
+                            modifier = Modifier.size(28.dp)
+                        )
+                    }
                 }
             }
             Box(
                 modifier = Modifier
-                    .size(14.dp)
+                    .size(15.dp)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.surface)
-                    .padding(2.dp)
+                    .padding(2.5.dp)
             ) {
                 Box(
                     modifier = Modifier
@@ -480,157 +499,146 @@ private fun DeviceBubble(
                 )
             }
         }
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(5.dp))
         Text(
             text = device.name,
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 2,
+            maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-            lineHeight = 15.sp
+            textAlign = TextAlign.Center
         )
     }
 }
 
 @Composable
-private fun RadarBottomPillBar(
+private fun FloatingArcAddBubble(
     modifier: Modifier = Modifier,
-    onScanQrClick: () -> Unit,
-    onRefresh: () -> Unit
+    bubbleSize: Dp,
+    onClick: () -> Unit
 ) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(32.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
-        shadowElevation = 6.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    Column(
+        modifier = modifier
+            .width(88.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Surface(
+            modifier = Modifier.size(bubbleSize),
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            shadowElevation = 6.dp,
+            border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f))
         ) {
-            // Active Radar Pill
-            Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.primaryContainer
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_wifi),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Text(
-                        text = "Beam",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                }
-            }
-
-            // Scan QR Pill Action
-            Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = Color.Transparent,
-                onClick = onScanQrClick
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_qr_code_scanner_24dp),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Text(
-                        text = "Pair QR",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            // Refresh Pill Action
-            Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = Color.Transparent,
-                onClick = onRefresh
-            ) {
-                Text(
-                    text = "Scan",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_add),
+                    contentDescription = "Pair QR",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(26.dp)
                 )
             }
         }
+        Spacer(modifier = Modifier.height(5.dp))
+        Text(
+            text = "Pair QR",
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            textAlign = TextAlign.Center
+        )
     }
 }
 
+private data class BottomPillTab(
+    val label: String,
+    @DrawableRes val iconRes: Int
+)
+
 @Composable
-private fun ScanQrHeroCard(onClick: () -> Unit) {
+private fun SyncBottomPillBar(
+    modifier: Modifier = Modifier,
+    bottomInset: Dp,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit
+) {
+    val tabs = remember {
+        listOf(
+            BottomPillTab("Beam", R.drawable.ic_nearby_beam_24dp),
+            BottomPillTab("Pair QR", R.drawable.ic_qr_code_scanner_24dp),
+            BottomPillTab("Scan", R.drawable.ic_action_refresh_24dp),
+            BottomPillTab("Settings", R.drawable.ic_settings_24dp)
+        )
+    }
+
     Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)),
-        onClick = onClick
+        modifier = modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        shadowElevation = 8.dp
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(42.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(MaterialTheme.colorScheme.primary),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_qr_code_scanner_24dp),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-            Spacer(modifier = Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Scan QR to Pair",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = "Instant Wi-Fi & Bluetooth pairing with Sync Desktop",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            Icon(
-                painter = painterResource(id = R.drawable.outline_arrow_right_24),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp)
+        Column {
+            HorizontalDivider(
+                thickness = 1.dp,
+                color = MaterialTheme.colorScheme.outlineVariant
             )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 10.dp)
+                    .padding(bottom = bottomInset),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                tabs.forEachIndexed { index, tab ->
+                    val isSelected = index == selectedIndex
+                    val interactionSource = remember { MutableInteractionSource() }
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(16.dp))
+                            .clickable(
+                                interactionSource = interactionSource,
+                                indication = null,
+                                onClick = { onSelect(index) }
+                            )
+                            .padding(vertical = 2.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .width(64.dp)
+                                .height(32.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (isSelected) MaterialTheme.colorScheme.primaryContainer
+                                    else Color.Transparent
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                painter = painterResource(id = tab.iconRes),
+                                contentDescription = tab.label,
+                                tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = tab.label,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -647,6 +655,7 @@ private fun PairingExplanations(
             PairingExplanationRow(
                 text = stringResource(id = R.string.pairing_missing_local_network_permission),
                 icon = R.drawable.ic_warning,
+                isWarning = true,
                 onClick = onLocalNetworkPermissionClick
             )
         }
@@ -655,6 +664,7 @@ private fun PairingExplanations(
             PairingExplanationRow(
                 text = stringResource(R.string.no_notifications),
                 icon = R.drawable.ic_warning,
+                isWarning = true,
                 onClick = onNotificationSettingsClick
             )
         }
@@ -673,13 +683,15 @@ private fun PairingExplanations(
             if (!uiState.isTrustedNetwork) {
                 PairingExplanationRow(
                     text = stringResource(R.string.on_non_trusted_message),
-                    icon = R.drawable.ic_warning
+                    icon = R.drawable.ic_warning,
+                    isWarning = true
                 )
             }
         } else {
             PairingExplanationRow(
                 text = stringResource(R.string.no_wifi),
                 icon = R.drawable.ic_wifi,
+                isWarning = true,
                 onClick = onWifiSettingsClick
             )
         }
@@ -690,15 +702,22 @@ private fun PairingExplanations(
 fun PairingExplanationRow(
     text: String,
     icon: Int? = null,
+    isWarning: Boolean = false,
     onClick: (() -> Unit)? = null
 ) {
+    val badgeBg = if (isWarning) Color(0xFFF4B41A).copy(alpha = 0.22f) else MaterialTheme.colorScheme.primaryContainer
+    val iconTint = if (isWarning) Color(0xFFD98200) else MaterialTheme.colorScheme.primary
+
     Surface(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        border = BorderStroke(
+            1.dp,
+            if (isWarning) Color(0xFFF4B41A).copy(alpha = 0.45f) else MaterialTheme.colorScheme.outlineVariant
+        ),
         onClick = { onClick?.invoke() },
         enabled = onClick != null
     ) {
@@ -711,15 +730,15 @@ fun PairingExplanationRow(
             if (icon != null) {
                 Box(
                     modifier = Modifier
-                        .size(34.dp)
+                        .size(36.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer),
+                        .background(badgeBg),
                     contentAlignment = Alignment.Center
                 ) {
                     Image(
                         painter = painterResource(id = icon),
                         contentDescription = null,
-                        colorFilter = ColorFilter.tint(color = MaterialTheme.colorScheme.primary),
+                        colorFilter = ColorFilter.tint(color = iconTint),
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -749,6 +768,7 @@ fun DuplicateNamesWarning() {
     PairingExplanationRow(
         text = stringResource(id = R.string.pairing_duplicate_names),
         icon = R.drawable.ic_warning,
+        isWarning = true
     )
 }
 
@@ -765,7 +785,7 @@ fun EmptyPlaceholder() {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 28.dp),
+                .padding(horizontal = 24.dp, vertical = 26.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Box(
@@ -792,7 +812,7 @@ fun EmptyPlaceholder() {
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "Open Sync on your computer on the same Wi-Fi network, or tap Scan QR to Pair above.",
+                text = "Open Sync on your computer on the same Wi-Fi network, or tap Pair QR on the arc above.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -926,21 +946,23 @@ private fun PreviewCompose() {
                 hasNotificationsPermission = true,
                 hasLocalNetworkPermission = true,
                 isTrustedNetwork = true,
-                hasDuplicateNames = true,
-                connected = emptyList(),
+                hasDuplicateNames = false,
+                connected = listOf(
+                    DeviceUiModel(
+                        id = "_2504584b_6aa2_3cd6_bd1b_5e958aa6cd21_",
+                        icon = R.drawable.ic_device_desktop_32dp,
+                        name = "DESKTOP-SvishOps",
+                        summaryRes = 0,
+                        isReachable = true,
+                        isPaired = true
+                    )
+                ),
                 available = listOf(
                     DeviceUiModel(
                         id = "_2504584b_6aa2_3cd6_bd1b_5e958aa6cd23_",
                         icon = R.drawable.ic_device_laptop_32dp,
-                        name = "Device 1",
+                        name = "Work Laptop",
                         summaryRes = 0,
-                        isReachable = true,
-                        isPaired = false
-                    ), DeviceUiModel(
-                        id = "_2504584b_6aa2_3cd6_bd1b_5e958aa6cd24_",
-                        icon = R.drawable.ic_device_desktop_32dp,
-                        name = "Device 2",
-                        summaryRes = R.string.protocol_version_newer,
                         isReachable = true,
                         isPaired = false
                     )

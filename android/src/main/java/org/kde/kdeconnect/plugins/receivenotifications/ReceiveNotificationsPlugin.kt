@@ -76,6 +76,7 @@ class ReceiveNotificationsPlugin : Plugin() {
                 .setContentIntent(resultPendingIntent)
                 .setTicker(np.getString("ticker"))
                 .setSmallIcon(R.drawable.ic_notification)
+                .setColor(NotificationHelper.syncColor(context))
                 .setLargeIcon(largeIcon)
                 .setAutoCancel(true)
                 .setLocalOnly(true) // to avoid bouncing the notification back to other kdeconnect nodes

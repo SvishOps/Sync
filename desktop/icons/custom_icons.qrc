@@ -5,5 +5,21 @@
     <file alias="kdeconnect.svg">app/sc-apps-kdeconnect.svg</file>
     <file alias="kdeconnectindicator.svg">app/sc-apps-kdeconnectindicator.svg</file>
     <file alias="kdeconnectindicatordark.svg">app/sc-apps-kdeconnectindicatordark.svg</file>
+    <file alias="ui/beam.svg">ui/beam.svg</file>
+    <file alias="ui/send-file.svg">ui/send-file.svg</file>
+    <file alias="ui/clipboard.svg">ui/clipboard.svg</file>
+    <file alias="ui/ring.svg">ui/ring.svg</file>
+    <file alias="ui/mirror.svg">ui/mirror.svg</file>
+    <file alias="ui/remote.svg">ui/remote.svg</file>
+    <file alias="ui/qr.svg">ui/qr.svg</file>
+    <file alias="ui/refresh.svg">ui/refresh.svg</file>
+    <file alias="ui/wifi.svg">ui/wifi.svg</file>
+    <file alias="ui/bluetooth.svg">ui/bluetooth.svg</file>
+    <file alias="ui/cloud.svg">ui/cloud.svg</file>
+    <file alias="ui/phone.svg">ui/phone.svg</file>
+    <file alias="ui/laptop.svg">ui/laptop.svg</file>
+    <file alias="ui/desktop.svg">ui/desktop.svg</file>
+    <file alias="ui/add-plus.svg">ui/add-plus.svg</file>
+    <file alias="ui/settings.svg">ui/settings.svg</file>
 </qresource>
 </RCC>

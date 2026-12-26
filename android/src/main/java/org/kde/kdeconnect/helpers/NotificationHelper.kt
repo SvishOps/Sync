@@ -9,11 +9,20 @@ import android.content.Context
 import android.os.Build
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import org.kde.kdeconnect_tp.R
 
 object NotificationHelper {
+    private const val FALLBACK_SYNC_ACCENT = 0xFF2E9B77.toInt()
+
+    fun syncColor(context: Context): Int = try {
+        ContextCompat.getColor(context, R.color.sync_blue)
+    } catch (_: Throwable) {
+        FALLBACK_SYNC_ACCENT
+    }
+
     fun initializeChannels(context: Context) {
         val persistentChannel = NotificationChannelCompat.Builder(Channels.PERSISTENT, NotificationManagerCompat.IMPORTANCE_MIN)
             .setName(context.getString(R.string.notification_channel_persistent))

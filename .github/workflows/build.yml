@@ -224,26 +224,144 @@ jobs:
                       Copy-Item -Path "$craftRoot\etc\$etcSub" -Destination "$archiveDir\etc\$etcSub" -Recurse -Force
                   }
               }
-              # Strip dev/compiler binaries (LLVM/Clang/CMake/Qt tools) and debug/static files so NSIS stays compact
-              $devPatterns = @(
-                  "*.pdb", "*.lib", "*.prl", "*.a", "*.exp",
-                  "clang*", "libclang*", "llvm*", "LLVM*", "lld*", "lldb*", "opt.exe", "llc.exe", "lli.exe",
-                  "doxygen*", "cmake*", "ctest*", "cpack*", "ninja*", "jom*", "nasm*", "yasm*", "perl*", "flex*", "bison*",
-                  "designer*", "linguist*", "assistant*", "qdoc*", "lupdate*", "lrelease*", "qmlcachegen*", "qmllint*", "qmltc*",
-                  "uic*", "moc*", "rcc*", "qtpaths*", "qmake*", "windeployqt*", "androiddeployqt*", "python*"
-              )
-              Get-ChildItem -Path $archiveDir -Recurse -Include $devPatterns -File -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
-              Remove-Item -Recurse -Force "$archiveDir\bin\data\doc" -ErrorAction SilentlyContinue
-              @(
-                  "[Paths]"
-                  "Prefix = .."
-                  "Libraries = bin"
-                  "Plugins = plugins"
-                  "QmlImports = qml"
-              ) | Set-Content -Path "$archiveDir\bin\qt.conf" -Encoding ASCII
-              $stagedMb = [math]::Round(((Get-ChildItem -Path $archiveDir -Recurse -File | Measure-Object -Property Length -Sum).Sum / 1MB), 1)
-              Write-Host "Staged archive size: $stagedMb MB"
           }
+          # Strip Craft build/dev/LLVM/Python/doc bloat and prune unreferenced DLLs via PE import closure before NSIS
+          $rawMb = [math]::Round(((Get-ChildItem -Path $archiveDir -Recurse -File | Measure-Object -Property Length -Sum).Sum / 1MB), 1)
+          Write-Host "Archive size before strip: $rawMb MB"
+
+          $removeDirs = @(
+              "bin\Lib", "bin\DLLs", "bin\Scripts",
+              "bin\data\doc", "bin\data\locale", "bin\data\xml", "bin\data\info", "bin\data\man",
+              "bin\data\iso-codes", "bin\data\gettext", "bin\data\gettext-1.0", "bin\data\kdevappwizard",
+              "bin\data\aclocal", "bin\data\pkgconfig", "bin\data\zsh", "bin\data\Thunar", "bin\data\deepin", "bin\data\contractor",
+              "plugins\designer", "plugins\qmllint", "plugins\qmlls", "plugins\qmltooling", "plugins\help",
+              "qml\QtTest"
+          )
+          foreach ($rel in $removeDirs) {
+              $p = Join-Path $archiveDir $rel
+              if (Test-Path $p) {
+                  Remove-Item -Recurse -Force $p -ErrorAction SilentlyContinue
+              }
+          }
+
+          Get-ChildItem -Path $archiveDir -Recurse -Include @("*.pdb", "*.lib", "*.prl", "*.a", "*.exp", "*.cmake") -File -ErrorAction SilentlyContinue |
+              Remove-Item -Force -ErrorAction SilentlyContinue
+
+          $keepExes = @(
+              "sync-app.exe", "sync-indicator.exe", "sync-cli.exe", "sync-sms.exe", "sync-handler.exe",
+              "kdeconnect-app.exe", "kdeconnect-indicator.exe", "kdeconnect-cli.exe", "kdeconnect-sms.exe", "kdeconnect-handler.exe",
+              "dbus-daemon.exe", "snoretoast.exe", "kbuildsycoca6.exe", "kioworker.exe"
+          )
+          Get-ChildItem -Path "$archiveDir\bin" -Filter "*.exe" -File -ErrorAction SilentlyContinue |
+              Where-Object { $keepExes -notcontains $_.Name.ToLower() } |
+              Remove-Item -Force -ErrorAction SilentlyContinue
+
+          $peCs = @(
+              'using System;'
+              'using System.Collections.Generic;'
+              'using System.IO;'
+              'using System.Text;'
+              'public class SyncPeImports {'
+              '    private static uint RvaToOffset(byte[] data, int secStart, ushort numSections, uint rva) {'
+              '        for (int i = 0; i < numSections; i++) {'
+              '            int s = secStart + i * 40;'
+              '            uint vSize = BitConverter.ToUInt32(data, s + 8);'
+              '            uint vAddr = BitConverter.ToUInt32(data, s + 12);'
+              '            uint rawSize = BitConverter.ToUInt32(data, s + 16);'
+              '            uint rawPtr = BitConverter.ToUInt32(data, s + 20);'
+              '            uint span = Math.Max(vSize, rawSize);'
+              '            if (rva >= vAddr && rva < vAddr + span) return rawPtr + (rva - vAddr);'
+              '        }'
+              '        return 0;'
+              '    }'
+              '    public static List<string> GetImports(string path) {'
+              '        var result = new List<string>();'
+              '        byte[] data = File.ReadAllBytes(path);'
+              '        if (data.Length < 64 || data[0] != 0x4D || data[1] != 0x5A) return result;'
+              '        int peOffset = BitConverter.ToInt32(data, 0x3C);'
+              '        if (peOffset <= 0 || peOffset + 24 >= data.Length) return result;'
+              '        if (data[peOffset] != 0x50 || data[peOffset+1] != 0x45) return result;'
+              '        ushort numSections = BitConverter.ToUInt16(data, peOffset + 6);'
+              '        ushort optHeaderSize = BitConverter.ToUInt16(data, peOffset + 20);'
+              '        int optStart = peOffset + 24;'
+              '        ushort magic = BitConverter.ToUInt16(data, optStart);'
+              '        bool is64 = (magic == 0x20b);'
+              '        int dataDirOffset = optStart + (is64 ? 112 : 96);'
+              '        uint importRva = BitConverter.ToUInt32(data, dataDirOffset + 8);'
+              '        if (importRva == 0) return result;'
+              '        int secStart = optStart + optHeaderSize;'
+              '        uint impOff = RvaToOffset(data, secStart, numSections, importRva);'
+              '        if (impOff == 0) return result;'
+              '        while (impOff + 20 <= data.Length) {'
+              '            uint nameRva = BitConverter.ToUInt32(data, (int)impOff + 12);'
+              '            if (nameRva == 0) break;'
+              '            uint nameOff = RvaToOffset(data, secStart, numSections, nameRva);'
+              '            if (nameOff > 0 && nameOff < data.Length) {'
+              '                int end = (int)nameOff;'
+              '                while (end < data.Length && data[end] != 0) end++;'
+              '                result.Add(Encoding.ASCII.GetString(data, (int)nameOff, end - (int)nameOff));'
+              '            }'
+              '            impOff += 20;'
+              '        }'
+              '        return result;'
+              '    }'
+              '}'
+          ) -join "`n"
+          Add-Type -TypeDefinition $peCs
+
+          $binDlls = @{}
+          Get-ChildItem "$archiveDir\bin\*.dll" -File -ErrorAction SilentlyContinue | ForEach-Object { $binDlls[$_.Name.ToLower()] = $_.FullName }
+          $seeds = @()
+          $seeds += Get-ChildItem "$archiveDir\bin\*.exe" -File -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName
+          $seeds += Get-ChildItem "$archiveDir\plugins" -Recurse -Filter "*.dll" -File -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName
+          $seeds += Get-ChildItem "$archiveDir\qml" -Recurse -Filter "*.dll" -File -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName
+          # Keep dynamically loaded TLS / ANGLE / OpenGL / MSVC runtime DLLs
+          foreach ($k in $binDlls.Keys) {
+              if ($k -match '^(libssl|libcrypto|vcruntime|msvcp|concrt|d3d|opengl|libegl|libgles)') {
+                  $seeds += $binDlls[$k]
+              }
+          }
+          $queue = New-Object System.Collections.Generic.Queue[string]
+          $visited = New-Object System.Collections.Generic.HashSet[string]
+          $neededDlls = New-Object System.Collections.Generic.HashSet[string]
+          foreach ($s in $seeds) {
+              if ($s -and (Test-Path $s)) {
+                  $sl = $s.ToLower()
+                  if ($visited.Add($sl)) { $queue.Enqueue($s) }
+                  if ($sl.StartsWith("$archiveDir\bin\".ToLower()) -and $sl.EndsWith(".dll")) {
+                      [void]$neededDlls.Add([System.IO.Path]::GetFileName($sl))
+                  }
+              }
+          }
+          while ($queue.Count -gt 0) {
+              $cur = $queue.Dequeue()
+              foreach ($imp in [SyncPeImports]::GetImports($cur)) {
+                  $k = $imp.ToLower()
+                  if ($binDlls.ContainsKey($k)) {
+                      [void]$neededDlls.Add($k)
+                      $p = $binDlls[$k]
+                      if ($visited.Add($p.ToLower())) { $queue.Enqueue($p) }
+                  }
+              }
+          }
+          $removedDllCount = 0
+          foreach ($k in @($binDlls.Keys)) {
+              if (-not $neededDlls.Contains($k)) {
+                  Remove-Item -Force $binDlls[$k] -ErrorAction SilentlyContinue
+                  $removedDllCount++
+              }
+          }
+          Write-Host "Pruned $removedDllCount unreferenced DLLs from bin (kept $($neededDlls.Count))"
+
+          @(
+              "[Paths]"
+              "Prefix = .."
+              "Libraries = bin"
+              "Plugins = plugins"
+              "QmlImports = qml"
+          ) | Set-Content -Path "$archiveDir\bin\qt.conf" -Encoding ASCII
+          $stagedMb = [math]::Round(((Get-ChildItem -Path $archiveDir -Recurse -File | Measure-Object -Property Length -Sum).Sum / 1MB), 1)
+          Write-Host "Staged archive size after strip: $stagedMb MB"
           Remove-Item -Force "$craftRoot\tmp\kdeconnect-kde-*.exe" -ErrorAction SilentlyContinue
           $outExe = "$craftRoot\tmp\sync-windows-setup.exe"
           & "$craftRoot\dev-utils\bin\makensis.exe" /V3 "/DARCHIVE_DIR=$archiveDir" "/DOUT_FILE=$outExe" "$PWD\desktop\scripts\sync-installer.nsi"

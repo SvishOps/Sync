@@ -40,6 +40,7 @@ object IntentHelper {
                 .setContentTitle(title)
                 .setContentText(context.getString(R.string.tap_to_open))
                 .setSmallIcon(R.drawable.ic_notification)
+                .setColor(NotificationHelper.syncColor(context))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setAutoCancel(true)
                 .build()

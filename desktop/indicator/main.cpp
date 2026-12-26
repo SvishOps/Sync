@@ -111,6 +111,7 @@ int main(int argc, char **argv)
     {
         QPalette pal = app.palette();
         const QColor emerald(QStringLiteral("#2E9B77"));
+        const bool isDark = pal.color(QPalette::Window).lightnessF() < 0.5;
         pal.setColor(QPalette::Highlight, emerald);
         pal.setColor(QPalette::HighlightedText, Qt::white);
         pal.setColor(QPalette::Link, emerald);
@@ -118,6 +119,23 @@ int main(int argc, char **argv)
 #if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
         pal.setColor(QPalette::Accent, emerald);
 #endif
+        if (isDark) {
+            pal.setColor(QPalette::Window, QColor(QStringLiteral("#161618")));
+            pal.setColor(QPalette::Base, QColor(QStringLiteral("#242427")));
+            pal.setColor(QPalette::AlternateBase, QColor(QStringLiteral("#2B2B2F")));
+            pal.setColor(QPalette::Button, QColor(QStringLiteral("#2C2C30")));
+            pal.setColor(QPalette::WindowText, QColor(QStringLiteral("#F5F3EE")));
+            pal.setColor(QPalette::Text, QColor(QStringLiteral("#F5F3EE")));
+            pal.setColor(QPalette::ButtonText, QColor(QStringLiteral("#F5F3EE")));
+        } else {
+            pal.setColor(QPalette::Window, QColor(QStringLiteral("#ECE7DD")));
+            pal.setColor(QPalette::Base, QColor(QStringLiteral("#F7F4EC")));
+            pal.setColor(QPalette::AlternateBase, QColor(QStringLiteral("#E5DFD2")));
+            pal.setColor(QPalette::Button, QColor(QStringLiteral("#F7F4EC")));
+            pal.setColor(QPalette::WindowText, QColor(QStringLiteral("#262421")));
+            pal.setColor(QPalette::Text, QColor(QStringLiteral("#262421")));
+            pal.setColor(QPalette::ButtonText, QColor(QStringLiteral("#262421")));
+        }
         app.setPalette(pal);
     }
 #else

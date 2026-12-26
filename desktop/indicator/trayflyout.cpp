@@ -7,10 +7,12 @@
 #include "trayflyout.h"
 
 #include <QApplication>
+#include <QCursor>
 #include <QDragEnterEvent>
 #include <QDropEvent>
 #include <QEvent>
 #include <QFileDialog>
+#include <QFontMetrics>
 #include <QGraphicsDropShadowEffect>
 #include <QGridLayout>
 #include <QGuiApplication>
@@ -19,9 +21,10 @@
 #include <QKeyEvent>
 #include <QLabel>
 #include <QMimeData>
+#include <QPainter>
+#include <QPixmap>
 #include <QPushButton>
 #include <QScreen>
-#include <QScrollArea>
 #include <QToolButton>
 #include <QUrl>
 
@@ -33,6 +36,43 @@
 
 namespace
 {
+QPixmap tintedSvgPixmap(const QString &qrcPath, const QColor &color, int size)
+{
+    const qreal dpr = qApp ? qApp->devicePixelRatio() : 1.0;
+    const int px = qRound(size * dpr);
+    QIcon icon(qrcPath);
+    QPixmap src = icon.pixmap(QSize(size, size), dpr);
+    if (src.isNull()) {
+        return QPixmap();
+    }
+    QPixmap out(src.size());
+    out.setDevicePixelRatio(src.devicePixelRatio());
+    out.fill(Qt::transparent);
+    QPainter p(&out);
+    p.drawPixmap(0, 0, src);
+    p.setCompositionMode(QPainter::CompositionMode_SourceIn);
+    p.fillRect(out.rect(), color);
+    p.end();
+    Q_UNUSED(px);
+    return out;
+}
+
+QIcon tintedSvgIcon(const QString &qrcPath, const QColor &color, int size)
+{
+    return QIcon(tintedSvgPixmap(qrcPath, color, size));
+}
+
+QString deviceIconResource(const QString &iconName)
+{
+    if (iconName.contains(QStringLiteral("laptop"), Qt::CaseInsensitive)) {
+        return QStringLiteral(":/icons/kdeconnect/ui/laptop.svg");
+    }
+    if (iconName.contains(QStringLiteral("desktop"), Qt::CaseInsensitive) || iconName.contains(QStringLiteral("computer"), Qt::CaseInsensitive)) {
+        return QStringLiteral(":/icons/kdeconnect/ui/desktop.svg");
+    }
+    return QStringLiteral(":/icons/kdeconnect/ui/phone.svg");
+}
+
 class DropDeviceTile : public QFrame
 {
     Q_OBJECT
@@ -83,10 +123,10 @@ protected:
 private:
     void updateStyle(bool dragActive)
     {
-        const QString bg = m_isDark ? QStringLiteral("#262629") : QStringLiteral("#F7F4EC");
+        const QString bg = m_isDark ? QStringLiteral("#242427") : QStringLiteral("#F7F4EC");
         const QString border = dragActive
-            ? QStringLiteral("#2E9B77")
-            : (m_isDark ? QStringLiteral("rgba(255,255,255,0.10)") : QStringLiteral("rgba(0,0,0,0.06)"));
+            ? (m_isDark ? QStringLiteral("#3EC499") : QStringLiteral("#2E9B77"))
+            : (m_isDark ? QStringLiteral("rgba(255,255,255,0.10)") : QStringLiteral("rgba(0,0,0,0.07)"));
         const int bw = dragActive ? 2 : 1;
         setStyleSheet(QStringLiteral(
             "QFrame#bentoTile { background-color: %1; border: %2px solid %3; border-radius: 18px; }")
@@ -99,7 +139,7 @@ private:
     bool m_isDark;
 };
 
-QWidget *makeLinkRow(const QString &iconName, const QString &title, const QString &subtitle, bool active, bool isDark, QWidget *parent)
+QWidget *makeLinkRow(const QString &qrcIcon, const QString &title, const QString &subtitle, bool active, bool isDark, QWidget *parent)
 {
     auto *row = new QWidget(parent);
     auto *lay = new QHBoxLayout(row);
@@ -107,25 +147,23 @@ QWidget *makeLinkRow(const QString &iconName, const QString &title, const QStrin
     lay->setSpacing(10);
 
     auto *badge = new QLabel(row);
-    badge->setFixedSize(30, 30);
+    badge->setFixedSize(32, 32);
     badge->setAlignment(Qt::AlignCenter);
+    const QString emerald = isDark ? QStringLiteral("#3EC499") : QStringLiteral("#2E9B77");
     const QString badgeBg = active
-        ? QStringLiteral("#2E9B77")
-        : (isDark ? QStringLiteral("rgba(255,255,255,0.12)") : QStringLiteral("rgba(0,0,0,0.10)"));
-    badge->setStyleSheet(QStringLiteral("background-color: %1; border-radius: 15px;").arg(badgeBg));
-    QIcon icon = QIcon::fromTheme(iconName);
-    if (icon.isNull()) {
-        icon = QIcon::fromTheme(QStringLiteral("network-server"));
-    }
-    if (icon.isNull()) {
-        icon = QIcon(QStringLiteral(":/icons/kdeconnect/kdeconnect.svg"));
-    }
-    badge->setPixmap(icon.pixmap(16, 16));
+        ? emerald
+        : (isDark ? QStringLiteral("rgba(255,255,255,0.10)") : QStringLiteral("rgba(0,0,0,0.08)"));
+    badge->setStyleSheet(QStringLiteral("background-color: %1; border-radius: 16px;").arg(badgeBg));
+
+    const QColor iconColor = active
+        ? (isDark ? QColor(QStringLiteral("#07251B")) : QColor(Qt::white))
+        : (isDark ? QColor(QStringLiteral("#9E9B95")) : QColor(QStringLiteral("#6A665E")));
+    badge->setPixmap(tintedSvgPixmap(qrcIcon, iconColor, 16));
     lay->addWidget(badge);
 
     auto *textCol = new QVBoxLayout();
     textCol->setContentsMargins(0, 0, 0, 0);
-    textCol->setSpacing(0);
+    textCol->setSpacing(1);
     auto *t = new QLabel(title, row);
     t->setObjectName(QStringLiteral("tileTitle"));
     auto *s = new QLabel(subtitle, row);
@@ -145,22 +183,23 @@ TrayFlyout::TrayFlyout(QAbstractItemModel *devicesModel, DaemonDbusInterface *da
 {
     setAttribute(Qt::WA_TranslucentBackground, true);
     setAttribute(Qt::WA_ShowWithoutActivating, false);
-    setFixedWidth(346);
+    setFixedWidth(404);
 
     auto *outerLayout = new QVBoxLayout(this);
-    outerLayout->setContentsMargins(10, 10, 10, 10);
+    outerLayout->setContentsMargins(12, 12, 12, 12);
 
     m_cardContainer = new QWidget(this);
     m_cardContainer->setObjectName(QStringLiteral("flyoutShell"));
+    m_cardContainer->setAttribute(Qt::WA_StyledBackground, true);
 
     auto *rootLayout = new QVBoxLayout(m_cardContainer);
-    rootLayout->setContentsMargins(12, 12, 12, 12);
+    rootLayout->setContentsMargins(14, 14, 14, 14);
     rootLayout->setSpacing(10);
 
     auto *shadow = new QGraphicsDropShadowEffect(m_cardContainer);
     shadow->setBlurRadius(28);
     shadow->setOffset(0, 8);
-    shadow->setColor(QColor(0, 0, 0, 85));
+    shadow->setColor(QColor(0, 0, 0, 95));
     m_cardContainer->setGraphicsEffect(shadow);
 
     m_cardsLayout = new QVBoxLayout();
@@ -182,33 +221,42 @@ bool TrayFlyout::isDarkMode() const
 void TrayFlyout::applyThemeStyle()
 {
     const bool dark = isDarkMode();
-    const QString shellBg = dark ? QStringLiteral("rgba(28,28,30,242)") : QStringLiteral("rgba(235,231,222,240)");
-    const QString shellBorder = dark ? QStringLiteral("rgba(255,255,255,0.14)") : QStringLiteral("rgba(0,0,0,0.08)");
-    const QString tileBg = dark ? QStringLiteral("#262629") : QStringLiteral("#F7F4EC");
-    const QString tileHover = dark ? QStringLiteral("#303034") : QStringLiteral("#FFFFFF");
-    const QString tileBorder = dark ? QStringLiteral("rgba(255,255,255,0.09)") : QStringLiteral("rgba(0,0,0,0.05)");
-    const QString fg = dark ? QStringLiteral("#F5F5F7") : QStringLiteral("#1D1D1F");
-    const QString muted = dark ? QStringLiteral("#98989D") : QStringLiteral("#6E6E6A");
+    const QString shellBg = dark ? QStringLiteral("rgba(22,22,24,246)") : QStringLiteral("rgba(236,231,221,246)");
+    const QString shellBorder = dark ? QStringLiteral("rgba(255,255,255,0.14)") : QStringLiteral("rgba(0,0,0,0.09)");
+    const QString tileBg = dark ? QStringLiteral("#242427") : QStringLiteral("#F7F4EC");
+    const QString tileHover = dark ? QStringLiteral("#2E2E32") : QStringLiteral("#FFFFFF");
+    const QString tilePressed = dark ? QStringLiteral("#36363B") : QStringLiteral("#E5DFD2");
+    const QString tileBorder = dark ? QStringLiteral("rgba(255,255,255,0.09)") : QStringLiteral("rgba(0,0,0,0.07)");
+    const QString fg = dark ? QStringLiteral("#F5F3EE") : QStringLiteral("#262421");
+    const QString muted = dark ? QStringLiteral("#9E9B95") : QStringLiteral("#6A665E");
     const QString subtleBtn = dark ? QStringLiteral("rgba(255,255,255,0.10)") : QStringLiteral("rgba(0,0,0,0.07)");
+    const QString accent = dark ? QStringLiteral("#3EC499") : QStringLiteral("#2E9B77");
+    const QString accentHover = dark ? QStringLiteral("#4AD1A6") : QStringLiteral("#268666");
+    const QString accentPressed = dark ? QStringLiteral("#2EAD84") : QStringLiteral("#1E7054");
+    const QString accentFg = dark ? QStringLiteral("#07251B") : QStringLiteral("#FFFFFF");
 
     m_cardContainer->setStyleSheet(QStringLiteral(
         "QWidget#flyoutShell { background-color: %1; border: 1px solid %2; border-radius: 26px; font-family: 'Segoe UI Variable Text', 'Segoe UI', 'Inter', sans-serif; }"
         "QFrame#bentoTile { background-color: %3; border: 1px solid %5; border-radius: 18px; }"
-        "QLabel { font-family: 'Segoe UI Variable Text', 'Segoe UI', 'Inter', sans-serif; }"
+        "QLabel { font-family: 'Segoe UI Variable Text', 'Segoe UI', 'Inter', sans-serif; background: transparent; }"
         "QLabel#tileTitle { color: %6; font-size: 13px; font-weight: 600; }"
         "QLabel#tileMeta { color: %7; font-size: 11px; }"
         "QLabel#deviceName { color: %6; font-size: 14px; font-weight: 600; }"
-        "QPushButton#bentoAction { font-family: 'Segoe UI Variable Text', 'Segoe UI', 'Inter', sans-serif; background-color: %3; color: %6; border: 1px solid %5; border-radius: 18px; font-size: 12px; font-weight: 600; padding: 10px; }"
-        "QPushButton#bentoAction:hover { background-color: %4; }"
+        "QPushButton#bentoAction { font-family: 'Segoe UI Variable Text', 'Segoe UI', 'Inter', sans-serif; background-color: %3; color: %6; border: 1px solid %5; border-radius: 18px; font-size: 13px; font-weight: 600; padding: 10px 14px; }"
+        "QPushButton#bentoAction:hover { background-color: %4; border-color: %9; }"
+        "QPushButton#bentoAction:pressed { background-color: %12; }"
         "QPushButton#bentoAction:disabled { color: %7; }"
-        "QToolButton#squareTile { font-family: 'Segoe UI Variable Text', 'Segoe UI', 'Inter', sans-serif; background-color: %3; color: %6; border: 1px solid %5; border-radius: 18px; font-size: 11px; font-weight: 600; padding: 10px 6px; }"
-        "QToolButton#squareTile:hover { background-color: %4; }"
+        "QToolButton#squareTile { font-family: 'Segoe UI Variable Text', 'Segoe UI', 'Inter', sans-serif; background-color: %3; color: %6; border: 1px solid %5; border-radius: 18px; font-size: 12px; font-weight: 600; padding: 12px 8px; }"
+        "QToolButton#squareTile:hover { background-color: %4; border-color: %9; }"
+        "QToolButton#squareTile:pressed { background-color: %12; }"
         "QToolButton#squareTile:disabled { color: %7; }"
         "QPushButton#pillBtn { font-family: 'Segoe UI Variable Text', 'Segoe UI', 'Inter', sans-serif; background-color: %8; color: %6; border: none; border-radius: 16px; padding: 7px 14px; font-size: 12px; font-weight: 600; }"
         "QPushButton#pillBtn:hover { background-color: %4; }"
-        "QPushButton#accentPill { font-family: 'Segoe UI Variable Text', 'Segoe UI', 'Inter', sans-serif; background-color: #2E9B77; color: #FFFFFF; border: none; border-radius: 16px; padding: 7px 16px; font-size: 12px; font-weight: 600; }"
-        "QPushButton#accentPill:hover { background-color: #268666; }")
-                                       .arg(shellBg, shellBorder, tileBg, tileHover, tileBorder, fg, muted, subtleBtn));
+        "QPushButton#pillBtn:pressed { background-color: %12; }"
+        "QPushButton#accentPill { font-family: 'Segoe UI Variable Text', 'Segoe UI', 'Inter', sans-serif; background-color: %9; color: %11; border: none; border-radius: 16px; padding: 8px 16px; font-size: 12px; font-weight: 700; }"
+        "QPushButton#accentPill:hover { background-color: %10; }"
+        "QPushButton#accentPill:pressed { background-color: %13; }")
+                                       .arg(shellBg, shellBorder, tileBg, tileHover, tileBorder, fg, muted, subtleBtn, accent, accentHover, accentFg, tilePressed, accentPressed));
 }
 
 QWidget *TrayFlyout::createDeviceCard(DeviceDbusInterface *device, bool isDark)
@@ -223,19 +271,24 @@ QWidget *TrayFlyout::createDeviceCard(DeviceDbusInterface *device, bool isDark)
     row->setContentsMargins(14, 12, 14, 12);
     row->setSpacing(10);
 
+    const QColor emerald = isDark ? QColor(QStringLiteral("#3EC499")) : QColor(QStringLiteral("#2E9B77"));
+    const QColor badgeFg = isDark ? QColor(QStringLiteral("#07251B")) : QColor(Qt::white);
+
     auto *avatar = new QLabel(tile);
-    avatar->setFixedSize(36, 36);
+    avatar->setFixedSize(38, 38);
     avatar->setAlignment(Qt::AlignCenter);
-    avatar->setStyleSheet(QStringLiteral("background-color: #2E9B77; border-radius: 18px;"));
-    avatar->setPixmap(QIcon::fromTheme(QStringLiteral("smartphone")).pixmap(18, 18));
+    avatar->setStyleSheet(QStringLiteral("background-color: %1; border-radius: 19px;").arg(emerald.name()));
+    avatar->setPixmap(tintedSvgPixmap(deviceIconResource(device->iconName()), badgeFg, 20));
     row->addWidget(avatar);
 
     auto *info = new QVBoxLayout();
     info->setContentsMargins(0, 0, 0, 0);
-    info->setSpacing(1);
+    info->setSpacing(2);
 
-    auto *name = new QLabel(device->name(), tile);
+    auto *name = new QLabel(tile);
     name->setObjectName(QStringLiteral("deviceName"));
+    name->setText(name->fontMetrics().elidedText(device->name(), Qt::ElideRight, 175));
+    name->setToolTip(device->name());
     info->addWidget(name);
 
     QString metaText = i18n("Drop files to send");
@@ -249,6 +302,16 @@ QWidget *TrayFlyout::createDeviceCard(DeviceDbusInterface *device, bool isDark)
     row->addLayout(info, 1);
 
     const QString devId = device->id();
+    auto *openDevBtn = new QPushButton(i18n("Open"), tile);
+    openDevBtn->setObjectName(QStringLiteral("pillBtn"));
+    openDevBtn->setCursor(Qt::PointingHandCursor);
+    connect(openDevBtn, &QPushButton::clicked, this, [this, devId]() {
+        hide();
+        OpenConfig oc;
+        oc.openConfiguration(devId);
+    });
+    row->addWidget(openDevBtn);
+
     auto *ringBtn = new QPushButton(i18n("Ring"), tile);
     ringBtn->setObjectName(QStringLiteral("pillBtn"));
     ringBtn->setCursor(Qt::PointingHandCursor);
@@ -276,6 +339,10 @@ void TrayFlyout::rebuild()
     }
 
     const bool dark = isDarkMode();
+    const QColor iconColor = dark ? QColor(QStringLiteral("#F5F3EE")) : QColor(QStringLiteral("#262421"));
+    const QColor mutedColor = dark ? QColor(QStringLiteral("#9E9B95")) : QColor(QStringLiteral("#6A665E"));
+    const QColor emerald = dark ? QColor(QStringLiteral("#3EC499")) : QColor(QStringLiteral("#2E9B77"));
+
     const int count = m_devicesModel ? m_devicesModel->rowCount() : 0;
     QString primaryDeviceId;
     if (count > 0) {
@@ -286,26 +353,40 @@ void TrayFlyout::rebuild()
     }
     const bool hasDevice = !primaryDeviceId.isEmpty();
 
+    bool cloudEnabled = false;
+    bool cloudConfigured = false;
+    if (m_daemonIface && m_daemonIface->isValid()) {
+        cloudConfigured = !m_daemonIface->cloudServerUrl().trimmed().isEmpty();
+        const QStringList providers = m_daemonIface->linkProviders();
+        for (const QString &p : providers) {
+            const QStringList parts = p.split(QLatin1Char('|'));
+            if (parts.size() >= 3 && parts[1] == QStringLiteral("cloud")) {
+                cloudEnabled = (parts[2] == QStringLiteral("enabled"));
+                break;
+            }
+        }
+    }
+    const bool cloudActive = cloudEnabled && cloudConfigured;
+
     // Header pill: Sync • Nearby Beam status
     auto *headerRow = new QHBoxLayout();
     headerRow->setContentsMargins(4, 2, 4, 2);
     headerRow->setSpacing(8);
 
-    auto *dot = new QLabel(m_cardContainer);
-    dot->setFixedSize(9, 9);
-    dot->setStyleSheet(QStringLiteral("background-color: %1; border-radius: 4px;")
-                           .arg(hasDevice ? QStringLiteral("#2E9B77") : QStringLiteral("#E5A93C")));
-    headerRow->addWidget(dot);
+    auto *logoLbl = new QLabel(m_cardContainer);
+    logoLbl->setFixedSize(22, 22);
+    logoLbl->setPixmap(QIcon(QStringLiteral(":/icons/kdeconnect/kdeconnect.svg")).pixmap(22, 22));
+    headerRow->addWidget(logoLbl);
 
-    auto *brandLbl = new QLabel(i18n("Sync • Nearby Beam"), m_cardContainer);
+    auto *brandLbl = new QLabel(i18n("Sync · Nearby Beam"), m_cardContainer);
     brandLbl->setObjectName(QStringLiteral("tileTitle"));
     headerRow->addWidget(brandLbl, 1);
 
     auto *statusBadge = new QLabel(hasDevice ? i18n("%1 Connected", count) : i18n("Scanning"), m_cardContainer);
     statusBadge->setStyleSheet(QStringLiteral(
-        "background-color: %1; color: %2; border-radius: 10px; padding: 3px 9px; font-size: 10px; font-weight: 700;")
-                                   .arg(hasDevice ? QStringLiteral("rgba(46,155,119,0.18)") : QStringLiteral("rgba(229,169,60,0.18)"))
-                                   .arg(hasDevice ? QStringLiteral("#2E9B77") : QStringLiteral("#E5A93C")));
+        "background-color: %1; color: %2; border-radius: 10px; padding: 3px 10px; font-size: 11px; font-weight: 700;")
+                                   .arg(hasDevice ? QStringLiteral("rgba(46,155,119,0.20)") : QStringLiteral("rgba(244,180,26,0.20)"))
+                                   .arg(hasDevice ? emerald.name() : QStringLiteral("#D98200")));
     headerRow->addWidget(statusBadge);
 
     auto *headerWidget = new QWidget(m_cardContainer);
@@ -322,17 +403,17 @@ void TrayFlyout::rebuild()
     auto *linksCol = new QVBoxLayout(linksTile);
     linksCol->setContentsMargins(14, 14, 14, 14);
     linksCol->setSpacing(12);
-    linksCol->addWidget(makeLinkRow(QStringLiteral("network-wireless"), i18n("Wi-Fi"), hasDevice ? i18n("Local priority") : i18n("Searching"), hasDevice, dark, linksTile));
-    linksCol->addWidget(makeLinkRow(QStringLiteral("preferences-system-bluetooth"), i18n("Bluetooth"), hasDevice ? i18n("Nearby ready") : i18n("Standby"), hasDevice, dark, linksTile));
-    linksCol->addWidget(makeLinkRow(QStringLiteral("cloud"), i18n("Cloud Relay"), i18n("Auto-bridge"), true, dark, linksTile));
+    linksCol->addWidget(makeLinkRow(QStringLiteral(":/icons/kdeconnect/ui/wifi.svg"), i18n("Wi-Fi"), hasDevice ? i18n("Local priority") : i18n("Searching"), hasDevice, dark, linksTile));
+    linksCol->addWidget(makeLinkRow(QStringLiteral(":/icons/kdeconnect/ui/bluetooth.svg"), i18n("Bluetooth"), hasDevice ? i18n("Nearby ready") : i18n("Standby"), hasDevice, dark, linksTile));
+    linksCol->addWidget(makeLinkRow(QStringLiteral(":/icons/kdeconnect/ui/cloud.svg"), i18n("Cloud Relay"), cloudActive ? i18n("Auto-bridge") : i18n("Standby"), cloudActive, dark, linksTile));
     bento->addWidget(linksTile, 0, 0, 2, 1);
 
     // Top-right wide tile: Send File
     auto *sendTile = new QPushButton(i18n("Send File"), m_cardContainer);
     sendTile->setObjectName(QStringLiteral("bentoAction"));
-    sendTile->setIcon(QIcon::fromTheme(QStringLiteral("document-share")));
-    sendTile->setIconSize(QSize(20, 20));
-    sendTile->setMinimumHeight(64);
+    sendTile->setIcon(tintedSvgIcon(QStringLiteral(":/icons/kdeconnect/ui/send-file.svg"), hasDevice ? emerald : mutedColor, 18));
+    sendTile->setIconSize(QSize(18, 18));
+    sendTile->setMinimumHeight(58);
     sendTile->setCursor(Qt::PointingHandCursor);
     sendTile->setEnabled(hasDevice);
     connect(sendTile, &QPushButton::clicked, this, [this, primaryDeviceId]() {
@@ -354,11 +435,11 @@ void TrayFlyout::rebuild()
     auto *clipTile = new QToolButton(m_cardContainer);
     clipTile->setObjectName(QStringLiteral("squareTile"));
     clipTile->setText(i18n("Clipboard"));
-    clipTile->setIcon(QIcon::fromTheme(QStringLiteral("klipper")));
-    clipTile->setIconSize(QSize(22, 22));
+    clipTile->setIcon(tintedSvgIcon(QStringLiteral(":/icons/kdeconnect/ui/clipboard.svg"), hasDevice ? iconColor : mutedColor, 20));
+    clipTile->setIconSize(QSize(20, 20));
     clipTile->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
-    clipTile->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
-    clipTile->setMinimumHeight(74);
+    clipTile->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+    clipTile->setMinimumHeight(80);
     clipTile->setCursor(Qt::PointingHandCursor);
     clipTile->setEnabled(hasDevice);
     connect(clipTile, &QToolButton::clicked, this, [this, primaryDeviceId]() {
@@ -372,12 +453,12 @@ void TrayFlyout::rebuild()
 
     auto *mirrorTile = new QToolButton(m_cardContainer);
     mirrorTile->setObjectName(QStringLiteral("squareTile"));
-    mirrorTile->setText(i18n("Screen\nMirroring"));
-    mirrorTile->setIcon(QIcon::fromTheme(QStringLiteral("video-display")));
-    mirrorTile->setIconSize(QSize(22, 22));
+    mirrorTile->setText(i18n("Mirror"));
+    mirrorTile->setIcon(tintedSvgIcon(QStringLiteral(":/icons/kdeconnect/ui/mirror.svg"), hasDevice ? iconColor : mutedColor, 20));
+    mirrorTile->setIconSize(QSize(20, 20));
     mirrorTile->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
-    mirrorTile->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
-    mirrorTile->setMinimumHeight(74);
+    mirrorTile->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+    mirrorTile->setMinimumHeight(80);
     mirrorTile->setCursor(Qt::PointingHandCursor);
     mirrorTile->setEnabled(hasDevice);
     connect(mirrorTile, &QToolButton::clicked, this, [this, primaryDeviceId]() {
@@ -389,9 +470,9 @@ void TrayFlyout::rebuild()
     });
     bento->addWidget(mirrorTile, 1, 2, 1, 1);
 
-    bento->setColumnStretch(0, 10);
-    bento->setColumnStretch(1, 5);
-    bento->setColumnStretch(2, 5);
+    bento->setColumnStretch(0, 11);
+    bento->setColumnStretch(1, 7);
+    bento->setColumnStretch(2, 7);
 
     auto *bentoWidget = new QWidget(m_cardContainer);
     bentoWidget->setLayout(bento);
@@ -412,12 +493,20 @@ void TrayFlyout::rebuild()
 
             auto *accept = new QPushButton(i18n("Pair"), card);
             accept->setObjectName(QStringLiteral("accentPill"));
-            connect(accept, &QPushButton::clicked, dev, &DeviceDbusInterface::acceptPairing);
+            accept->setCursor(Qt::PointingHandCursor);
+            connect(accept, &QPushButton::clicked, this, [this, dev]() {
+                dev->acceptPairing();
+                rebuild();
+            });
             row->addWidget(accept);
 
             auto *reject = new QPushButton(i18n("Decline"), card);
             reject->setObjectName(QStringLiteral("pillBtn"));
-            connect(reject, &QPushButton::clicked, dev, &DeviceDbusInterface::cancelPairing);
+            reject->setCursor(Qt::PointingHandCursor);
+            connect(reject, &QPushButton::clicked, this, [this, dev]() {
+                dev->cancelPairing();
+                rebuild();
+            });
             row->addWidget(reject);
 
             dev->setParent(card);
@@ -430,8 +519,8 @@ void TrayFlyout::rebuild()
         auto *emptyCard = new QFrame(m_cardContainer);
         emptyCard->setObjectName(QStringLiteral("bentoTile"));
         auto *emptyLay = new QVBoxLayout(emptyCard);
-        emptyLay->setContentsMargins(14, 14, 14, 14);
-        auto *empty = new QLabel(i18n("No connected devices yet. Open Sync to pair."), emptyCard);
+        emptyLay->setContentsMargins(14, 16, 14, 16);
+        auto *empty = new QLabel(i18n("No connected devices yet. Open Sync to scan or pair."), emptyCard);
         empty->setObjectName(QStringLiteral("tileMeta"));
         empty->setAlignment(Qt::AlignCenter);
         empty->setWordWrap(true);
@@ -486,19 +575,32 @@ void TrayFlyout::toggleAtTray(const QRect &trayGeometry)
     rebuild();
 
     QScreen *screen = nullptr;
-    if (trayGeometry.isValid()) {
+    if (trayGeometry.isValid() && !trayGeometry.isEmpty()) {
         screen = QGuiApplication::screenAt(trayGeometry.center());
+    }
+    if (!screen) {
+        screen = QGuiApplication::screenAt(QCursor::pos());
     }
     if (!screen) {
         screen = QGuiApplication::primaryScreen();
     }
-    const QRect avail = screen ? screen->availableGeometry() : QRect(0, 0, 1920, 1080);
+    const QRect full = screen ? screen->geometry() : QRect(0, 0, 1920, 1080);
+    const QRect avail = screen ? screen->availableGeometry() : full;
 
-    int x = avail.right() - width() - 12;
-    int y = avail.bottom() - height() - 12;
-    if (trayGeometry.isValid()) {
+    int x = avail.right() - width() - 10;
+    int y = avail.bottom() - height() - 10;
+
+    // Respect top/left/right taskbar placement if not at bottom
+    if (avail.top() > full.top() && (full.bottom() - avail.bottom()) < 10) {
+        y = avail.top() + 10;
+    } else if (avail.left() > full.left()) {
+        x = avail.left() + 10;
+    }
+
+    if (trayGeometry.isValid() && !trayGeometry.isEmpty()) {
         x = qBound(avail.left() + 8, trayGeometry.center().x() - width() / 2, avail.right() - width() - 8);
     }
+
     move(x, y);
     show();
     raise();
@@ -515,6 +617,7 @@ bool TrayFlyout::event(QEvent *event)
 {
     if (event->type() == QEvent::ApplicationPaletteChange || event->type() == QEvent::PaletteChange) {
         applyThemeStyle();
+        rebuild();
     }
     return QWidget::event(event);
 }

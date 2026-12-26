@@ -24,4 +24,9 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
         android:background="?android:attr/colorBackground"
         app:titleTextAppearance="@style/SyncToolbarTitleTextAppearance"
         tools:title="@string/kde_connect"/>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="?attr/colorOutlineVariant" />
 </com.google.android.material.appbar.AppBarLayout>

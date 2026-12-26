@@ -177,7 +177,10 @@ class PairingFragment : BaseFragment<DevicesListBinding>() {
                         onScanQrClick = {
                             qrScannerLauncher.launch(Intent(requireContext(), QrScannerActivity::class.java))
                         },
-                        onRefresh = { viewModel.onRefresh() }
+                        onRefresh = { viewModel.onRefresh() },
+                        onSettingsClick = {
+                            (activity as? MainActivity)?.openSettings()
+                        }
                     )
                 }
             }

@@ -6,17 +6,13 @@
 
 package org.kde.kdeconnect.ui.compose.screen.device
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,9 +28,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -51,7 +52,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
@@ -60,8 +60,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.kde.kdeconnect.extensions.safeDrawingBottomPadding
@@ -96,6 +98,46 @@ fun PluginsScreen(
     )
 }
 
+private data class QuickPillItem(
+    val label: String,
+    @DrawableRes val iconRes: Int,
+    val button: Plugin.PluginUiButton
+)
+
+private fun buildQuickPillItems(buttons: List<Plugin.PluginUiButton>): List<QuickPillItem> {
+    if (buttons.isEmpty()) return emptyList()
+    val picked = mutableListOf<QuickPillItem>()
+    val usedButtons = mutableSetOf<Plugin.PluginUiButton>()
+
+    fun matchAndAdd(label: String, @DrawableRes iconOverride: Int?, predicate: (Plugin.PluginUiButton) -> Boolean) {
+        val match = buttons.firstOrNull { it !in usedButtons && predicate(it) } ?: return
+        usedButtons.add(match)
+        picked.add(QuickPillItem(label, iconOverride ?: match.iconRes, match))
+    }
+
+    matchAndAdd("Send", R.drawable.ic_send_file_24dp) { it.iconRes == R.drawable.share_plugin_action_24dp }
+    matchAndAdd("Clipboard", null) { it.iconRes == R.drawable.ic_baseline_content_paste_24 }
+    matchAndAdd("Media", null) { it.iconRes == R.drawable.mpris_plugin_action_24dp }
+    matchAndAdd("Input", null) { it.iconRes == R.drawable.touchpad_plugin_action_24dp }
+    matchAndAdd("Commands", null) { it.iconRes == R.drawable.run_command_plugin_icon_24dp }
+
+    for (btn in buttons) {
+        if (picked.size >= 4) break
+        if (btn !in usedButtons) {
+            usedButtons.add(btn)
+            val shortLabel = btn.name.split(" ").firstOrNull()?.take(10) ?: btn.name
+            picked.add(QuickPillItem(shortLabel, btn.iconRes, btn))
+        }
+    }
+    return picked.take(4)
+}
+
+private fun isShareOrSyncButton(btn: Plugin.PluginUiButton): Boolean {
+    return btn.iconRes == R.drawable.share_plugin_action_24dp ||
+        btn.iconRes == R.drawable.ic_baseline_content_paste_24 ||
+        btn.iconRes == R.drawable.run_command_plugin_icon_24dp
+}
+
 @Composable
 private fun PluginsScreenContent(
     deviceName: String,
@@ -107,10 +149,17 @@ private fun PluginsScreenContent(
     actionNeedOptionalPermissions: (plugin: Plugin) -> Unit,
 ) {
     val bottomPadding = safeDrawingBottomPadding().calculateBottomPadding()
-    val quickPillButtons = remember(pluginsWithButtons) {
-        pluginsWithButtons.take(3)
-    }
+    val quickPillItems = remember(pluginsWithButtons) { buildQuickPillItems(pluginsWithButtons) }
     var selectedPillIndex by remember { mutableIntStateOf(0) }
+    var filterTab by remember { mutableIntStateOf(0) }
+
+    val filteredButtons = remember(pluginsWithButtons, filterTab) {
+        when (filterTab) {
+            1 -> pluginsWithButtons.filter { isShareOrSyncButton(it) }.ifEmpty { pluginsWithButtons }
+            2 -> pluginsWithButtons.filter { !isShareOrSyncButton(it) }.ifEmpty { pluginsWithButtons }
+            else -> pluginsWithButtons
+        }
+    }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -121,18 +170,29 @@ private fun PluginsScreenContent(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(state = rememberScrollState())
-                    .padding(top = 12.dp, bottom = bottomPadding + 96.dp)
+                    .padding(top = 12.dp, bottom = bottomPadding + 102.dp)
             ) {
                 DeviceBeamHeader(
                     targetName = deviceName.ifBlank { "Connected Device" },
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // Segmented Pill Filter Switch (Material 3 style)
+                SegmentedPillFilter(
+                    options = listOf("All Tools", "Share & Sync", "Remote"),
+                    selectedIndex = filterTab,
+                    onSelect = { filterTab = it },
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+
                 Spacer(modifier = Modifier.height(12.dp))
 
                 val numColumns = LocalResources.current.getInteger(R.integer.plugins_columns)
 
                 PluginButtons(
-                    buttons = pluginsWithButtons,
+                    buttons = filteredButtons,
                     numColumns = numColumns,
                     onButtonClick = onButtonClick
                 )
@@ -154,19 +214,64 @@ private fun PluginsScreenContent(
                 }
             }
 
-            if (quickPillButtons.isNotEmpty()) {
+            if (quickPillItems.isNotEmpty()) {
                 MaterialActionPillBar(
-                    buttons = quickPillButtons,
-                    selectedIndex = selectedPillIndex,
-                    onSelectAndClick = { index, btn ->
+                    items = quickPillItems,
+                    selectedIndex = selectedPillIndex.coerceIn(0, quickPillItems.lastIndex),
+                    bottomInset = bottomPadding,
+                    onSelectAndClick = { index, item ->
                         selectedPillIndex = index
-                        onButtonClick(btn)
+                        onButtonClick(item.button)
                     },
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(horizontal = 16.dp, vertical = 12.dp)
-                        .padding(bottom = bottomPadding)
+                    modifier = Modifier.align(Alignment.BottomCenter)
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SegmentedPillFilter(
+    options: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            options.forEachIndexed { index, label ->
+                val isSelected = index == selectedIndex
+                Surface(
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(20.dp),
+                    color = if (isSelected) MaterialTheme.colorScheme.surface else Color.Transparent,
+                    shadowElevation = if (isSelected) 2.dp else 0.dp,
+                    onClick = { onSelect(index) }
+                ) {
+                    Box(
+                        modifier = Modifier.padding(vertical = 9.dp, horizontal = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
             }
         }
     }
@@ -213,7 +318,7 @@ private fun DeviceBeamHeader(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(48.dp)
+                            .size(50.dp)
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                             .border(1.5.dp, primaryColor.copy(alpha = 0.6f), CircleShape),
@@ -226,7 +331,7 @@ private fun DeviceBeamHeader(
                             modifier = Modifier.size(24.dp)
                         )
                     }
-                    Spacer(modifier = Modifier.height(5.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = "This Phone",
                         style = MaterialTheme.typography.labelSmall,
@@ -311,7 +416,7 @@ private fun DeviceBeamHeader(
                             modifier = Modifier.size(26.dp)
                         )
                     }
-                    Spacer(modifier = Modifier.height(5.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = targetName,
                         style = MaterialTheme.typography.labelSmall,
@@ -328,7 +433,7 @@ private fun DeviceBeamHeader(
 
             Surface(
                 shape = RoundedCornerShape(50),
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.78f)
             ) {
                 Text(
                     text = "TLS Encrypted • Ready to Beam",
@@ -344,46 +449,70 @@ private fun DeviceBeamHeader(
 
 @Composable
 private fun MaterialActionPillBar(
-    buttons: List<Plugin.PluginUiButton>,
+    items: List<QuickPillItem>,
     selectedIndex: Int,
-    onSelectAndClick: (Int, Plugin.PluginUiButton) -> Unit,
+    bottomInset: Dp,
+    onSelectAndClick: (Int, QuickPillItem) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(32.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
-        shadowElevation = 6.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        modifier = modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        shadowElevation = 8.dp
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            buttons.forEachIndexed { index, button ->
-                val isSelected = index == selectedIndex
-                Surface(
-                    shape = RoundedCornerShape(24.dp),
-                    color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
-                    onClick = { onSelectAndClick(index, button) }
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        Column {
+            HorizontalDivider(
+                thickness = 1.dp,
+                color = MaterialTheme.colorScheme.outlineVariant
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 10.dp)
+                    .padding(bottom = bottomInset),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                items.forEachIndexed { index, item ->
+                    val isSelected = index == selectedIndex
+                    val interactionSource = remember { MutableInteractionSource() }
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(16.dp))
+                            .clickable(
+                                interactionSource = interactionSource,
+                                indication = null,
+                                onClick = { onSelectAndClick(index, item) }
+                            )
+                            .padding(vertical = 2.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
                     ) {
-                        Icon(
-                            painter = painterResource(id = button.iconRes),
-                            contentDescription = null,
-                            tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp)
-                        )
+                        Box(
+                            modifier = Modifier
+                                .width(64.dp)
+                                .height(32.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (isSelected) MaterialTheme.colorScheme.primaryContainer
+                                    else Color.Transparent
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                painter = painterResource(id = item.iconRes),
+                                contentDescription = item.label,
+                                tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = button.name,
+                            text = item.label,
                             style = MaterialTheme.typography.labelMedium,
-                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -435,6 +564,11 @@ private fun PluginButton(
     modifier: Modifier,
     onClick: () -> Unit
 ) {
+    val displayIconRes = if (button.iconRes == R.drawable.share_plugin_action_24dp) {
+        R.drawable.ic_send_file_24dp
+    } else {
+        button.iconRes
+    }
     Surface(
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
@@ -454,7 +588,7 @@ private fun PluginButton(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    painter = painterResource(id = button.iconRes),
+                    painter = painterResource(id = displayIconRes),
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(22.dp),
                     contentDescription = null
@@ -506,12 +640,20 @@ private fun PluginsWithoutPermissions(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_warning),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFFF4B41A).copy(alpha = 0.22f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_warning),
+                            contentDescription = null,
+                            tint = Color(0xFFD98200),
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                     Text(
                         text = plugin.displayName,
                         style = MaterialTheme.typography.bodyMedium,

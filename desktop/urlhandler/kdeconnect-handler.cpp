@@ -150,12 +150,14 @@ int main(int argc, char **argv)
     dialog.setFixedWidth(360);
 
     const bool dark = QGuiApplication::palette().color(QPalette::Window).lightnessF() < 0.5;
-    const QString bg = dark ? QStringLiteral("#1C1C1E") : QStringLiteral("#F5F5F7");
-    const QString cardBg = dark ? QStringLiteral("#252528") : QStringLiteral("#FFFFFF");
-    const QString border = dark ? QStringLiteral("rgba(255,255,255,0.12)") : QStringLiteral("rgba(0,0,0,0.10)");
-    const QString fg = dark ? QStringLiteral("#F5F5F7") : QStringLiteral("#1D1D1F");
-    const QString muted = dark ? QStringLiteral("#98989D") : QStringLiteral("#6E6E73");
-    const QString subtleBg = dark ? QStringLiteral("rgba(255,255,255,0.09)") : QStringLiteral("rgba(0,0,0,0.06)");
+    const QString bg = dark ? QStringLiteral("#161618") : QStringLiteral("#ECE7DD");
+    const QString cardBg = dark ? QStringLiteral("#242427") : QStringLiteral("#F7F4EC");
+    const QString cardHover = dark ? QStringLiteral("#2E2E32") : QStringLiteral("#FFFFFF");
+    const QString border = dark ? QStringLiteral("rgba(255,255,255,0.12)") : QStringLiteral("rgba(0,0,0,0.09)");
+    const QString fg = dark ? QStringLiteral("#F5F3EE") : QStringLiteral("#262421");
+    const QString muted = dark ? QStringLiteral("#9E9B95") : QStringLiteral("#6A665E");
+    const QString subtleBg = dark ? QStringLiteral("rgba(255,255,255,0.09)") : QStringLiteral("rgba(0,0,0,0.07)");
+    const QString accent = dark ? QStringLiteral("#3EC499") : QStringLiteral("#2E9B77");
 
     auto *outer = new QVBoxLayout(&dialog);
     outer->setContentsMargins(12, 12, 12, 12);
@@ -163,13 +165,14 @@ int main(int argc, char **argv)
     auto *sheet = new QFrame(&dialog);
     sheet->setObjectName(QStringLiteral("shareSheet"));
     sheet->setStyleSheet(QStringLiteral(
-        "QFrame#shareSheet { background-color: %1; border: 1px solid %2; border-radius: 20px; }"
-        "QLabel#sheetTitle { color: %3; font-size: 16px; font-weight: 600; }"
-        "QLabel#sheetSub { color: %4; font-size: 12px; }"
-        "QPushButton#deviceBtn { background-color: %5; color: %3; border: 1px solid %2; border-radius: 14px; padding: 10px 14px; text-align: left; font-size: 13px; font-weight: 600; }"
-        "QPushButton#deviceBtn:hover { border-color: #2E9B77; }"
-        "QPushButton#cancelBtn { background-color: %6; color: %3; border: none; border-radius: 10px; padding: 6px 14px; font-size: 12px; font-weight: 500; }")
-                             .arg(bg, border, fg, muted, cardBg, subtleBg));
+        "QFrame#shareSheet { background-color: %1; border: 1px solid %2; border-radius: 22px; font-family: 'Segoe UI Variable Text', 'Segoe UI', 'Inter', sans-serif; }"
+        "QLabel#sheetTitle { color: %3; font-size: 16px; font-weight: 600; background: transparent; }"
+        "QLabel#sheetSub { color: %4; font-size: 12px; background: transparent; }"
+        "QPushButton#deviceBtn { background-color: %5; color: %3; border: 1px solid %2; border-radius: 16px; padding: 11px 14px; text-align: left; font-size: 13px; font-weight: 600; }"
+        "QPushButton#deviceBtn:hover { background-color: %7; border-color: %8; }"
+        "QPushButton#cancelBtn { background-color: %6; color: %3; border: none; border-radius: 12px; padding: 6px 14px; font-size: 12px; font-weight: 600; }"
+        "QPushButton#cancelBtn:hover { background-color: %7; }")
+                             .arg(bg, border, fg, muted, cardBg, subtleBg, cardHover, accent));
 
     auto *shadow = new QGraphicsDropShadowEffect(sheet);
     shadow->setBlurRadius(24);
@@ -184,7 +187,7 @@ int main(int argc, char **argv)
     // Header
     auto *header = new QHBoxLayout();
     auto *iconLabel = new QLabel(sheet);
-    iconLabel->setPixmap(QIcon::fromTheme(QStringLiteral("kdeconnect")).pixmap(22, 22));
+    iconLabel->setPixmap(QIcon(QStringLiteral(":/icons/kdeconnect/kdeconnect.svg")).pixmap(24, 24));
     header->addWidget(iconLabel);
 
     auto *title = new QLabel(description, sheet);
