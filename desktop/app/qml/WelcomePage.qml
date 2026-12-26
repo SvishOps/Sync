@@ -77,7 +77,7 @@ Kirigami.Page {
             Rectangle {
                 id: domeStage
                 Layout.fillWidth: true
-                implicitHeight: 332
+                implicitHeight: 368
                 radius: 28
                 clip: true
                 color: root.cardBg
@@ -85,9 +85,10 @@ Kirigami.Page {
                 border.color: root.borderSubtle
 
                 // Large soft semi-circular dome anchored at bottom center
-                readonly property real domeRadius: Math.min(width * 0.44, 224)
+                readonly property real domeRadius: Math.max(height - 10, 260)
+                readonly property real orbitRadius: Math.min(domeRadius - 18, width * 0.36)
                 readonly property real domeCenterX: width / 2
-                readonly property real domeCenterY: height + 36
+                readonly property real domeCenterY: height + 56
 
                 Rectangle {
                     id: softDome
@@ -159,11 +160,11 @@ Kirigami.Page {
                     readonly property int maxDevices: Math.min(bubbleRepeater.count, 4)
                     readonly property var slotAnglesDeg: {
                         const total = maxDevices + 1;
-                        if (total === 1) return [-90];
+                        if (total === 1) return [-58];
                         if (total === 2) return [-122, -58];
                         if (total === 3) return [-132, -90, -48];
-                        if (total === 4) return [-140, -106, -74, -40];
-                        return [-145, -118, -90, -62, -35];
+                        if (total === 4) return [-138, -106, -74, -42];
+                        return [-142, -116, -90, -64, -38];
                     }
 
                     Repeater {
@@ -176,7 +177,7 @@ Kirigami.Page {
 
                             readonly property real angleDeg: index < parent.slotAnglesDeg.length ? parent.slotAnglesDeg[index] : -90
                             readonly property real angleRad: angleDeg * Math.PI / 180.0
-                            x: domeStage.domeCenterX + domeStage.domeRadius * Math.cos(angleRad) - width / 2
+                            x: domeStage.domeCenterX + domeStage.orbitRadius * Math.cos(angleRad) - width / 2
                             y: domeStage.domeCenterY + domeStage.domeRadius * Math.sin(angleRad) - 34
 
                             readonly property bool isConnected: model.status === (DevicesModel.Reachable | DevicesModel.Paired)
@@ -268,7 +269,7 @@ Kirigami.Page {
                         readonly property int slotIdx: parent.slotAnglesDeg.length - 1
                         readonly property real angleDeg: slotIdx >= 0 ? parent.slotAnglesDeg[slotIdx] : -58
                         readonly property real angleRad: angleDeg * Math.PI / 180.0
-                        x: domeStage.domeCenterX + domeStage.domeRadius * Math.cos(angleRad) - width / 2
+                        x: domeStage.domeCenterX + domeStage.orbitRadius * Math.cos(angleRad) - width / 2
                         y: domeStage.domeCenterY + domeStage.domeRadius * Math.sin(angleRad) - 34
 
                         MouseArea {

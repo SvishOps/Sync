@@ -282,16 +282,16 @@ private fun AirDropBeamDomeHero(
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(332.dp)
+                .height(368.dp)
                 .clip(RoundedCornerShape(28.dp))
         ) {
             val containerWidth = maxWidth
             val containerHeight = maxHeight
 
-            // Soft semi-circular dome anchored at the bottom center
+            // Large soft semi-circular dome anchored at bottom center with generous breathing room
             val domeCenterX = containerWidth / 2
-            val domeCenterY = containerHeight + 24.dp
-            val domeRadius = minOf(containerWidth * 0.56f, 224.dp)
+            val domeCenterY = containerHeight + 56.dp
+            val domeRadius = (containerHeight - 10.dp).coerceAtLeast(240.dp)
 
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val cx = domeCenterX.toPx()
@@ -322,12 +322,12 @@ private fun AirDropBeamDomeHero(
                 )
 
                 // Animated subtle radar ripple expanding from center beam icon
-                val iconCenterY = (containerHeight - 108.dp).toPx()
+                val iconCenterY = (containerHeight - 96.dp).toPx()
                 listOf(0f, 0.5f).forEach { phaseOffset ->
                     val p = (pulse + phaseOffset) % 1f
                     drawCircle(
                         color = primaryColor.copy(alpha = (1f - p) * 0.18f),
-                        radius = 28.dp.toPx() + p * 84.dp.toPx(),
+                        radius = 24.dp.toPx() + p * 72.dp.toPx(),
                         center = Offset(cx, iconCenterY),
                         style = Stroke(width = 1.5.dp.toPx())
                     )
@@ -370,18 +370,19 @@ private fun AirDropBeamDomeHero(
             // Bubbles distributed symmetrically along the upper dome arc
             // Total slots = nearby devices + 1 ("+" Pair QR bubble)
             val totalBubbles = allNearby.size + 1
-            val bubbleSize = 62.dp
+            val bubbleSize = 60.dp
+            val orbitRadius = minOf(domeRadius - 24.dp, containerWidth * 0.36f)
             val slotAnglesDeg: List<Double> = when (totalBubbles) {
-                1 -> listOf(-90.0)
+                1 -> listOf(-58.0)
                 2 -> listOf(-124.0, -56.0)
-                3 -> listOf(-134.0, -90.0, -46.0)
-                4 -> listOf(-142.0, -108.0, -72.0, -38.0)
-                else -> listOf(-146.0, -118.0, -90.0, -62.0, -34.0)
+                3 -> listOf(-132.0, -90.0, -48.0)
+                4 -> listOf(-138.0, -106.0, -74.0, -42.0)
+                else -> listOf(-142.0, -116.0, -90.0, -64.0, -38.0)
             }
 
             allNearby.forEachIndexed { idx, device ->
                 val angleRad = slotAnglesDeg[idx] * PI / 180.0
-                val bx: Dp = domeCenterX + (domeRadius * cos(angleRad).toFloat()) - (44.dp)
+                val bx: Dp = domeCenterX + (orbitRadius * cos(angleRad).toFloat()) - 44.dp
                 val by: Dp = domeCenterY + (domeRadius * sin(angleRad).toFloat()) - (bubbleSize / 2)
                 FloatingArcDeviceBubble(
                     modifier = Modifier.offset(x = bx, y = by),
@@ -393,7 +394,7 @@ private fun AirDropBeamDomeHero(
 
             // "+" Add / Pair QR bubble on the arc
             val addAngleRad = slotAnglesDeg.last() * PI / 180.0
-            val addX: Dp = domeCenterX + (domeRadius * cos(addAngleRad).toFloat()) - 44.dp
+            val addX: Dp = domeCenterX + (orbitRadius * cos(addAngleRad).toFloat()) - 44.dp
             val addY: Dp = domeCenterY + (domeRadius * sin(addAngleRad).toFloat()) - (bubbleSize / 2)
             FloatingArcAddBubble(
                 modifier = Modifier.offset(x = addX, y = addY),

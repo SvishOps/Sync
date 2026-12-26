@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -399,7 +400,7 @@ private fun DeviceBeamHeader(
                 // Target PC / Device Bubble
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.width(86.dp)
+                    modifier = Modifier.widthIn(min = 82.dp, max = 122.dp)
                 ) {
                     Box(
                         modifier = Modifier
