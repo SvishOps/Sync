@@ -217,10 +217,11 @@ class BackgroundService : Service() {
         }
 
         if (connectedDevices.isEmpty()) {
-            notification.setContentText(getString(R.string.foreground_notification_no_devices))
-        }
-        else {
-            notification.setContentText(getString(R.string.foreground_notification_devices, connectedDevices.joinToString(", ")))
+            notification.setContentTitle(getString(R.string.foreground_notification_no_devices))
+            notification.setContentText("Tap to open Sync Beam")
+        } else {
+            notification.setContentTitle(getString(R.string.foreground_notification_devices, connectedDevices.joinToString(", ")))
+            notification.setContentText("Ready to beam files, clipboard & controls")
 
             // Adding an action button to send clipboard manually in Android 10 and later.
             if (!ClipboardPlugin.canSyncAutomatically(this)) {

@@ -356,8 +356,8 @@ void TrayFlyout::rebuild()
     bool cloudEnabled = false;
     bool cloudConfigured = false;
     if (m_daemonIface && m_daemonIface->isValid()) {
-        cloudConfigured = !m_daemonIface->cloudServerUrl().trimmed().isEmpty();
-        const QStringList providers = m_daemonIface->linkProviders();
+        cloudConfigured = !m_daemonIface->cloudServerUrl().value().trimmed().isEmpty();
+        const QStringList providers = m_daemonIface->linkProviders().value();
         for (const QString &p : providers) {
             const QStringList parts = p.split(QLatin1Char('|'));
             if (parts.size() >= 3 && parts[1] == QStringLiteral("cloud")) {
