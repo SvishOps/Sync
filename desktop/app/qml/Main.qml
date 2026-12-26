@@ -163,16 +163,26 @@ Kirigami.ApplicationWindow {
                     }
 
                     QQC2.ToolButton {
+                        id: pairQrBtn
                         text: i18nc("@action:button", "Pair New Device")
                         display: QQC2.AbstractButton.IconOnly
                         Accessible.name: i18nc("@action:button accessible", "Pair New Device via QR")
                         implicitWidth: 32
                         implicitHeight: 32
 
+                        background: Rectangle {
+                            radius: 10
+                            color: pairQrBtn.pressed
+                                   ? Qt.rgba(46 / 255, 155 / 255, 119 / 255, 0.22)
+                                   : (pairQrBtn.hovered
+                                      ? Qt.rgba(46 / 255, 155 / 255, 119 / 255, 0.12)
+                                      : "transparent")
+                        }
+
                         contentItem: Kirigami.Icon {
                             source: "qrc:/icons/kdeconnect/ui/qr.svg"
                             isMask: true
-                            color: Kirigami.Theme.textColor
+                            color: pairQrBtn.hovered ? root.emeraldAccent : Kirigami.Theme.textColor
                             implicitWidth: 18
                             implicitHeight: 18
                         }
@@ -190,16 +200,26 @@ Kirigami.ApplicationWindow {
                     }
 
                     QQC2.ToolButton {
+                        id: refreshBtn
                         text: i18nc("@action:button", "Refresh")
                         display: QQC2.AbstractButton.IconOnly
                         Accessible.name: i18nc("@action:button accessible", "Refresh Devices")
                         implicitWidth: 32
                         implicitHeight: 32
 
+                        background: Rectangle {
+                            radius: 10
+                            color: refreshBtn.pressed
+                                   ? Qt.rgba(46 / 255, 155 / 255, 119 / 255, 0.22)
+                                   : (refreshBtn.hovered
+                                      ? Qt.rgba(46 / 255, 155 / 255, 119 / 255, 0.12)
+                                      : "transparent")
+                        }
+
                         contentItem: Kirigami.Icon {
                             source: "qrc:/icons/kdeconnect/ui/refresh.svg"
                             isMask: true
-                            color: Kirigami.Theme.textColor
+                            color: refreshBtn.hovered ? root.emeraldAccent : Kirigami.Theme.textColor
                             implicitWidth: 18
                             implicitHeight: 18
                         }
@@ -248,12 +268,20 @@ Kirigami.ApplicationWindow {
                         delegate: QQC2.Label {
                             width: ListView.view.width - 20
                             leftPadding: 6
-                            topPadding: 8
-                            bottomPadding: 3
+                            topPadding: 10
+                            bottomPadding: 4
                             font.pixelSize: 10
                             font.letterSpacing: 0.9
                             font.bold: true
-                            opacity: 0.58
+                            color: switch (parseInt(section)) {
+                            case (DevicesModel.Reachable | DevicesModel.Paired):
+                                return root.emeraldAccent;
+                            case DevicesModel.Reachable:
+                                return "#D98200";
+                            default:
+                                return Kirigami.Theme.textColor;
+                            }
+                            opacity: parseInt(section) === DevicesModel.Paired ? 0.55 : 0.92
                             text: switch (parseInt(section)) {
                             case DevicesModel.Paired:
                                 return i18nd("kdeconnect-app", "REMEMBERED");
@@ -304,12 +332,14 @@ Kirigami.ApplicationWindow {
                         }
 
                         background: Rectangle {
-                            radius: 14
+                            radius: 16
                             color: delegate.highlighted
                                    ? Qt.rgba(46 / 255, 155 / 255, 119 / 255, root.isDark ? 0.22 : 0.16)
-                                   : (delegate.hovered
-                                      ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.06)
-                                      : root.surfaceBgColor)
+                                   : (delegate.down
+                                      ? Qt.rgba(46 / 255, 155 / 255, 119 / 255, 0.14)
+                                      : (delegate.hovered
+                                         ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.06)
+                                         : root.surfaceBgColor))
                             border.width: 1
                             border.color: delegate.highlighted
                                           ? Qt.rgba(46 / 255, 155 / 255, 119 / 255, 0.55)
@@ -403,15 +433,25 @@ Kirigami.ApplicationWindow {
                     }
 
                     QQC2.ToolButton {
+                        id: settingsBtn
                         text: i18nc("@action:button", "Settings")
                         display: QQC2.AbstractButton.IconOnly
                         implicitWidth: 32
                         implicitHeight: 32
 
+                        background: Rectangle {
+                            radius: 10
+                            color: settingsBtn.pressed
+                                   ? Qt.rgba(46 / 255, 155 / 255, 119 / 255, 0.22)
+                                   : (settingsBtn.hovered
+                                      ? Qt.rgba(46 / 255, 155 / 255, 119 / 255, 0.12)
+                                      : "transparent")
+                        }
+
                         contentItem: Kirigami.Icon {
                             source: "qrc:/icons/kdeconnect/ui/settings.svg"
                             isMask: true
-                            color: Kirigami.Theme.textColor
+                            color: settingsBtn.hovered ? root.emeraldAccent : Kirigami.Theme.textColor
                             implicitWidth: 18
                             implicitHeight: 18
                         }
@@ -435,6 +475,20 @@ Kirigami.ApplicationWindow {
 
     contextDrawer: Kirigami.ContextDrawer {
         id: contextDrawer
+        leftPadding: 8
+        rightPadding: 8
+        topPadding: 10
+        bottomPadding: 10
+        background: Rectangle {
+            color: root.isDark ? "#1C1C1F" : "#F3EFE6"
+            Rectangle {
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                anchors.left: parent.left
+                width: 1
+                color: root.borderSubtleColor
+            }
+        }
     }
 
     pageStack.initialPage: Qt.resolvedUrl("WelcomePage.qml")

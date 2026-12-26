@@ -78,7 +78,7 @@ Kirigami.ScrollablePage {
             }
         },
         Kirigami.Action {
-            icon.name: "settings-configure"
+            icon.source: "qrc:/icons/kdeconnect/ui/settings.svg"
             text: i18n("Plugin Settings")
             visible: root.currentDevice && root.currentDevice.isPaired && root.currentDevice.isReachable
             onTriggered: {
