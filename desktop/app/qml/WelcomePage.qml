@@ -89,41 +89,38 @@ Kirigami.Page {
                 readonly property real domeCenterX: width / 2
                 readonly property real domeCenterY: height - 38
 
-                // 5 tight concentric radar rings
+                // 4 intense staggered dynamic radar beam waves (no static rings)
                 Repeater {
-                    model: [1.00, 0.80, 0.62, 0.44, 0.28]
-                    delegate: Rectangle {
+                    model: 4
+                    delegate: Item {
                         required property int index
-                        required property real modelData
-                        readonly property real ringR: domeStage.maxRadius * modelData
-                        width: ringR * 2
-                        height: ringR * 2
-                        radius: ringR
-                        x: domeStage.domeCenterX - ringR
-                        y: domeStage.domeCenterY - ringR
-                        color: root.isDark
-                               ? Qt.rgba(19 / 255, 52 / 255, 41 / 255, 0.14 + index * 0.08)
-                               : Qt.rgba(221 / 255, 238 / 255, 231 / 255, 0.22 + index * 0.09)
-                        border.width: 1
-                        border.color: Qt.rgba(root.emeraldAccent.r, root.emeraldAccent.g, root.emeraldAccent.b, 0.12 + index * 0.04)
-                    }
-                }
+                        readonly property real p: (root.beamPhase + index * 0.25) % 1.0
+                        readonly property real fade: 1.0 - p
+                        readonly property real ringRadius: 16 + p * (domeStage.maxRadius * 0.96)
 
-                // 3 staggered expanding radar pulse waves
-                Repeater {
-                    model: 3
-                    delegate: Rectangle {
-                        required property int index
-                        readonly property real p: (root.beamPhase + index * 0.33) % 1.0
-                        readonly property real ringRadius: 18 + p * (domeStage.maxRadius * 0.92)
-                        width: ringRadius * 2
-                        height: ringRadius * 2
-                        radius: ringRadius
-                        x: domeStage.domeCenterX - ringRadius
-                        y: domeStage.domeCenterY - ringRadius
-                        color: "transparent"
-                        border.width: 1.8 - p * 0.9
-                        border.color: Qt.rgba(root.emeraldAccent.r, root.emeraldAccent.g, root.emeraldAccent.b, (1.0 - p) * 0.30)
+                        // Soft wide emerald glow halo
+                        Rectangle {
+                            width: parent.ringRadius * 2
+                            height: parent.ringRadius * 2
+                            radius: parent.ringRadius
+                            x: domeStage.domeCenterX - parent.ringRadius
+                            y: domeStage.domeCenterY - parent.ringRadius
+                            color: "transparent"
+                            border.width: 9.0 - parent.p * 4.0
+                            border.color: Qt.rgba(root.emeraldAccent.r, root.emeraldAccent.g, root.emeraldAccent.b, parent.fade * 0.22)
+                        }
+
+                        // Bright crisp dynamic beam core
+                        Rectangle {
+                            width: parent.ringRadius * 2
+                            height: parent.ringRadius * 2
+                            radius: parent.ringRadius
+                            x: domeStage.domeCenterX - parent.ringRadius
+                            y: domeStage.domeCenterY - parent.ringRadius
+                            color: "transparent"
+                            border.width: 3.2 - parent.p * 1.6
+                            border.color: Qt.rgba(root.emeraldAccent.r, root.emeraldAccent.g, root.emeraldAccent.b, parent.fade * 0.78)
+                        }
                     }
                 }
 

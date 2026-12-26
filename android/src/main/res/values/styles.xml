@@ -29,9 +29,12 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
         <item name="actionOverflowMenuStyle">@style/KdeConnectOverflowMenuStyle</item>
     </style>
 
-    <!-- Show the overflow menu below the "three dots" button instead of on top of it, like the Compose menus -->
+    <!-- Show the overflow menu below the "three dots" button in a rounded Sync surface card -->
     <style name="KdeConnectOverflowMenuStyle" parent="Widget.Material3.PopupMenu.Overflow">
         <item name="overlapAnchor">false</item>
+        <item name="android:popupBackground">@drawable/bg_sync_popup_menu</item>
+        <item name="android:popupElevation">8dp</item>
+        <item name="android:dropDownVerticalOffset">6dp</item>
     </style>
 
     <style name="KdeConnectTheme" parent="KdeConnectThemeBase" />
@@ -75,10 +78,17 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
 
     <style name="MainNavigationView" parent="Widget.Material3.NavigationView">
         <item name="itemShapeAppearanceOverlay">@style/SyncDrawerItemShape</item>
+        <item name="itemShapeFillColor">@color/sync_drawer_item_bg</item>
+        <item name="itemIconTint">@color/sync_drawer_item_fg</item>
+        <item name="itemTextColor">@color/sync_drawer_item_text</item>
         <item name="itemShapeInsetStart">12dp</item>
         <item name="itemShapeInsetEnd">12dp</item>
-        <item name="itemHorizontalPadding">20dp</item>
-        <item name="itemIconPadding">16dp</item>
+        <item name="itemHorizontalPadding">18dp</item>
+        <item name="itemVerticalPadding">12dp</item>
+        <item name="itemIconPadding">14dp</item>
+        <item name="itemIconSize">22dp</item>
+        <item name="dividerInsetStart">16dp</item>
+        <item name="dividerInsetEnd">16dp</item>
     </style>
 
     <style name="KdeConnectButton.IconButton" parent="Widget.Material3.Button.IconButton.Filled">

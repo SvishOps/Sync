@@ -288,10 +288,10 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
             }
         }
         val addDeviceItem = devicesMenu.add(Menu.FIRST, MENU_ENTRY_ADD_DEVICE, 1000, R.string.pair_new_device)
-        addDeviceItem.setIcon(R.drawable.ic_action_content_add_circle_outline_32dp)
+        addDeviceItem.setIcon(R.drawable.ic_nearby_beam_24dp)
         addDeviceItem.isCheckable = true
         val settingsItem = menu.add(Menu.FIRST, MENU_ENTRY_SETTINGS, 1000, R.string.settings)
-        settingsItem.setIcon(R.drawable.ic_settings_white_32dp)
+        settingsItem.setIcon(R.drawable.ic_settings_24dp)
         settingsItem.isCheckable = true
         val aboutItem = menu.add(Menu.FIRST, MENU_ENTRY_ABOUT, 1000, R.string.about)
         aboutItem.setIcon(R.drawable.ic_baseline_info_24)

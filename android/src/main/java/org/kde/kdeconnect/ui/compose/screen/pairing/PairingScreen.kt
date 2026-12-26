@@ -304,32 +304,24 @@ private fun AirDropBeamDomeHero(
                 val cy = domeCenterY.toPx()
                 val maxR = maxRadius.toPx()
 
-                // 5 tight concentric radar rings radiating outward
-                val ringFactors = listOf(1.00f, 0.80f, 0.62f, 0.44f, 0.28f)
-                ringFactors.forEachIndexed { idx, factor ->
-                    val r = maxR * factor
-                    drawCircle(
-                        color = primaryContainer.copy(alpha = 0.14f + idx * 0.08f),
-                        radius = r,
-                        center = Offset(cx, cy)
-                    )
-                    drawCircle(
-                        color = primaryColor.copy(alpha = 0.12f + idx * 0.04f),
-                        radius = r,
-                        center = Offset(cx, cy),
-                        style = Stroke(width = 1.dp.toPx())
-                    )
-                }
-
-                // 3 staggered expanding radar pulse waves
-                listOf(0f, 0.33f, 0.66f).forEach { phaseOffset ->
+                // 4 intense staggered dynamic radar beam waves (no static rings)
+                listOf(0f, 0.25f, 0.50f, 0.75f).forEach { phaseOffset ->
                     val p = (pulse + phaseOffset) % 1f
-                    val waveRadius = 18.dp.toPx() + p * (maxR * 0.92f)
+                    val waveRadius = 16.dp.toPx() + p * (maxR * 0.96f)
+                    val fade = (1f - p)
+                    // Soft wide emerald glow halo
                     drawCircle(
-                        color = primaryColor.copy(alpha = (1f - p) * 0.30f),
+                        color = primaryColor.copy(alpha = fade * 0.22f),
                         radius = waveRadius,
                         center = Offset(cx, cy),
-                        style = Stroke(width = (1.8f - p * 0.9f).dp.toPx())
+                        style = Stroke(width = (10.dp - (4.dp * p)).toPx())
+                    )
+                    // Bright crisp dynamic beam core
+                    drawCircle(
+                        color = primaryColor.copy(alpha = fade * 0.78f),
+                        radius = waveRadius,
+                        center = Offset(cx, cy),
+                        style = Stroke(width = (3.2.dp - (1.6.dp * p)).toPx())
                     )
                 }
             }
