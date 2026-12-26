@@ -73,25 +73,25 @@ Kirigami.Page {
             anchors.topMargin: 18
             spacing: 16
 
-            // Larger multi-ring Sync Beam Radar Stage with smaller bubbles inside beam range
+            // Compact SHAREit-style Sync Beam Radar (top ~1/3 of screen, works for PC<->PC, phone<->phone, PC<->phone)
             Rectangle {
                 id: domeStage
                 Layout.fillWidth: true
-                implicitHeight: 420
-                radius: 28
+                implicitHeight: 232
+                radius: 24
                 clip: true
                 color: root.cardBg
                 border.width: 1
                 border.color: root.borderSubtle
 
-                readonly property real maxRadius: Math.max(height - 8, 340)
-                readonly property real maxHorizOffset: Math.max(width / 2 - 48, 80)
+                readonly property real maxRadius: Math.min(width * 0.46, height - 42)
+                readonly property real maxHorizOffset: Math.max(width / 2 - 42, 72)
                 readonly property real domeCenterX: width / 2
-                readonly property real domeCenterY: height + 24
+                readonly property real domeCenterY: height - 38
 
-                // 5 layered concentric radar beam rings
+                // 5 tight concentric radar rings
                 Repeater {
-                    model: [1.00, 0.83, 0.66, 0.50, 0.34]
+                    model: [1.00, 0.80, 0.62, 0.44, 0.28]
                     delegate: Rectangle {
                         required property int index
                         required property real modelData
@@ -104,73 +104,72 @@ Kirigami.Page {
                         color: root.isDark
                                ? Qt.rgba(19 / 255, 52 / 255, 41 / 255, 0.14 + index * 0.08)
                                : Qt.rgba(221 / 255, 238 / 255, 231 / 255, 0.22 + index * 0.09)
-                        border.width: 1.2
-                        border.color: Qt.rgba(root.emeraldAccent.r, root.emeraldAccent.g, root.emeraldAccent.b, 0.10 + index * 0.03)
+                        border.width: 1
+                        border.color: Qt.rgba(root.emeraldAccent.r, root.emeraldAccent.g, root.emeraldAccent.b, 0.12 + index * 0.04)
                     }
                 }
 
-                // 4 staggered expanding radar pulse beams
+                // 3 staggered expanding radar pulse waves
                 Repeater {
-                    model: 4
+                    model: 3
                     delegate: Rectangle {
                         required property int index
-                        readonly property real p: (root.beamPhase + index * 0.25) % 1.0
-                        readonly property real ringRadius: 26 + p * (domeStage.maxRadius * 0.88)
+                        readonly property real p: (root.beamPhase + index * 0.33) % 1.0
+                        readonly property real ringRadius: 18 + p * (domeStage.maxRadius * 0.92)
                         width: ringRadius * 2
                         height: ringRadius * 2
                         radius: ringRadius
                         x: domeStage.domeCenterX - ringRadius
-                        y: (domeStage.height - 88) - ringRadius
+                        y: domeStage.domeCenterY - ringRadius
                         color: "transparent"
-                        border.width: 2.0 - p * 0.9
-                        border.color: Qt.rgba(root.emeraldAccent.r, root.emeraldAccent.g, root.emeraldAccent.b, (1.0 - p) * 0.28)
+                        border.width: 1.8 - p * 0.9
+                        border.color: Qt.rgba(root.emeraldAccent.r, root.emeraldAccent.g, root.emeraldAccent.b, (1.0 - p) * 0.30)
                     }
                 }
 
-                // Top-right status pill
+                // Compact top-right status pill
                 Rectangle {
                     anchors.top: parent.top
                     anchors.right: parent.right
-                    anchors.margins: 16
-                    implicitHeight: 26
-                    implicitWidth: statusPillRow.implicitWidth + 18
-                    radius: 13
+                    anchors.margins: 12
+                    implicitHeight: 22
+                    implicitWidth: statusPillRow.implicitWidth + 14
+                    radius: 11
                     color: root.emeraldContainer
 
                     RowLayout {
                         id: statusPillRow
                         anchors.centerIn: parent
-                        spacing: 6
+                        spacing: 5
                         Rectangle {
-                            width: 7
-                            height: 7
-                            radius: 3.5
+                            width: 6
+                            height: 6
+                            radius: 3
                             color: bubbleRepeater.count > 0 ? root.emeraldAccent : "#F4B41A"
                         }
                         Controls.Label {
                             text: bubbleRepeater.count > 0
-                                  ? i18nc("@info", "%1 In Range", bubbleRepeater.count)
-                                  : i18nc("@info", "Radar Active")
-                            font.pixelSize: 11
+                                  ? i18nc("@info", "%1 Nearby", bubbleRepeater.count)
+                                  : i18nc("@info", "Radar On")
+                            font.pixelSize: 10
                             font.bold: true
                             color: root.isDark ? "#C8F5E4" : "#0E3F2F"
                         }
                     }
                 }
 
-                // Smaller device bubbles popping up inside the radar beam rings
+                // Small SHAREit-style device bubbles popping up inside the radar range
                 Item {
                     anchors.fill: parent
 
                     readonly property int maxDevices: Math.min(bubbleRepeater.count, 5)
-                    // [angleDeg, radiusFactor] scattered inside the radar rings
                     readonly property var radarSlots: {
-                        if (maxDevices === 0) return [[-62, 0.66]];
-                        if (maxDevices === 1) return [[-122, 0.66], [-58, 0.66]];
-                        if (maxDevices === 2) return [[-124, 0.68], [-84, 0.82], [-54, 0.65]];
-                        if (maxDevices === 3) return [[-130, 0.72], [-94, 0.84], [-60, 0.64], [-44, 0.83]];
-                        if (maxDevices === 4) return [[-136, 0.76], [-106, 0.84], [-74, 0.82], [-54, 0.62], [-122, 0.58]];
-                        return [[-136, 0.78], [-106, 0.85], [-74, 0.83], [-52, 0.64], [-124, 0.60], [-42, 0.82]];
+                        if (maxDevices === 0) return [[-32, 0.72]];
+                        if (maxDevices === 1) return [[-142, 0.74], [-34, 0.72]];
+                        if (maxDevices === 2) return [[-144, 0.76], [-94, 0.80], [-32, 0.72]];
+                        if (maxDevices === 3) return [[-148, 0.78], [-108, 0.82], [-52, 0.74], [-24, 0.86]];
+                        if (maxDevices === 4) return [[-150, 0.80], [-118, 0.72], [-84, 0.84], [-44, 0.74], [-22, 0.88]];
+                        return [[-152, 0.82], [-122, 0.72], [-92, 0.84], [-58, 0.76], [-28, 0.84], [-142, 0.56]];
                     }
 
                     Repeater {
@@ -178,16 +177,15 @@ Kirigami.Page {
                         model: radarProxyModel
                         delegate: Item {
                             visible: index < 5
-                            width: 84
-                            height: 74
+                            width: 72
+                            height: 54
 
                             readonly property var slot: index < parent.radarSlots.length ? parent.radarSlots[index] : [-90, 0.75]
                             readonly property real angleRad: slot[0] * Math.PI / 180.0
                             readonly property real ringR: domeStage.maxRadius * slot[1]
-                            readonly property real rawDx: ringR * Math.cos(angleRad)
-                            readonly property real clampedDx: Math.max(-domeStage.maxHorizOffset, Math.min(domeStage.maxHorizOffset, rawDx))
+                            readonly property real clampedDx: Math.max(-domeStage.maxHorizOffset, Math.min(domeStage.maxHorizOffset, ringR * Math.cos(angleRad)))
                             x: domeStage.domeCenterX + clampedDx - width / 2
-                            y: domeStage.domeCenterY + ringR * Math.sin(angleRad) - 23
+                            y: Math.max(10, domeStage.domeCenterY + ringR * Math.sin(angleRad) - 18)
 
                             readonly property bool isConnected: model.status === (DevicesModel.Reachable | DevicesModel.Paired)
                             readonly property bool isReachable: (model.status & DevicesModel.Reachable) !== 0
@@ -196,7 +194,7 @@ Kirigami.Page {
                             scale: 0.4
                             Component.onCompleted: scale = 1.0
                             Behavior on scale {
-                                NumberAnimation { duration: 360; easing.type: Easing.OutBack }
+                                NumberAnimation { duration: 320; easing.type: Easing.OutBack }
                             }
 
                             MouseArea {
@@ -213,50 +211,50 @@ Kirigami.Page {
                                 anchors.top: parent.top
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 width: parent.width
-                                spacing: 4
+                                spacing: 2
 
                                 Item {
                                     Layout.alignment: Qt.AlignHCenter
-                                    width: 50
-                                    height: 50
+                                    width: 38
+                                    height: 38
 
                                     Rectangle {
                                         anchors.centerIn: parent
                                         anchors.verticalCenterOffset: 2
-                                        width: 48
-                                        height: 48
-                                        radius: 24
+                                        width: 36
+                                        height: 36
+                                        radius: 18
                                         color: Qt.rgba(0, 0, 0, root.isDark ? 0.35 : 0.08)
                                     }
 
                                     Rectangle {
                                         anchors.centerIn: parent
-                                        width: 46
-                                        height: 46
-                                        radius: 23
+                                        width: 36
+                                        height: 36
+                                        radius: 18
                                         color: root.bubbleBg
-                                        border.width: isConnected ? 1.8 : 1.4
+                                        border.width: isConnected ? 1.6 : 1.2
                                         border.color: isConnected ? ringColor : root.borderSubtle
 
                                         Kirigami.Icon {
                                             anchors.centerIn: parent
                                             source: model.iconName
-                                            implicitWidth: 20
-                                            implicitHeight: 20
+                                            implicitWidth: 16
+                                            implicitHeight: 16
                                         }
 
                                         Rectangle {
                                             anchors.right: parent.right
                                             anchors.bottom: parent.bottom
-                                            width: 12
-                                            height: 12
-                                            radius: 6
+                                            width: 10
+                                            height: 10
+                                            radius: 5
                                             color: root.bubbleBg
                                             Rectangle {
                                                 anchors.centerIn: parent
-                                                width: 8
-                                                height: 8
-                                                radius: 4
+                                                width: 6.5
+                                                height: 6.5
+                                                radius: 3.25
                                                 color: ringColor
                                             }
                                         }
@@ -266,7 +264,7 @@ Kirigami.Page {
                                 Controls.Label {
                                     Layout.fillWidth: true
                                     text: model.name
-                                    font.pixelSize: 11
+                                    font.pixelSize: 10
                                     font.weight: Font.SemiBold
                                     horizontalAlignment: Text.AlignHCenter
                                     elide: Text.ElideRight
@@ -278,16 +276,15 @@ Kirigami.Page {
 
                     // Compact "+" Pair QR bubble inside the radar range
                     Item {
-                        width: 84
-                        height: 74
+                        width: 72
+                        height: 54
                         readonly property int slotIdx: parent.radarSlots.length - 1
-                        readonly property var slot: slotIdx >= 0 ? parent.radarSlots[slotIdx] : [-62, 0.66]
+                        readonly property var slot: slotIdx >= 0 ? parent.radarSlots[slotIdx] : [-32, 0.72]
                         readonly property real angleRad: slot[0] * Math.PI / 180.0
                         readonly property real ringR: domeStage.maxRadius * slot[1]
-                        readonly property real rawDx: ringR * Math.cos(angleRad)
-                        readonly property real clampedDx: Math.max(-domeStage.maxHorizOffset, Math.min(domeStage.maxHorizOffset, rawDx))
+                        readonly property real clampedDx: Math.max(-domeStage.maxHorizOffset, Math.min(domeStage.maxHorizOffset, ringR * Math.cos(angleRad)))
                         x: domeStage.domeCenterX + clampedDx - width / 2
-                        y: domeStage.domeCenterY + ringR * Math.sin(angleRad) - 23
+                        y: Math.max(10, domeStage.domeCenterY + ringR * Math.sin(angleRad) - 18)
 
                         MouseArea {
                             anchors.fill: parent
@@ -295,7 +292,7 @@ Kirigami.Page {
                             onClicked: {
                                 root.activeTab = 1
                                 qrPairingHelper.refresh()
-                                mainScroll.contentY = Math.max(0, qrCard.y - 16)
+                                mainScroll.contentY = Math.max(0, qrCard.y - 12)
                             }
                         }
 
@@ -303,38 +300,38 @@ Kirigami.Page {
                             anchors.top: parent.top
                             anchors.horizontalCenter: parent.horizontalCenter
                             width: parent.width
-                            spacing: 4
+                            spacing: 2
 
                             Item {
                                 Layout.alignment: Qt.AlignHCenter
-                                width: 50
-                                height: 50
+                                width: 38
+                                height: 38
 
                                 Rectangle {
                                     anchors.centerIn: parent
                                     anchors.verticalCenterOffset: 2
-                                    width: 48
-                                    height: 48
-                                    radius: 24
+                                    width: 36
+                                    height: 36
+                                    radius: 18
                                     color: Qt.rgba(0, 0, 0, root.isDark ? 0.35 : 0.08)
                                 }
 
                                 Rectangle {
                                     anchors.centerIn: parent
-                                    width: 46
-                                    height: 46
-                                    radius: 23
+                                    width: 36
+                                    height: 36
+                                    radius: 18
                                     color: root.bubbleBg
-                                    border.width: 1.5
-                                    border.color: Qt.rgba(root.emeraldAccent.r, root.emeraldAccent.g, root.emeraldAccent.b, 0.45)
+                                    border.width: 1.3
+                                    border.color: Qt.rgba(root.emeraldAccent.r, root.emeraldAccent.g, root.emeraldAccent.b, 0.50)
 
                                     Kirigami.Icon {
                                         anchors.centerIn: parent
                                         source: "qrc:/icons/kdeconnect/ui/add-plus.svg"
                                         isMask: true
                                         color: root.emeraldAccent
-                                        implicitWidth: 20
-                                        implicitHeight: 20
+                                        implicitWidth: 16
+                                        implicitHeight: 16
                                     }
                                 }
                             }
@@ -342,7 +339,7 @@ Kirigami.Page {
                             Controls.Label {
                                 Layout.fillWidth: true
                                 text: i18nc("@action:button", "Pair QR")
-                                font.pixelSize: 11
+                                font.pixelSize: 10
                                 font.weight: Font.SemiBold
                                 opacity: 0.78
                                 horizontalAlignment: Text.AlignHCenter
@@ -351,41 +348,27 @@ Kirigami.Page {
                     }
                 }
 
-                // Centered Emerald Beam/Radar Icon + Title + Subtitle inside the core
+                // Compact centered radar icon + title at bottom core
                 ColumnLayout {
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 20
-                    width: parent.width - 48
-                    spacing: 4
+                    anchors.bottomMargin: 12
+                    spacing: 2
 
                     Kirigami.Icon {
                         Layout.alignment: Qt.AlignHCenter
                         source: "qrc:/icons/kdeconnect/ui/beam.svg"
                         isMask: true
                         color: root.emeraldAccent
-                        implicitWidth: 42
-                        implicitHeight: 42
+                        implicitWidth: 30
+                        implicitHeight: 30
                     }
 
                     Controls.Label {
-                        Layout.fillWidth: true
-                        Layout.topMargin: 4
+                        Layout.alignment: Qt.AlignHCenter
                         text: i18nc("@title", "Sync Beam")
-                        font.pixelSize: 20
+                        font.pixelSize: 13
                         font.bold: true
-                        horizontalAlignment: Text.AlignHCenter
-                    }
-
-                    Controls.Label {
-                        Layout.fillWidth: true
-                        text: bubbleRepeater.count > 0
-                              ? i18nc("@info", "Click any device in radar range to beam")
-                              : i18nc("@info", "Scanning nearby Wi-Fi & Bluetooth • Click + to pair")
-                        font.pixelSize: 12
-                        opacity: 0.70
-                        horizontalAlignment: Text.AlignHCenter
-                        wrapMode: Text.WordWrap
                     }
                 }
             }

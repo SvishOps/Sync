@@ -334,7 +334,7 @@ private fun DeviceBeamHeader(
                     }
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "This Phone",
+                        text = "This Device",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
