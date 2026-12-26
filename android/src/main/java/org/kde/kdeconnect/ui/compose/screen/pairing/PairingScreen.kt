@@ -233,7 +233,7 @@ private fun PairingScreenContent(
             SyncBottomPillBar(
                 modifier = Modifier.align(Alignment.BottomCenter),
                 bottomInset = bottomInset,
-                selectedIndex = selectedTab,
+                selectedIndex = if (uiState.isRefreshing) 2 else 0,
                 onSelect = { idx ->
                     when (idx) {
                         0 -> selectedTab = 0
@@ -242,7 +242,7 @@ private fun PairingScreenContent(
                             onScanQrClick()
                         }
                         2 -> {
-                            selectedTab = 2
+                            selectedTab = 0
                             onRefresh()
                         }
                         3 -> {

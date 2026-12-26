@@ -17,21 +17,24 @@ import android.util.Log
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
-import android.widget.ImageView
-import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.ActionBarDrawerToggle
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.core.view.GravityCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.get
-import androidx.core.view.size
-import androidx.core.view.updatePadding
 import androidx.drawerlayout.widget.DrawerLayout
 import androidx.fragment.app.Fragment
 import androidx.preference.PreferenceManager
@@ -39,9 +42,12 @@ import com.google.android.material.navigation.NavigationView
 import org.kde.kdeconnect.BackgroundService
 import org.kde.kdeconnect.Device
 import org.kde.kdeconnect.KdeConnect
-import org.kde.kdeconnect.extensions.setOnApplyWindowInsetsListenerCompat
 import org.kde.kdeconnect.helpers.DeviceHelper
 import org.kde.kdeconnect.ui.about.AboutFragment
+import org.kde.kdeconnect.ui.compose.KdeTheme
+import org.kde.kdeconnect.ui.compose.components.SyncDrawerContent
+import org.kde.kdeconnect.ui.compose.components.SyncDrawerDevice
+import org.kde.kdeconnect.ui.compose.extensions.device.toUiModel
 import org.kde.kdeconnect_tp.R
 import org.kde.kdeconnect_tp.databinding.ActivityMainBinding
 
@@ -71,17 +77,24 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
         }
     }
 
-    private lateinit var mNavViewDeviceName: TextView
+    private var drawerDevices by mutableStateOf<List<SyncDrawerDevice>>(emptyList())
+    private var drawerLocalName by mutableStateOf("")
+    private var drawerSelectedEntry by mutableIntStateOf(MENU_ENTRY_ADD_DEVICE)
+    private var drawerSelectedDeviceId by mutableStateOf<String?>(null)
 
     private var mCurrentDevice: String? = null
+        set(value) {
+            field = value
+            drawerSelectedDeviceId = value
+        }
     private var mCurrentMenuEntry = 0
         set(value) {
             field = value
+            drawerSelectedEntry = value
             //Enabling "go to default fragment on back" callback when user in settings or "about" fragment
             mainFragmentCallback.isEnabled = value == MENU_ENTRY_SETTINGS || value == MENU_ENTRY_ABOUT
         }
     private val preferences: SharedPreferences by lazy { getSharedPreferences("stored_menu_selection", MODE_PRIVATE) }
-    private val mMapMenuToDeviceId = HashMap<MenuItem, String>()
 
     private val closeDrawerCallback = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
@@ -92,7 +105,6 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
     private val mainFragmentCallback = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
             mCurrentMenuEntry = mCurrentDevice?.let { deviceIdToMenuEntryId(it) } ?: MENU_ENTRY_ADD_DEVICE
-            mNavigationView.setCheckedItem(mCurrentMenuEntry)
             setContentFragment(mCurrentDevice?.let { DeviceFragment.newInstance(it, false) } ?: PairingFragment())
         }
     }
@@ -105,20 +117,6 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
         val root = binding.root
         setContentView(root)
         mDrawerLayout = root as? DrawerLayout
-
-        // Pad the drawer header directly: DrawerLayout's default child dispatch stops at
-        // AppBarLayout (which consumes the insets via its own fitsSystemWindows), so neither
-        // NavigationView nor its header ever receive a dispatch.
-        root.setOnApplyWindowInsetsListenerCompat { _, insets ->
-            mNavigationView.getHeaderView(0)?.updatePadding(
-                top = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
-            )
-            insets
-        }
-
-        val mDrawerHeader = mNavigationView.getHeaderView(0)
-        mNavViewDeviceName = mDrawerHeader.findViewById(R.id.device_name)
-        val mNavViewDeviceType = mDrawerHeader.findViewById<ImageView>(R.id.device_type)
 
         setSupportActionBar(binding.toolbarLayout.toolbar)
         mDrawerLayout?.let {
@@ -134,35 +132,46 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
         // Note: The preference changed listener should be registered before getting the name, because getting
         // it can trigger a background fetch from the internet that will eventually update the preference
         PreferenceManager.getDefaultSharedPreferences(this).registerOnSharedPreferenceChangeListener(this)
-        val deviceName = DeviceHelper.getDeviceName(this)
-        mNavViewDeviceType?.setImageResource(R.mipmap.ic_launcher_round)
-        mNavViewDeviceName.text = deviceName
-        mNavigationView.setNavigationItemSelectedListener { menuItem: MenuItem ->
-            mCurrentMenuEntry = menuItem.itemId
-            when (mCurrentMenuEntry) {
-                MENU_ENTRY_ADD_DEVICE -> {
-                    mCurrentDevice = null
-                    preferences.edit { putString(STATE_SELECTED_DEVICE, null) }
-                    setContentFragment(PairingFragment())
-                }
+        drawerLocalName = DeviceHelper.getDeviceName(this)
 
-                MENU_ENTRY_SETTINGS -> {
-                    preferences.edit { putString(STATE_SELECTED_DEVICE, null) }
-                    setContentFragment(SettingsFragment())
-                }
-
-                MENU_ENTRY_ABOUT -> {
-                    preferences.edit { putString(STATE_SELECTED_DEVICE, null) }
-                    setContentFragment(AboutFragment.newInstance())
-                }
-
-                else -> {
-                    val deviceId = mMapMenuToDeviceId[menuItem]
-                    onDeviceSelected(deviceId)
+        binding.drawerComposeView.apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                KdeTheme(context) {
+                    val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+                    val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                    SyncDrawerContent(
+                        localDeviceName = drawerLocalName,
+                        devices = drawerDevices,
+                        selectedEntryId = drawerSelectedEntry,
+                        selectedDeviceId = drawerSelectedDeviceId,
+                        statusBarTopPadding = statusTop,
+                        bottomNavPadding = navBottom,
+                        onSelectBeam = {
+                            mCurrentMenuEntry = MENU_ENTRY_ADD_DEVICE
+                            mCurrentDevice = null
+                            preferences.edit { putString(STATE_SELECTED_DEVICE, null) }
+                            setContentFragment(PairingFragment())
+                            mDrawerLayout?.closeDrawer(mNavigationView)
+                        },
+                        onSelectDevice = { deviceId ->
+                            onDeviceSelected(deviceId)
+                            mDrawerLayout?.closeDrawer(mNavigationView)
+                        },
+                        onSelectSettings = {
+                            openSettings()
+                            mDrawerLayout?.closeDrawer(mNavigationView)
+                        },
+                        onSelectAbout = {
+                            mCurrentMenuEntry = MENU_ENTRY_ABOUT
+                            mCurrentDevice = null
+                            preferences.edit { putString(STATE_SELECTED_DEVICE, null) }
+                            setContentFragment(AboutFragment.newInstance())
+                            mDrawerLayout?.closeDrawer(mNavigationView)
+                        }
+                    )
                 }
             }
-            mDrawerLayout?.closeDrawer(mNavigationView)
-            true
         }
 
         when {
@@ -170,7 +179,6 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
                 Log.i(TAG, "Loading selected device from saved activity state")
                 mCurrentDevice = savedInstanceState.getString(STATE_SELECTED_DEVICE)
                 mCurrentMenuEntry = savedInstanceState.getInt(STATE_SELECTED_MENU_ENTRY, MENU_ENTRY_ADD_DEVICE)
-                mNavigationView.setCheckedItem(mCurrentMenuEntry)
             }
 
             !showScreenFromIntent(intent) -> {
@@ -255,12 +263,9 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
     }
 
     private fun deviceIdToMenuEntryId(deviceId: String?): Int {
-        for ((key, value) in mMapMenuToDeviceId) {
-            if (value == deviceId) {
-                return key.itemId
-            }
-        }
-        return MENU_ENTRY_DEVICE_UNKNOWN
+        if (deviceId == null) return MENU_ENTRY_ADD_DEVICE
+        val idx = drawerDevices.indexOfFirst { it.id == deviceId }
+        return if (idx >= 0) MENU_ENTRY_DEVICE_FIRST_ID + idx else MENU_ENTRY_DEVICE_UNKNOWN
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
@@ -273,35 +278,26 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
     }
 
     private fun updateDeviceList() {
-        val menu = mNavigationView.menu
-        menu.clear()
-        mMapMenuToDeviceId.clear()
-        val devicesMenu = menu.addSubMenu(R.string.devices)
-        var id = MENU_ENTRY_DEVICE_FIRST_ID
+        val list = mutableListOf<SyncDrawerDevice>()
         val devices: Collection<Device> = KdeConnect.getInstance().devices.values
         for (device in devices) {
             if (device.isReachable && device.isPaired) {
-                val item = devicesMenu.add(Menu.FIRST, id++, 1, device.name)
-                item.icon = device.icon
-                item.isCheckable = true
-                mMapMenuToDeviceId[item] = device.deviceId
+                val ui = device.toUiModel()
+                list.add(
+                    SyncDrawerDevice(
+                        id = device.deviceId,
+                        name = device.name,
+                        iconRes = ui.icon,
+                        isConnected = true,
+                        isReachable = true
+                    )
+                )
             }
         }
-        val addDeviceItem = devicesMenu.add(Menu.FIRST, MENU_ENTRY_ADD_DEVICE, 1000, R.string.pair_new_device)
-        addDeviceItem.setIcon(R.drawable.ic_nearby_beam_24dp)
-        addDeviceItem.isCheckable = true
-        val settingsItem = menu.add(Menu.FIRST, MENU_ENTRY_SETTINGS, 1000, R.string.settings)
-        settingsItem.setIcon(R.drawable.ic_settings_24dp)
-        settingsItem.isCheckable = true
-        val aboutItem = menu.add(Menu.FIRST, MENU_ENTRY_ABOUT, 1000, R.string.about)
-        aboutItem.setIcon(R.drawable.ic_baseline_info_24)
-        aboutItem.isCheckable = true
-
-        //Ids might have changed
+        drawerDevices = list
         if (mCurrentMenuEntry >= MENU_ENTRY_DEVICE_FIRST_ID) {
             mCurrentMenuEntry = deviceIdToMenuEntryId(mCurrentDevice)
         }
-        mNavigationView.setCheckedItem(mCurrentMenuEntry)
     }
 
     override fun onStart() {
@@ -322,9 +318,9 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
     }
 
     fun openSettings() {
+        mCurrentDevice = null
         mCurrentMenuEntry = MENU_ENTRY_SETTINGS
         preferences.edit { putString(STATE_SELECTED_DEVICE, null) }
-        mNavigationView.setCheckedItem(MENU_ENTRY_SETTINGS)
         setContentFragment(SettingsFragment())
     }
 
@@ -333,15 +329,9 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
         preferences.edit { putString(STATE_SELECTED_DEVICE, deviceId) }
         if (deviceId != null) {
             mCurrentMenuEntry = deviceIdToMenuEntryId(deviceId)
-            if (mCurrentMenuEntry == MENU_ENTRY_DEVICE_UNKNOWN) {
-                uncheckAllMenuItems(mNavigationView.menu)
-            } else {
-                mNavigationView.setCheckedItem(mCurrentMenuEntry)
-            }
             setContentFragment(DeviceFragment.newInstance(deviceId, fromDeviceList))
         } else {
             mCurrentMenuEntry = MENU_ENTRY_ADD_DEVICE
-            mNavigationView.setCheckedItem(mCurrentMenuEntry)
             setContentFragment(PairingFragment())
         }
     }
@@ -364,16 +354,8 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
 
     override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences, key: String?) {
         if (DeviceHelper.KEY_DEVICE_NAME_PREFERENCE == key) {
-            mNavViewDeviceName.text = DeviceHelper.getDeviceName(this)
+            drawerLocalName = DeviceHelper.getDeviceName(this)
             BackgroundService.ForceRefreshConnections(this) //Re-send our identity packet
-        }
-    }
-
-    private fun uncheckAllMenuItems(menu: Menu) {
-        val size = menu.size
-        for (i in 0 until size) {
-            val item = menu[i]
-            item.subMenu?.let { uncheckAllMenuItems(it) } ?: item.setChecked(false)
         }
     }
 

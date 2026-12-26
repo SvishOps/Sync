@@ -270,6 +270,9 @@ class DeviceFragment : BaseFragment<ActivityDeviceBinding>() {
                                             childFragmentManager,
                                             null
                                         )
+                                    },
+                                    onOpenPluginSettings = {
+                                        startActivity(PluginSettingsActivity.createIntent(requireActivity(), deviceId))
                                     }
                                 )
                             } else {

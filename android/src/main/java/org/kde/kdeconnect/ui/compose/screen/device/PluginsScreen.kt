@@ -87,6 +87,7 @@ fun PluginsScreen(
     onButtonClick: (Plugin.PluginUiButton) -> Unit,
     actionNeedPermissions: (plugin: Plugin) -> Unit,
     actionNeedOptionalPermissions: (plugin: Plugin) -> Unit,
+    onOpenPluginSettings: (() -> Unit)? = null,
 ) {
     PluginsScreenContent(
         deviceName = deviceName,
@@ -96,6 +97,7 @@ fun PluginsScreen(
         onButtonClick = onButtonClick,
         actionNeedPermissions = actionNeedPermissions,
         actionNeedOptionalPermissions = actionNeedOptionalPermissions,
+        onOpenPluginSettings = onOpenPluginSettings,
     )
 }
 
@@ -148,6 +150,7 @@ private fun PluginsScreenContent(
     onButtonClick: (Plugin.PluginUiButton) -> Unit,
     actionNeedPermissions: (plugin: Plugin) -> Unit,
     actionNeedOptionalPermissions: (plugin: Plugin) -> Unit,
+    onOpenPluginSettings: (() -> Unit)? = null,
 ) {
     val bottomPadding = safeDrawingBottomPadding().calculateBottomPadding()
     val quickPillItems = remember(pluginsWithButtons) { buildQuickPillItems(pluginsWithButtons) }
@@ -156,8 +159,8 @@ private fun PluginsScreenContent(
 
     val filteredButtons = remember(pluginsWithButtons, filterTab) {
         when (filterTab) {
-            1 -> pluginsWithButtons.filter { isShareOrSyncButton(it) }.ifEmpty { pluginsWithButtons }
-            2 -> pluginsWithButtons.filter { !isShareOrSyncButton(it) }.ifEmpty { pluginsWithButtons }
+            1 -> pluginsWithButtons.filter { isShareOrSyncButton(it) }
+            2 -> pluginsWithButtons.filter { !isShareOrSyncButton(it) }
             else -> pluginsWithButtons
         }
     }
@@ -192,11 +195,49 @@ private fun PluginsScreenContent(
 
                 val numColumns = LocalResources.current.getInteger(R.integer.plugins_columns)
 
-                PluginButtons(
-                    buttons = filteredButtons,
-                    numColumns = numColumns,
-                    onButtonClick = onButtonClick
-                )
+                if (filteredButtons.isEmpty()) {
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp),
+                        shape = RoundedCornerShape(20.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        onClick = { onOpenPluginSettings?.invoke() },
+                        enabled = onOpenPluginSettings != null
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 20.dp, vertical = 22.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = when (filterTab) {
+                                    1 -> "No Share & Sync tools enabled"
+                                    2 -> "No Remote tools enabled"
+                                    else -> "No plugins available"
+                                },
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = "Tap here to enable more plugins in Plugin Settings.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                } else {
+                    PluginButtons(
+                        buttons = filteredButtons,
+                        numColumns = numColumns,
+                        onButtonClick = onButtonClick
+                    )
+                }
                 Spacer(modifier = Modifier.padding(vertical = 6.dp))
                 if (pluginsNeedPermissions.isNotEmpty()) {
                     PluginsWithoutPermissions(
