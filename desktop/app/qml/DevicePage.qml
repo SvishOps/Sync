@@ -205,7 +205,7 @@ Kirigami.ScrollablePage {
                                     text: "TLS BEAM"
                                     font.pixelSize: 10
                                     font.bold: true
-                                    letterSpacing: 0.6
+                                    font.letterSpacing: 0.6
                                     color: root.isDark ? "#C8F5E4" : "#0E3F2F"
                                 }
                             }
