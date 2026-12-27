@@ -616,18 +616,33 @@ void TrayFlyout::toggleAtTray(const QRect &trayGeometry)
     const QRect full = screen ? screen->geometry() : QRect(0, 0, 1920, 1080);
     const QRect avail = screen ? screen->availableGeometry() : full;
 
-    int x = avail.right() - width() - 10;
-    int y = avail.bottom() - height() - 10;
+    const QPoint cursor = QCursor::pos();
+    const bool hasTrayRect = trayGeometry.isValid() && !trayGeometry.isEmpty();
+    const QPoint anchor = hasTrayRect ? trayGeometry.center() : cursor;
 
-    // Respect top/left/right taskbar placement if not at bottom
-    if (avail.top() > full.top() && (full.bottom() - avail.bottom()) < 10) {
-        y = avail.top() + 10;
-    } else if (avail.left() > full.left()) {
-        x = avail.left() + 10;
-    }
+    // Decide drop-down (top bar / MyDockFinder / Linux top panel) vs pop-up (bottom taskbar)
+    const bool anchorInTopHalf = anchor.y() < full.center().y();
 
-    if (trayGeometry.isValid() && !trayGeometry.isEmpty()) {
-        x = qBound(avail.left() + 8, trayGeometry.center().x() - width() / 2, avail.right() - width() - 8);
+    int x = anchor.x() - width() / 2;
+    x = qBound(avail.left() + 8, x, avail.right() - width() - 8);
+
+    int y;
+    if (anchorInTopHalf) {
+        // Drop down cleanly right below the top bar or tray icon
+        const int topEdge = hasTrayRect ? trayGeometry.bottom() + 6 : qMax(avail.top() + 6, cursor.y() + 10);
+        y = qBound(full.top() + 6, topEdge, avail.bottom() - height() - 8);
+    } else if (avail.left() > full.left() && anchor.x() < full.left() + 120) {
+        // Left vertical panel
+        x = avail.left() + 8;
+        y = qBound(avail.top() + 8, anchor.y() - height() / 2, avail.bottom() - height() - 8);
+    } else if (full.right() > avail.right() && anchor.x() > full.right() - 120) {
+        // Right vertical panel
+        x = avail.right() - width() - 8;
+        y = qBound(avail.top() + 8, anchor.y() - height() / 2, avail.bottom() - height() - 8);
+    } else {
+        // Bottom taskbar: pop up right above the tray icon
+        const int bottomEdge = hasTrayRect ? trayGeometry.top() - height() - 6 : avail.bottom() - height() - 8;
+        y = qBound(avail.top() + 8, bottomEdge, avail.bottom() - height() - 8);
     }
 
     move(x, y);
