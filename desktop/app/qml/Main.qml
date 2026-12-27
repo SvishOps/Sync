@@ -30,8 +30,12 @@ Kirigami.ApplicationWindow {
     minimumHeight: Kirigami.Units.gridUnit * 15
     wideScreen: width > columnWidth * 5
     color: root.pageBgColor
+    Kirigami.Theme.backgroundColor: root.pageBgColor
+    Kirigami.Theme.alternateBackgroundColor: root.surfaceBgColor
     pageStack.globalToolBar.canContainHandles: true
     pageStack.globalToolBar.showNavigationButtons: applicationWindow().pageStack.currentIndex > 0 ? Kirigami.ApplicationHeaderStyle.ShowBackButton : 0
+    pageStack.globalToolBar.colorSet: Kirigami.Theme.View
+    pageStack.globalToolBar.separatorVisible: false
 
     KConfig.WindowStateSaver {
         configGroupName: "MainWindow"
