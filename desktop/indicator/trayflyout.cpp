@@ -141,12 +141,14 @@ private:
     bool m_isDark;
 };
 
-QWidget *makeLinkCard(const QString &qrcIcon, const QString &title, const QString &subtitle, bool active, bool isDark, QWidget *parent)
+QPushButton *makeLinkCard(const QString &qrcIcon, const QString &title, const QString &subtitle, bool active, bool isDark, QWidget *parent)
 {
-    auto *card = new QFrame(parent);
-    card->setObjectName(QStringLiteral("bentoTile"));
-    card->setFixedHeight(56);
+    auto *card = new QPushButton(parent);
+    card->setObjectName(QStringLiteral("bentoAction"));
+    card->setFixedHeight(58);
     card->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    card->setCursor(Qt::PointingHandCursor);
+    card->setToolTip(active ? i18n("Click to disable %1", title) : i18n("Click to enable %1", title));
 
     auto *lay = new QHBoxLayout(card);
     lay->setContentsMargins(12, 0, 12, 0);
@@ -155,6 +157,7 @@ QWidget *makeLinkCard(const QString &qrcIcon, const QString &title, const QStrin
     auto *badge = new QLabel(card);
     badge->setFixedSize(32, 32);
     badge->setAlignment(Qt::AlignCenter);
+    badge->setAttribute(Qt::WA_TransparentForMouseEvents, true);
     const QString emerald = isDark ? QStringLiteral("#3EC499") : QStringLiteral("#2E9B77");
     const QString badgeBg = active
         ? emerald
@@ -173,8 +176,10 @@ QWidget *makeLinkCard(const QString &qrcIcon, const QString &title, const QStrin
     textCol->setAlignment(Qt::AlignVCenter);
     auto *t = new QLabel(title, card);
     t->setObjectName(QStringLiteral("tileTitle"));
+    t->setAttribute(Qt::WA_TransparentForMouseEvents, true);
     auto *s = new QLabel(subtitle, card);
     s->setObjectName(QStringLiteral("tileMeta"));
+    s->setAttribute(Qt::WA_TransparentForMouseEvents, true);
     s->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     textCol->addWidget(t);
     textCol->addWidget(s);
@@ -391,12 +396,50 @@ void TrayFlyout::rebuild()
     headerWidget->setLayout(headerRow);
     m_cardsLayout->addWidget(headerWidget);
 
-    // Row 1: Symmetric 2-column connectivity cards (Wi-Fi | Bluetooth)
+    // Read live transport provider states (Wi-Fi/LAN & Bluetooth)
+    bool lanEnabled = true;
+    bool btEnabled = true;
+    if (m_daemonIface && m_daemonIface->isValid()) {
+        const QStringList providers = m_daemonIface->linkProviders().value();
+        for (const QString &p : providers) {
+            const QStringList parts = p.split(QLatin1Char('|'));
+            if (parts.size() >= 3) {
+                if (parts[1] == QStringLiteral("lan")) {
+                    lanEnabled = (parts[2] == QStringLiteral("enabled"));
+                } else if (parts[1] == QStringLiteral("bluetooth")) {
+                    btEnabled = (parts[2] == QStringLiteral("enabled"));
+                }
+            }
+        }
+    }
+
+    // Row 1: Interactive 2-column transport toggles (Wi-Fi / LAN | Bluetooth)
     auto *linksRow = new QHBoxLayout();
     linksRow->setContentsMargins(0, 0, 0, 0);
     linksRow->setSpacing(10);
-    linksRow->addWidget(makeLinkCard(QStringLiteral(":/icons/kdeconnect/ui/wifi.svg"), i18n("Wi-Fi"), hasDevice ? i18n("Connected") : i18n("Searching"), hasDevice, dark, m_cardContainer), 1);
-    linksRow->addWidget(makeLinkCard(QStringLiteral(":/icons/kdeconnect/ui/bluetooth.svg"), i18n("Bluetooth"), hasDevice ? i18n("Nearby ready") : i18n("Standby"), hasDevice, dark, m_cardContainer), 1);
+
+    const QString lanSub = !lanEnabled ? i18n("Off · tap to enable") : (hasDevice ? i18n("On · tap to pause") : i18n("Searching"));
+    auto *wifiBtn = makeLinkCard(QStringLiteral(":/icons/kdeconnect/ui/wifi.svg"), i18n("Wi-Fi / LAN"), lanSub, lanEnabled, dark, m_cardContainer);
+    connect(wifiBtn, &QPushButton::clicked, this, [this, lanEnabled]() {
+        if (m_daemonIface && m_daemonIface->isValid()) {
+            m_daemonIface->setLinkProviderState(QStringLiteral("lan"), !lanEnabled);
+            m_daemonIface->forceOnNetworkChange();
+            rebuild();
+        }
+    });
+    linksRow->addWidget(wifiBtn, 1);
+
+    const QString btSub = !btEnabled ? i18n("Off · tap to enable") : (hasDevice ? i18n("On · tap to pause") : i18n("Standby"));
+    auto *btBtn = makeLinkCard(QStringLiteral(":/icons/kdeconnect/ui/bluetooth.svg"), i18n("Bluetooth"), btSub, btEnabled, dark, m_cardContainer);
+    connect(btBtn, &QPushButton::clicked, this, [this, btEnabled]() {
+        if (m_daemonIface && m_daemonIface->isValid()) {
+            m_daemonIface->setLinkProviderState(QStringLiteral("bluetooth"), !btEnabled);
+            m_daemonIface->forceOnNetworkChange();
+            rebuild();
+        }
+    });
+    linksRow->addWidget(btBtn, 1);
+
     auto *linksWidget = new QWidget(m_cardContainer);
     linksWidget->setLayout(linksRow);
     m_cardsLayout->addWidget(linksWidget);
