@@ -256,9 +256,6 @@ private fun PairingScreenContent(
                             selectedTab = 0
                             onRefresh()
                         }
-                        3 -> {
-                            onSettingsClick()
-                        }
                     }
                 }
             )
@@ -652,8 +649,7 @@ private fun SyncBottomPillBar(
         listOf(
             BottomPillTab("Beam", R.drawable.ic_nearby_beam_24dp),
             BottomPillTab("Pair QR", R.drawable.ic_qr_code_scanner_24dp),
-            BottomPillTab("Scan", R.drawable.ic_action_refresh_24dp),
-            BottomPillTab("Settings", R.drawable.ic_settings_24dp)
+            BottomPillTab("Scan", R.drawable.ic_action_refresh_24dp)
         )
     }
 

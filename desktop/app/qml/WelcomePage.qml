@@ -424,9 +424,9 @@ Kirigami.Page {
 
                     Rectangle {
                         Layout.alignment: Qt.AlignHCenter
-                        width: 204
-                        height: 204
-                        radius: 18
+                        width: 172
+                        height: 172
+                        radius: 16
                         color: "#FFFFFF"
                         border.width: 1
                         border.color: root.borderSubtle
@@ -434,10 +434,10 @@ Kirigami.Page {
                         Image {
                             id: qrImage
                             anchors.centerIn: parent
-                            width: 184
-                            height: 184
-                            sourceSize.width: 184
-                            sourceSize.height: 184
+                            width: 154
+                            height: 154
+                            sourceSize.width: 154
+                            sourceSize.height: 154
                             source: "image://qrcode/pair?rev=" + root.qrRevision
                             smooth: false
                             cache: false
@@ -571,8 +571,7 @@ Kirigami.Page {
                 model: [
                     { label: i18nc("@action:button", "Beam"), icon: "qrc:/icons/kdeconnect/ui/beam.svg" },
                     { label: i18nc("@action:button", "Pair QR"), icon: "qrc:/icons/kdeconnect/ui/qr.svg" },
-                    { label: i18nc("@action:button", "Scan"), icon: "qrc:/icons/kdeconnect/ui/refresh.svg" },
-                    { label: i18nc("@action:button", "Settings"), icon: "qrc:/icons/kdeconnect/ui/settings.svg" }
+                    { label: i18nc("@action:button", "Scan"), icon: "qrc:/icons/kdeconnect/ui/refresh.svg" }
                 ]
                 delegate: Item {
                     required property int index
@@ -597,10 +596,6 @@ Kirigami.Page {
                             } else if (index === 2) {
                                 root.activeTab = 2
                                 DaemonDbusInterface.forceOnNetworkChange()
-                            } else if (index === 3) {
-                                if (typeof applicationWindow === "function" && applicationWindow().openSettings) {
-                                    applicationWindow().openSettings()
-                                }
                             }
                         }
                     }

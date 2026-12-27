@@ -353,21 +353,6 @@ void TrayFlyout::rebuild()
     }
     const bool hasDevice = !primaryDeviceId.isEmpty();
 
-    bool cloudEnabled = false;
-    bool cloudConfigured = false;
-    if (m_daemonIface && m_daemonIface->isValid()) {
-        cloudConfigured = !m_daemonIface->cloudServerUrl().value().trimmed().isEmpty();
-        const QStringList providers = m_daemonIface->linkProviders().value();
-        for (const QString &p : providers) {
-            const QStringList parts = p.split(QLatin1Char('|'));
-            if (parts.size() >= 3 && parts[1] == QStringLiteral("cloud")) {
-                cloudEnabled = (parts[2] == QStringLiteral("enabled"));
-                break;
-            }
-        }
-    }
-    const bool cloudActive = cloudEnabled && cloudConfigured;
-
     // Header pill: Sync • Nearby Beam status
     auto *headerRow = new QHBoxLayout();
     headerRow->setContentsMargins(4, 2, 4, 2);
@@ -405,7 +390,6 @@ void TrayFlyout::rebuild()
     linksCol->setSpacing(12);
     linksCol->addWidget(makeLinkRow(QStringLiteral(":/icons/kdeconnect/ui/wifi.svg"), i18n("Wi-Fi"), hasDevice ? i18n("Local priority") : i18n("Searching"), hasDevice, dark, linksTile));
     linksCol->addWidget(makeLinkRow(QStringLiteral(":/icons/kdeconnect/ui/bluetooth.svg"), i18n("Bluetooth"), hasDevice ? i18n("Nearby ready") : i18n("Standby"), hasDevice, dark, linksTile));
-    linksCol->addWidget(makeLinkRow(QStringLiteral(":/icons/kdeconnect/ui/cloud.svg"), i18n("Cloud Relay"), cloudActive ? i18n("Auto-bridge") : i18n("Standby"), cloudActive, dark, linksTile));
     bento->addWidget(linksTile, 0, 0, 2, 1);
 
     // Top-right wide tile: Send File
