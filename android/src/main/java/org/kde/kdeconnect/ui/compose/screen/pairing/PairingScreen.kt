@@ -653,69 +653,153 @@ private fun SyncBottomPillBar(
         )
     }
 
-    // Floating Material 3 Capsule Pill Bar with generous height for icon + label
+    // Floating Material 3 Capsule Pill Bar with attached elevated central circular action button
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = 20.dp)
             .padding(bottom = bottomInset + 14.dp),
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.BottomCenter
     ) {
+        // Attached rounded capsule bar behind/below the central circle
         Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(36.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(62.dp),
+            shape = RoundedCornerShape(31.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             shadowElevation = 10.dp
         ) {
             Row(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 7.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    .fillMaxSize()
+                    .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                tabs.forEachIndexed { index, tab ->
-                    val isSelected = index == selectedIndex
-                    val interactionSource = remember { MutableInteractionSource() }
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(58.dp)
-                            .clip(RoundedCornerShape(29.dp))
-                            .background(
-                                if (isSelected) MaterialTheme.colorScheme.primaryContainer
-                                else Color.Transparent
-                            )
-                            .clickable(
-                                interactionSource = interactionSource,
-                                indication = null,
-                                onClick = { onSelect(index) }
-                            ),
-                        contentAlignment = Alignment.Center
+                // Left tab: Beam
+                val leftTab = tabs[0]
+                val leftSelected = selectedIndex == 0
+                val leftInteraction = remember { MutableInteractionSource() }
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(
+                            if (leftSelected) MaterialTheme.colorScheme.primaryContainer
+                            else Color.Transparent
+                        )
+                        .clickable(
+                            interactionSource = leftInteraction,
+                            indication = null,
+                            onClick = { onSelect(0) }
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
                     ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Icon(
-                                painter = painterResource(id = tab.iconRes),
-                                contentDescription = tab.label,
-                                tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(22.dp)
-                            )
-                            Spacer(modifier = Modifier.height(3.dp))
-                            Text(
-                                text = tab.label,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+                        Icon(
+                            painter = painterResource(id = leftTab.iconRes),
+                            contentDescription = leftTab.label,
+                            tint = if (leftSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(21.dp)
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = leftTab.label,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = if (leftSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (leftSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
+                        )
                     }
                 }
+
+                // Spacer reserving room for the central circular button
+                Spacer(modifier = Modifier.width(80.dp))
+
+                // Right tab: Scan
+                val rightTab = tabs[2]
+                val rightSelected = selectedIndex == 2
+                val rightInteraction = remember { MutableInteractionSource() }
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(
+                            if (rightSelected) MaterialTheme.colorScheme.primaryContainer
+                            else Color.Transparent
+                        )
+                        .clickable(
+                            interactionSource = rightInteraction,
+                            indication = null,
+                            onClick = { onSelect(2) }
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            painter = painterResource(id = rightTab.iconRes),
+                            contentDescription = rightTab.label,
+                            tint = if (rightSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(21.dp)
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = rightTab.label,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = if (rightSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (rightSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
+
+        // Attached central circular button (Pair QR) nestled directly into the pill bar
+        val centerTab = tabs[1]
+        val centerInteraction = remember { MutableInteractionSource() }
+        Surface(
+            modifier = Modifier
+                .size(72.dp)
+                .clickable(
+                    interactionSource = centerInteraction,
+                    indication = null,
+                    onClick = { onSelect(1) }
+                ),
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.primary,
+            border = BorderStroke(3.dp, MaterialTheme.colorScheme.background),
+            shadowElevation = 12.dp
+        ) {
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Icon(
+                    painter = painterResource(id = centerTab.iconRes),
+                    contentDescription = centerTab.label,
+                    tint = Color.White,
+                    modifier = Modifier.size(26.dp)
+                )
+                Spacer(modifier = Modifier.height(1.dp))
+                Text(
+                    text = centerTab.label,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    maxLines = 1
+                )
             }
         }
     }

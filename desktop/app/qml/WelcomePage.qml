@@ -548,92 +548,169 @@ Kirigami.Page {
         }
     }
 
-    // Material 3 Bottom Pill Navigation Bar
-    footer: Rectangle {
-        height: 74
-        color: root.cardBg
+    // Floating Material 3 Pill Bar with attached central circular Pair QR button
+    footer: Item {
+        height: 82
 
         Rectangle {
-            anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.right: parent.right
-            height: 1
-            color: root.borderSubtle
-        }
+            id: pillBarBg
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 12
+            width: Math.min(parent.width - 40, 440)
+            height: 54
+            radius: 27
+            color: root.cardBg
+            border.width: 1
+            border.color: root.borderSubtle
 
-        RowLayout {
-            anchors.fill: parent
-            anchors.leftMargin: 16
-            anchors.rightMargin: 16
-            spacing: 8
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 8
+                anchors.rightMargin: 8
+                spacing: 0
 
-            Repeater {
-                model: [
-                    { label: i18nc("@action:button", "Beam"), icon: "qrc:/icons/kdeconnect/ui/beam.svg" },
-                    { label: i18nc("@action:button", "Pair QR"), icon: "qrc:/icons/kdeconnect/ui/qr.svg" },
-                    { label: i18nc("@action:button", "Scan"), icon: "qrc:/icons/kdeconnect/ui/refresh.svg" }
-                ]
-                delegate: Item {
-                    required property int index
-                    required property var modelData
-                    readonly property bool isSelected: root.activeTab === index
+                // Left tab: Beam
+                Item {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
 
                     MouseArea {
-                        id: tabMa
+                        id: beamMa
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            if (index === 0) {
-                                root.activeTab = 0
-                                mainScroll.contentY = 0
-                            } else if (index === 1) {
-                                root.activeTab = 1
-                                qrPairingHelper.refresh()
-                                mainScroll.contentY = Math.max(0, qrCard.y - 16)
-                            } else if (index === 2) {
-                                root.activeTab = 2
-                                DaemonDbusInterface.forceOnNetworkChange()
-                            }
+                            root.activeTab = 0
+                            mainScroll.contentY = 0
                         }
                     }
 
-                    ColumnLayout {
+                    Rectangle {
                         anchors.centerIn: parent
-                        spacing: 4
+                        width: Math.min(parent.width - 8, 120)
+                        height: 40
+                        radius: 20
+                        color: root.activeTab === 0
+                               ? root.emeraldContainer
+                               : (beamMa.containsMouse ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.06) : "transparent")
 
-                        Rectangle {
-                            Layout.alignment: Qt.AlignHCenter
-                            width: 60
-                            height: 30
-                            radius: 15
-                            color: isSelected
-                                   ? root.emeraldContainer
-                                   : (tabMa.containsMouse
-                                      ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.06)
-                                      : "transparent")
-
+                        RowLayout {
+                            anchors.centerIn: parent
+                            spacing: 6
                             Kirigami.Icon {
-                                anchors.centerIn: parent
-                                source: modelData.icon
+                                source: "qrc:/icons/kdeconnect/ui/beam.svg"
                                 isMask: true
-                                color: isSelected ? root.emeraldAccent : Kirigami.Theme.textColor
-                                opacity: isSelected ? 1.0 : 0.72
-                                implicitWidth: 20
-                                implicitHeight: 20
+                                color: root.activeTab === 0 ? root.emeraldAccent : Kirigami.Theme.textColor
+                                opacity: root.activeTab === 0 ? 1.0 : 0.72
+                                implicitWidth: 18
+                                implicitHeight: 18
+                            }
+                            Controls.Label {
+                                text: i18nc("@action:button", "Beam")
+                                font.pixelSize: 12
+                                font.weight: root.activeTab === 0 ? Font.Bold : Font.Medium
+                                opacity: root.activeTab === 0 ? 1.0 : 0.72
                             }
                         }
+                    }
+                }
 
-                        Controls.Label {
-                            Layout.alignment: Qt.AlignHCenter
-                            text: modelData.label
-                            font.pixelSize: 11
-                            font.weight: isSelected ? Font.Bold : Font.Medium
-                            opacity: isSelected ? 1.0 : 0.72
+                // Reserved space for attached central circular button
+                Item {
+                    Layout.preferredWidth: 76
+                }
+
+                // Right tab: Scan
+                Item {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+
+                    MouseArea {
+                        id: scanMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            root.activeTab = 2
+                            DaemonDbusInterface.forceOnNetworkChange()
                         }
                     }
+
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: Math.min(parent.width - 8, 120)
+                        height: 40
+                        radius: 20
+                        color: root.activeTab === 2
+                               ? root.emeraldContainer
+                               : (scanMa.containsMouse ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.06) : "transparent")
+
+                        RowLayout {
+                            anchors.centerIn: parent
+                            spacing: 6
+                            Kirigami.Icon {
+                                source: "qrc:/icons/kdeconnect/ui/refresh.svg"
+                                isMask: true
+                                color: root.activeTab === 2 ? root.emeraldAccent : Kirigami.Theme.textColor
+                                opacity: root.activeTab === 2 ? 1.0 : 0.72
+                                implicitWidth: 18
+                                implicitHeight: 18
+                            }
+                            Controls.Label {
+                                text: i18nc("@action:button", "Scan")
+                                font.pixelSize: 12
+                                font.weight: root.activeTab === 2 ? Font.Bold : Font.Medium
+                                opacity: root.activeTab === 2 ? 1.0 : 0.72
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Attached central circular button (Pair QR)
+        Rectangle {
+            id: centerQrCircle
+            anchors.horizontalCenter: pillBarBg.horizontalCenter
+            anchors.verticalCenter: pillBarBg.verticalCenter
+            anchors.verticalCenterOffset: -6
+            width: 66
+            height: 66
+            radius: 33
+            color: qrCircleMa.pressed ? "#237D5F" : root.emeraldAccent
+            border.width: 3
+            border.color: root.pageBg
+
+            MouseArea {
+                id: qrCircleMa
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    root.activeTab = 1
+                    qrPairingHelper.refresh()
+                    mainScroll.contentY = Math.max(0, qrCard.y - 16)
+                }
+            }
+
+            ColumnLayout {
+                anchors.centerIn: parent
+                spacing: 1
+                Kirigami.Icon {
+                    Layout.alignment: Qt.AlignHCenter
+                    source: "qrc:/icons/kdeconnect/ui/qr.svg"
+                    isMask: true
+                    color: "#FFFFFF"
+                    implicitWidth: 22
+                    implicitHeight: 22
+                }
+                Controls.Label {
+                    Layout.alignment: Qt.AlignHCenter
+                    text: i18nc("@action:button", "Pair QR")
+                    font.pixelSize: 9
+                    font.bold: true
+                    color: "#FFFFFF"
                 }
             }
         }
