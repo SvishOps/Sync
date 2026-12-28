@@ -25,7 +25,7 @@ Sync connects your Android phone with Windows and Linux over **TLS-encrypted loc
 | **LAN-Speed File Drop** | Right-click any file in Windows Explorer (**Send via Sync**), drag and drop onto the Sync window, or tap your desktop in Android's Share Sheet. |
 | **Actionable Notifications** | Read phone notifications on your PC and reply or dismiss them without picking up your phone. |
 | **Remote Input & Media** | Use your phone as a wireless touchpad/keyboard and control desktop media playback. |
-| **Optional Cloud Relay** | Optionally connect devices across separate networks via your own WebSocket relay alongside LAN and Bluetooth. |
+| **Optional Cloud Relay** | *(Removed from UI in `v1.0.7+` — focused on private LAN & Bluetooth.)* |
 
 ---
 
@@ -36,7 +36,7 @@ Installers and packages are published on the [Releases page](https://github.com/
 | Platform | Artifact | Notes |
 | :--- | :--- | :--- |
 | **Windows (x64)** | `sync-windows-setup.exe` | NSIS installer (`sync-app`, `sync-indicator`, `sync-cli`, `syncd`, `sync-sms`) |
-| **Android** | `sync-android.apk` | Package ID: `com.svishops.sync` |
+| **Android** | `sync-android.apk` | Package ID: `com.svishops.sync.debug` (debug-signed CI build) |
 | **Linux (x64)** | `sync-linux-x86_64.tar.gz` | Prebuilt binaries and desktop integration |
 | **Checksums** | `SHA256SUMS.txt` | SHA-256 verification manifest |
 
@@ -57,8 +57,11 @@ Get-FileHash sync-windows-setup.exe -Algorithm SHA256
 ## Quick Start
 
 1. **Install** `sync-windows-setup.exe` (Windows) or extract `sync-linux-x86_64.tar.gz` (Linux) on your PC, and install `sync-android.apk` on your Android phone.
-2. **Connect** both devices to the same Wi-Fi network.
-3. **Pair** with one tap—your PC appears automatically in the Android app.
+2. **Connect** both devices to the same Wi-Fi network (or enable **Bluetooth** on both).
+3. **Pair** by tapping **Pair QR** in the bottom pill bar to scan the desktop QR code — or tap the device directly when it pops up on the **Sync Beam** radar.
+4. **Built-in Readiness Checks (v1.0.10+):**
+   - **Windows:** If Firewall rules (`TCP/UDP 1714–1764`) are missing, a **`Fix Windows Access (Firewall + Bluetooth Power)`** button appears below the QR (and hides itself once configured). It enables both Firewall rules and disables Bluetooth adapter power-saving in one UAC prompt.
+   - **Android:** The bottom pill automatically flags **`Fix Battery`** (tap to whitelist from Doze) or **`BT Off`** when needed. On **Realme / Oppo / Xiaomi** phones, also enable **Battery usage → Allow background activity** so vendor freezers don't pause background sync.
 
 ---
 
@@ -68,7 +71,7 @@ Get-FileHash sync-windows-setup.exe -Algorithm SHA256
 Sync/
 ├── android/                  # Android app (Kotlin / Java, Gradle)
 ├── desktop/                  # Windows & Linux desktop app, daemon, tray, and plugins (Qt6 / KF6 / C++)
-├── docs/                     # GitHub Pages product site (https://svishops.github.io/Sync/)
+├── docs/                     # GitHub Pages site & CONNECTIVITY.md troubleshooting guide
 └── .github/workflows/        # Automated CI builds for Android, Linux, and Windows
 ```
 
