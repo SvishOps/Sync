@@ -60,6 +60,21 @@ Section "Sync" SecMain
   WriteRegStr HKLM "Software\Classes\*\shell\SendViaSync" "Icon" "$INSTDIR\bin\sync-app.exe"
   WriteRegStr HKLM "Software\Classes\*\shell\SendViaSync\command" "" "$\"$INSTDIR\bin\sync-handler.exe$\" $\"%1$\""
 
+  ; Register Windows Notification Center identity ("Sync") & persist toasts in Action Center
+  WriteRegStr HKCU "Software\Classes\AppUserModelId\kdeconnect-indicator" "DisplayName" "Sync"
+  WriteRegStr HKCU "Software\Classes\AppUserModelId\kdeconnect-indicator" "IconUri" "$INSTDIR\bin\sync-app.exe"
+  WriteRegDWORD HKCU "Software\Classes\AppUserModelId\kdeconnect-indicator" "ShowInActionCenter" 1
+  WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\kdeconnect-indicator" "Enabled" 1
+  WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\kdeconnect-indicator" "ShowInActionCenter" 1
+  WriteRegStr HKCU "Software\Classes\AppUserModelId\Sync" "DisplayName" "Sync"
+  WriteRegStr HKCU "Software\Classes\AppUserModelId\Sync" "IconUri" "$INSTDIR\bin\sync-app.exe"
+  WriteRegDWORD HKCU "Software\Classes\AppUserModelId\Sync" "ShowInActionCenter" 1
+  WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\Sync" "Enabled" 1
+  WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\Sync" "ShowInActionCenter" 1
+
+  ; Disable Bluetooth adapter power saving so Windows doesn't silently drop Sync over BT
+  nsExec::ExecToLog 'powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-CimInstance -Namespace root/wmi -ClassName MSPower_DeviceEnable | Where-Object { $$_.InstanceName -match $\"VID_8087|BTH|Bluetooth$\" } | ForEach-Object { Set-CimInstance -InputObject $$_ -Property @{Enable=$$false} -ErrorAction SilentlyContinue }"'
+
   ; Auto-start Sync Indicator at Windows sign-in so taskbar flyout & sharing are always ready
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Run" "SyncIndicator" "$\"$INSTDIR\bin\sync-indicator.exe$\""
 
@@ -91,6 +106,8 @@ Section "Uninstall"
   RMDir /r "$SMPROGRAMS\Sync"
   RMDir /r "$INSTDIR"
   DeleteRegKey HKLM "Software\Classes\*\shell\SendViaSync"
+  DeleteRegKey HKCU "Software\Classes\AppUserModelId\kdeconnect-indicator"
+  DeleteRegKey HKCU "Software\Classes\AppUserModelId\Sync"
   DeleteRegValue HKLM "Software\Microsoft\Windows\CurrentVersion\Run" "SyncIndicator"
   DeleteRegKey HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Sync"
 SectionEnd

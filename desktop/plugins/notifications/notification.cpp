@@ -72,7 +72,12 @@ void Notification::show()
 void Notification::updateKNotification()
 {
     if (!m_notification) {
+#ifdef Q_OS_WIN
+        // Use Persistent on Windows so SnoreToast keeps mobile notifications in Action Center
+        m_notification = new KNotification(QStringLiteral("notification"), KNotification::Persistent, this);
+#else
         m_notification = new KNotification(QStringLiteral("notification"), KNotification::CloseOnTimeout, this);
+#endif
         m_notification->setComponentName(QStringLiteral("kdeconnect"));
         m_notification->setHint(QStringLiteral("resident"),
                                 true); // This means the notification won't be deleted automatically, but only with KNotifications 5.81

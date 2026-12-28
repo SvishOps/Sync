@@ -35,28 +35,55 @@ MprisControlPlugin::MprisControlPlugin(QObject *parent, const QVariantList &args
     , sessionManager(NULL)
 {
     try {
-        sessionManager = GlobalSystemMediaTransportControlsSessionManager::RequestAsync().get();
-        if (sessionManager) {
-            sessionsChangedHandler = sessionManager.SessionsChanged(
-                auto_revoke,
-                [context = QCoreApplication::instance(), plugin = QPointer<MprisControlPlugin>(this)](GlobalSystemMediaTransportControlsSessionManager,
-                                                                                                      SessionsChangedEventArgs) {
-                    QMetaObject::invokeMethod(
-                        context,
-                        [plugin]() {
-                            if (plugin) {
-                                plugin->updatePlayerList();
-                            }
-                        },
-                        Qt::QueuedConnection);
-                });
-        } else {
-            qCWarning(KDECONNECT_PLUGIN_MPRISCONTROL) << "Failed to obtain Session Manager.";
-        }
-    } catch (winrt::hresult_error e) {
-        qCWarning(KDECONNECT_PLUGIN_MPRISCONTROL) << "Failed to register mediaSessionsChanged listener";
+        // Request the session manager asynchronously so we never deadlock the Qt STA main thread
+        auto op = GlobalSystemMediaTransportControlsSessionManager::RequestAsync();
+        auto context = QCoreApplication::instance();
+        QPointer<MprisControlPlugin> plugin(this);
+        op.Completed([context, plugin](IAsyncOperation<GlobalSystemMediaTransportControlsSessionManager> const &asyncOp, AsyncStatus status) {
+            if (status != AsyncStatus::Completed) {
+                qCWarning(KDECONNECT_PLUGIN_MPRISCONTROL) << "Failed to obtain Session Manager asynchronously.";
+                return;
+            }
+            GlobalSystemMediaTransportControlsSessionManager mgr = nullptr;
+            try {
+                mgr = asyncOp.GetResults();
+            } catch (const winrt::hresult_error &) {
+                qCWarning(KDECONNECT_PLUGIN_MPRISCONTROL) << "Error reading async Session Manager result.";
+                return;
+            }
+            if (!mgr || !context) {
+                return;
+            }
+            QMetaObject::invokeMethod(
+                context,
+                [context, plugin, mgr]() {
+                    if (!plugin) {
+                        return;
+                    }
+                    plugin->sessionManager = mgr;
+                    try {
+                        plugin->sessionsChangedHandler = plugin->sessionManager.SessionsChanged(
+                            auto_revoke,
+                            [context, plugin](GlobalSystemMediaTransportControlsSessionManager, SessionsChangedEventArgs) {
+                                QMetaObject::invokeMethod(
+                                    context,
+                                    [plugin]() {
+                                        if (plugin) {
+                                            plugin->updatePlayerList();
+                                        }
+                                    },
+                                    Qt::QueuedConnection);
+                            });
+                    } catch (const winrt::hresult_error &) {
+                        qCWarning(KDECONNECT_PLUGIN_MPRISCONTROL) << "Failed to register mediaSessionsChanged listener";
+                    }
+                    plugin->updatePlayerList();
+                },
+                Qt::QueuedConnection);
+        });
+    } catch (const winrt::hresult_error &) {
+        qCWarning(KDECONNECT_PLUGIN_MPRISCONTROL) << "Failed to start async Session Manager request";
     }
-    this->updatePlayerList();
 }
 
 std::optional<GlobalSystemMediaTransportControlsSession> MprisControlPlugin::getPlayer(const QString &playerName)
@@ -225,8 +252,13 @@ void MprisControlPlugin::updatePlayerList()
     mediaPropertiesChangedHandlers.clear();
     timelinePropertiesChangedHandlers.clear();
 
+    if (!sessionManager) {
+        sendPlayerList();
+        return;
+    }
+
     try {
-        auto sessions = GlobalSystemMediaTransportControlsSessionManager::RequestAsync().get().GetSessions();
+        auto sessions = sessionManager.GetSessions();
         playbackInfoChangedHandlers.resize(sessions.Size());
         mediaPropertiesChangedHandlers.resize(sessions.Size());
         timelinePropertiesChangedHandlers.resize(sessions.Size());
