@@ -271,78 +271,6 @@ Kirigami.Page {
                         }
                     }
 
-                    // Compact "+" Pair QR bubble inside the radar range
-                    Item {
-                        width: 72
-                        height: 54
-                        readonly property int slotIdx: parent.radarSlots.length - 1
-                        readonly property var slot: slotIdx >= 0 ? parent.radarSlots[slotIdx] : [-32, 0.72]
-                        readonly property real angleRad: slot[0] * Math.PI / 180.0
-                        readonly property real ringR: domeStage.maxRadius * slot[1]
-                        readonly property real clampedDx: Math.max(-domeStage.maxHorizOffset, Math.min(domeStage.maxHorizOffset, ringR * Math.cos(angleRad)))
-                        x: domeStage.domeCenterX + clampedDx - width / 2
-                        y: Math.max(10, domeStage.domeCenterY + ringR * Math.sin(angleRad) - 18)
-
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                root.activeTab = 1
-                                qrPairingHelper.refresh()
-                                mainScroll.contentY = Math.max(0, qrCard.y - 12)
-                            }
-                        }
-
-                        ColumnLayout {
-                            anchors.top: parent.top
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            width: parent.width
-                            spacing: 2
-
-                            Item {
-                                Layout.alignment: Qt.AlignHCenter
-                                width: 38
-                                height: 38
-
-                                Rectangle {
-                                    anchors.centerIn: parent
-                                    anchors.verticalCenterOffset: 2
-                                    width: 36
-                                    height: 36
-                                    radius: 18
-                                    color: Qt.rgba(0, 0, 0, root.isDark ? 0.35 : 0.08)
-                                }
-
-                                Rectangle {
-                                    anchors.centerIn: parent
-                                    width: 36
-                                    height: 36
-                                    radius: 18
-                                    color: root.bubbleBg
-                                    border.width: 1.3
-                                    border.color: Qt.rgba(root.emeraldAccent.r, root.emeraldAccent.g, root.emeraldAccent.b, 0.50)
-
-                                    Kirigami.Icon {
-                                        anchors.centerIn: parent
-                                        source: "qrc:/icons/kdeconnect/ui/add-plus.svg"
-                                        isMask: true
-                                        color: root.emeraldAccent
-                                        implicitWidth: 16
-                                        implicitHeight: 16
-                                    }
-                                }
-                            }
-
-                            Controls.Label {
-                                Layout.fillWidth: true
-                                text: i18nc("@action:button", "Pair QR")
-                                font.pixelSize: 10
-                                font.weight: Font.SemiBold
-                                opacity: 0.78
-                                horizontalAlignment: Text.AlignHCenter
-                            }
-                        }
-                    }
                 }
 
                 // Compact centered radar icon + title at bottom core
@@ -500,18 +428,18 @@ Kirigami.Page {
 
                     Controls.Button {
                         id: firewallBtn
-                        visible: Qt.platform.os === "windows"
-                        text: i18nc("@action:button", "Allow Windows Firewall (Ports 1714–1764)")
+                        visible: Qt.platform.os === "windows" && !qrPairingHelper.firewallConfigured
+                        text: i18nc("@action:button", "Fix Windows Access (Firewall + Bluetooth Power)")
                         Layout.fillWidth: true
                         implicitHeight: 36
                         onClicked: {
                             const ok = qrPairingHelper.configureWindowsFirewall()
                             if (ok) {
                                 root.firewallStatusError = false
-                                root.firewallStatusMessage = i18nc("@info", "Firewall elevation prompt opened — approve UAC to apply rules.")
+                                root.firewallStatusMessage = i18nc("@info", "Approve the UAC prompt to enable Firewall rules & keep Bluetooth awake.")
                             } else {
                                 root.firewallStatusError = true
-                                root.firewallStatusMessage = i18nc("@info", "Could not open Windows Firewall prompt. Run as Administrator.")
+                                root.firewallStatusMessage = i18nc("@info", "Could not open elevation prompt. Run as Administrator.")
                             }
                         }
 
@@ -570,10 +498,13 @@ Kirigami.Page {
                 anchors.rightMargin: 8
                 spacing: 0
 
-                // Left tab: Beam
+                // Left tab: Live Transport Status (LAN + BT + Firewall check)
                 Item {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
+
+                    readonly property bool needsFix: Qt.platform.os === "windows" && !qrPairingHelper.firewallConfigured
+                    readonly property bool allReady: qrPairingHelper.lanIp.length > 0 && qrPairingHelper.btAvailable && !needsFix
 
                     MouseArea {
                         id: beamMa
@@ -581,36 +512,39 @@ Kirigami.Page {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            root.activeTab = 0
-                            mainScroll.contentY = 0
+                            qrPairingHelper.refresh()
+                            if (parent.needsFix) {
+                                mainScroll.contentY = Math.max(0, qrCard.y - 16)
+                            }
                         }
                     }
 
                     Rectangle {
                         anchors.centerIn: parent
-                        width: Math.min(parent.width - 8, 120)
+                        width: Math.min(parent.width - 8, 132)
                         height: 40
                         radius: 20
-                        color: root.activeTab === 0
-                               ? root.emeraldContainer
+                        color: parent.needsFix
+                               ? Qt.rgba(0.90, 0.22, 0.27, 0.16)
                                : (beamMa.containsMouse ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.06) : "transparent")
 
                         RowLayout {
                             anchors.centerIn: parent
                             spacing: 6
-                            Kirigami.Icon {
-                                source: "qrc:/icons/kdeconnect/ui/beam.svg"
-                                isMask: true
-                                color: root.activeTab === 0 ? root.emeraldAccent : Kirigami.Theme.textColor
-                                opacity: root.activeTab === 0 ? 1.0 : 0.72
-                                implicitWidth: 18
-                                implicitHeight: 18
+                            Rectangle {
+                                width: 8
+                                height: 8
+                                radius: 4
+                                color: parent.parent.needsFix ? "#E63946" : (parent.parent.allReady ? root.emeraldAccent : "#E5A93C")
                             }
                             Controls.Label {
-                                text: i18nc("@action:button", "Beam")
+                                text: parent.parent.needsFix
+                                      ? i18nc("@action:button", "Fix Access")
+                                      : (qrPairingHelper.btAvailable ? i18nc("@info", "LAN · BT") : i18nc("@info", "LAN Only"))
                                 font.pixelSize: 12
-                                font.weight: root.activeTab === 0 ? Font.Bold : Font.Medium
-                                opacity: root.activeTab === 0 ? 1.0 : 0.72
+                                font.weight: Font.SemiBold
+                                color: parent.parent.needsFix ? "#E63946" : Kirigami.Theme.textColor
+                                opacity: parent.parent.needsFix ? 1.0 : 0.85
                             }
                         }
                     }

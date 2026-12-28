@@ -17,5 +17,7 @@ data class PairingUiState(
     val connected: List<DeviceUiModel>,
     val available: List<DeviceUiModel>,
     val remembered: List<DeviceUiModel>,
-    val isRefreshing: Boolean = false
+    val isRefreshing: Boolean = false,
+    val isBluetoothEnabled: Boolean = true,
+    val isIgnoringBatteryOptimizations: Boolean = true
 )

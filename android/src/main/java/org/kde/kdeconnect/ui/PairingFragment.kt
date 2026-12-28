@@ -6,12 +6,14 @@
 package org.kde.kdeconnect.ui
 
 import android.Manifest
+import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.Menu
@@ -212,6 +214,12 @@ class PairingFragment : BaseFragment<DevicesListBinding>() {
                         onScanQrClick = {
                             qrScannerLauncher.launch(Intent(requireContext(), QrScannerActivity::class.java))
                         },
+                        onBluetoothSettingsClick = {
+                            startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+                        },
+                        onBatterySettingsClick = {
+                            requestIgnoreBatteryOptimizations()
+                        },
                         onRefresh = { viewModel.onRefresh() },
                         onSettingsClick = {
                             (activity as? MainActivity)?.openSettings()
@@ -308,6 +316,27 @@ class PairingFragment : BaseFragment<DevicesListBinding>() {
             hasNotificationsPermission = hasNotificationsPermission,
             hasLocalNetworkPermission = hasLocalNetworkPermission,
         )
+
+        val btManager = requireContext().getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
+        val isBluetoothEnabled = btManager?.adapter?.isEnabled ?: false
+        val powerManager = requireContext().getSystemService(Context.POWER_SERVICE) as? PowerManager
+        val isIgnoringBattery = powerManager?.isIgnoringBatteryOptimizations(requireContext().packageName) ?: true
+        viewModel.updateSystemReadiness(
+            isBluetoothEnabled = isBluetoothEnabled,
+            isIgnoringBatteryOptimizations = isIgnoringBattery
+        )
+    }
+
+    private fun requestIgnoreBatteryOptimizations() {
+        val ctx = requireContext()
+        try {
+            val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                data = Uri.parse("package:${ctx.packageName}")
+            }
+            appSettingsLauncher.launch(intent)
+        } catch (_: Exception) {
+            appSettingsLauncher.launch(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+        }
     }
 
     override fun onStart() {

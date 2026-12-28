@@ -23,6 +23,7 @@ class QrPairingHelper : public QObject
     Q_PROPERTY(int port READ port NOTIFY pairingInfoChanged)
     Q_PROPERTY(QString btAddress READ btAddress NOTIFY pairingInfoChanged)
     Q_PROPERTY(bool btAvailable READ btAvailable NOTIFY pairingInfoChanged)
+    Q_PROPERTY(bool firewallConfigured READ firewallConfigured NOTIFY pairingInfoChanged)
     Q_PROPERTY(QString certFingerprint READ certFingerprint NOTIFY pairingInfoChanged)
     Q_PROPERTY(QString payloadJson READ payloadJson NOTIFY pairingInfoChanged)
 
@@ -35,6 +36,7 @@ public:
     int port() const { return m_port; }
     QString btAddress() const { return m_btAddress; }
     bool btAvailable() const { return !m_btAddress.isEmpty(); }
+    bool firewallConfigured() const { return m_firewallConfigured; }
     QString certFingerprint() const { return m_certFingerprint; }
     QString payloadJson() const { return m_payloadJson; }
 
@@ -59,6 +61,7 @@ private:
     QString m_lanIp;
     int m_port = 1716;
     QString m_btAddress;
+    bool m_firewallConfigured = true;
     QString m_certFingerprint;
     QString m_payloadJson;
     QByteArray m_payloadUtf8;

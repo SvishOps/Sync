@@ -99,6 +99,8 @@ fun PairingScreen(
     onNotificationSettingsClick: () -> Unit = {},
     onLocalNetworkPermissionClick: () -> Unit = {},
     onScanQrClick: () -> Unit = {},
+    onBluetoothSettingsClick: () -> Unit = {},
+    onBatterySettingsClick: () -> Unit = {},
     onRefresh: () -> Unit = {},
     onSettingsClick: () -> Unit = {}
 ) {
@@ -115,6 +117,8 @@ fun PairingScreen(
         onNotificationSettingsClick = onNotificationSettingsClick,
         onLocalNetworkPermissionClick = onLocalNetworkPermissionClick,
         onScanQrClick = onScanQrClick,
+        onBluetoothSettingsClick = onBluetoothSettingsClick,
+        onBatterySettingsClick = onBatterySettingsClick,
         onRefresh = onRefresh,
         onSettingsClick = onSettingsClick
     )
@@ -131,6 +135,8 @@ private fun PairingScreenContent(
     onNotificationSettingsClick: () -> Unit,
     onLocalNetworkPermissionClick: () -> Unit,
     onScanQrClick: () -> Unit = {},
+    onBluetoothSettingsClick: () -> Unit = {},
+    onBatterySettingsClick: () -> Unit = {},
     onRefresh: () -> Unit = {},
     onSettingsClick: () -> Unit = {}
 ) {
@@ -240,14 +246,23 @@ private fun PairingScreenContent(
                 }
             }
 
-            // Material 3 Bottom Pill Navigation Bar
+            // Material 3 Bottom Pill Navigation Bar (Live readiness + Pair QR + Scan)
             SyncBottomPillBar(
                 modifier = Modifier.align(Alignment.BottomCenter),
                 bottomInset = bottomInset,
                 selectedIndex = if (uiState.isRefreshing) 2 else 0,
+                isBluetoothEnabled = uiState.isBluetoothEnabled,
+                isIgnoringBatteryOptimizations = uiState.isIgnoringBatteryOptimizations,
                 onSelect = { idx ->
                     when (idx) {
-                        0 -> selectedTab = 0
+                        0 -> {
+                            selectedTab = 0
+                            if (!uiState.isIgnoringBatteryOptimizations) {
+                                onBatterySettingsClick()
+                            } else {
+                                onBluetoothSettingsClick()
+                            }
+                        }
                         1 -> {
                             selectedTab = 0
                             onScanQrClick()
@@ -396,20 +411,6 @@ private fun AirDropBeamDomeHero(
                     onClick = { onDeviceClick(device.id) }
                 )
             }
-
-            // Compact "+" Pair QR bubble inside radar range
-            val (addAngleDeg, addRadiusFactor) = radarSlots.last()
-            val addAngleRad = addAngleDeg * PI / 180.0
-            val addRingR = maxRadius * addRadiusFactor
-            val addDx = (addRingR * cos(addAngleRad).toFloat()).coerceIn(-maxHorizontalOffset, maxHorizontalOffset)
-            val addX: Dp = domeCenterX + addDx - (bubbleBoxWidth / 2)
-            val addY: Dp = (domeCenterY + (addRingR * sin(addAngleRad).toFloat()) - (bubbleSize / 2)).coerceAtLeast(10.dp)
-            FloatingArcAddBubble(
-                modifier = Modifier.offset(x = addX, y = addY),
-                bubbleSize = bubbleSize,
-                boxWidth = bubbleBoxWidth,
-                onClick = onAddPairClick
-            )
 
             // Compact centered radar icon + label at bottom core
             Column(
@@ -643,11 +644,21 @@ private fun SyncBottomPillBar(
     modifier: Modifier = Modifier,
     bottomInset: Dp,
     selectedIndex: Int,
+    isBluetoothEnabled: Boolean = true,
+    isIgnoringBatteryOptimizations: Boolean = true,
     onSelect: (Int) -> Unit
 ) {
-    val tabs = remember {
+    val needsBatteryFix = !isIgnoringBatteryOptimizations
+    val tabs = remember(isBluetoothEnabled, needsBatteryFix) {
         listOf(
-            BottomPillTab("Beam", R.drawable.ic_nearby_beam_24dp),
+            BottomPillTab(
+                when {
+                    needsBatteryFix -> "Fix Battery"
+                    isBluetoothEnabled -> "BT On"
+                    else -> "BT Off"
+                },
+                R.drawable.ic_nearby_beam_24dp
+            ),
             BottomPillTab("Pair QR", R.drawable.ic_qr_code_scanner_24dp),
             BottomPillTab("Scan", R.drawable.ic_action_refresh_24dp)
         )
@@ -677,18 +688,23 @@ private fun SyncBottomPillBar(
                     .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Left tab: Beam
+                // Left tab: Live BT / Battery readiness shortcut
                 val leftTab = tabs[0]
-                val leftSelected = selectedIndex == 0
                 val leftInteraction = remember { MutableInteractionSource() }
+                val leftAccent = when {
+                    needsBatteryFix -> Color(0xFFFF6B6B)
+                    isBluetoothEnabled -> MaterialTheme.colorScheme.primary
+                    else -> Color(0xFFE5A93C)
+                }
                 Box(
                     modifier = Modifier
                         .weight(1f)
                         .height(48.dp)
                         .clip(RoundedCornerShape(24.dp))
                         .background(
-                            if (leftSelected) MaterialTheme.colorScheme.primaryContainer
-                            else Color.Transparent
+                            if (needsBatteryFix) Color(0x28FF6B6B)
+                            else if (!isBluetoothEnabled) Color(0x28E5A93C)
+                            else MaterialTheme.colorScheme.primaryContainer
                         )
                         .clickable(
                             interactionSource = leftInteraction,
@@ -701,18 +717,18 @@ private fun SyncBottomPillBar(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
-                        Icon(
-                            painter = painterResource(id = leftTab.iconRes),
-                            contentDescription = leftTab.label,
-                            tint = if (leftSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(21.dp)
+                        Box(
+                            modifier = Modifier
+                                .size(9.dp)
+                                .clip(CircleShape)
+                                .background(leftAccent)
                         )
-                        Spacer(modifier = Modifier.height(2.dp))
+                        Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = leftTab.label,
                             style = MaterialTheme.typography.labelSmall,
-                            fontWeight = if (leftSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = if (leftSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = FontWeight.Bold,
+                            color = leftAccent,
                             maxLines = 1
                         )
                     }

@@ -17,6 +17,7 @@
 #include <QMutexLocker>
 #include <QNetworkInterface>
 #include <QPainter>
+#include <QProcess>
 #include <QSslCertificate>
 
 #ifdef SYNC_QT_BLUETOOTH
@@ -136,6 +137,30 @@ QString detectBluetoothMac()
     return QString();
 }
 
+bool detectWindowsFirewallConfigured()
+{
+#ifdef Q_OS_WIN
+    auto ruleEnabled = [](const QString &ruleName) {
+        QProcess proc;
+        proc.start(QStringLiteral("netsh"),
+                   {QStringLiteral("advfirewall"), QStringLiteral("firewall"),
+                    QStringLiteral("show"), QStringLiteral("rule"),
+                    QStringLiteral("name=") + ruleName});
+        if (!proc.waitForFinished(2500)) {
+            proc.kill();
+            return false;
+        }
+        const QString out = QString::fromLocal8Bit(proc.readAllStandardOutput());
+        return proc.exitCode() == 0 && out.contains(QStringLiteral("Enabled:"), Qt::CaseInsensitive)
+               && out.contains(QStringLiteral("Yes"), Qt::CaseInsensitive);
+    };
+    return ruleEnabled(QStringLiteral("Sync (TCP 1714-1764)"))
+        && ruleEnabled(QStringLiteral("Sync (UDP 1714-1764)"));
+#else
+    return true;
+#endif
+}
+
 } // namespace
 
 QrPairingHelper::QrPairingHelper(QObject *parent)
@@ -160,11 +185,13 @@ void QrPairingHelper::refresh()
         &certFingerprint,
         &port);
     const QString payloadJson = QString::fromUtf8(payloadUtf8);
+    const bool fwOk = detectWindowsFirewallConfigured();
 
     {
         QMutexLocker locker(&m_mutex);
         m_lanIp = lanIp;
         m_btAddress = btAddress;
+        m_firewallConfigured = fwOk;
         m_deviceId = deviceId;
         m_deviceName = deviceName;
         m_certFingerprint = certFingerprint;
@@ -188,9 +215,15 @@ bool QrPairingHelper::configureWindowsFirewall()
         L"netsh advfirewall firewall delete rule name='Sync (TCP 1714-1764)' 2>&1 | Out-Null; "
         L"netsh advfirewall firewall delete rule name='Sync (UDP 1714-1764)' 2>&1 | Out-Null; "
         L"netsh advfirewall firewall add rule name='Sync (TCP 1714-1764)' dir=in action=allow protocol=TCP localport=1714-1764 profile=any enable=yes; "
-        L"netsh advfirewall firewall add rule name='Sync (UDP 1714-1764)' dir=in action=allow protocol=UDP localport=1714-1764 profile=any enable=yes\"";
+        L"netsh advfirewall firewall add rule name='Sync (UDP 1714-1764)' dir=in action=allow protocol=UDP localport=1714-1764 profile=any enable=yes; "
+        L"Get-WmiObject -Namespace root\\wmi -Class MSPower_DeviceEnable -ErrorAction SilentlyContinue | "
+        L"Where-Object { $_.InstanceName -match 'BTH|VID_8087' } | ForEach-Object { $_.Enable = $false; [void]$_.Put() }\"";
     HINSTANCE res = ShellExecuteW(nullptr, L"runas", L"powershell.exe", params, nullptr, SW_HIDE);
-    return reinterpret_cast<intptr_t>(res) > 32;
+    const bool launched = reinterpret_cast<intptr_t>(res) > 32;
+    if (launched) {
+        refresh();
+    }
+    return launched;
 #else
     return true;
 #endif

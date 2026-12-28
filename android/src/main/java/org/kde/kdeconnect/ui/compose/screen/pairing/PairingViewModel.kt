@@ -66,6 +66,18 @@ class PairingViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    fun updateSystemReadiness(
+        isBluetoothEnabled: Boolean,
+        isIgnoringBatteryOptimizations: Boolean
+    ) {
+        _pairingUiState.update {
+            it.copy(
+                isBluetoothEnabled = isBluetoothEnabled,
+                isIgnoringBatteryOptimizations = isIgnoringBatteryOptimizations
+            )
+        }
+    }
+
     fun updateDevices(devices: Collection<Device>) =
         viewModelScope.launch(context = Dispatchers.Default) {
             val deviceList = devices.toList()
