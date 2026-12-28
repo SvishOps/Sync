@@ -78,6 +78,12 @@ class PairingViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    fun updateProtocolMode(mode: String) {
+        _pairingUiState.update {
+            it.copy(protocolMode = mode)
+        }
+    }
+
     fun updateDevices(devices: Collection<Device>) =
         viewModelScope.launch(context = Dispatchers.Default) {
             val deviceList = devices.toList()

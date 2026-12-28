@@ -635,6 +635,10 @@ class LanLinkProvider(private val context: Context) : BaseLinkProvider() {
 
     override fun onStart() {
         //Log.i("KDE/LanLinkProvider", "onStart");
+        if (!customDevicePreferences.getBoolean(SettingsFragment.KEY_LAN_ENABLED, true)) {
+            onStop()
+            return
+        }
         isStopped = false
 
         updateCustomDevicesList()
@@ -674,6 +678,10 @@ class LanLinkProvider(private val context: Context) : BaseLinkProvider() {
     }
 
     private fun handleNetworkChange(network: Network?) {
+        if (!customDevicePreferences.getBoolean(SettingsFragment.KEY_LAN_ENABLED, true)) {
+            onStop()
+            return
+        }
         if (isStopped) return
         setupUdpListener()
         setupTcpListener()

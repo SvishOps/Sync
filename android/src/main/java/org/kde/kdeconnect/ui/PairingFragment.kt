@@ -33,6 +33,7 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.Observer
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.preference.PreferenceManager
 import org.kde.kdeconnect.BackgroundService
 import org.kde.kdeconnect.Device
 import org.kde.kdeconnect.KdeConnect
@@ -220,9 +221,36 @@ class PairingFragment : BaseFragment<DevicesListBinding>() {
                         onBatterySettingsClick = {
                             requestIgnoreBatteryOptimizations()
                         },
+                        onProtocolModeChange = { mode ->
+                            val prefs = PreferenceManager.getDefaultSharedPreferences(requireContext())
+                            val enableLan = mode != "bt"
+                            val enableBt = mode != "lan"
+                            prefs.edit {
+                                putBoolean(SettingsFragment.KEY_LAN_ENABLED, enableLan)
+                                putBoolean(SettingsFragment.KEY_BLUETOOTH_ENABLED, enableBt)
+                            }
+                            viewModel.updateProtocolMode(mode)
+                            BackgroundService.ForceRefreshConnections(requireContext())
+                            val label = when (mode) {
+                                "bt" -> "Bluetooth Only"
+                                "lan" -> "LAN / Wi-Fi Only"
+                                else -> "Auto (LAN > BT)"
+                            }
+                            view?.let { Snackbar.make(it, "Protocol: $label", Snackbar.LENGTH_SHORT).show() }
+                        },
                         onRefresh = { viewModel.onRefresh() },
                         onSettingsClick = {
-                            (activity as? MainActivity)?.openSettings()
+                            val targetDeviceId = state.connected.firstOrNull()?.id
+                                ?: state.remembered.firstOrNull()?.id
+                            if (targetDeviceId != null) {
+                                startActivity(
+                                    Intent(requireContext(), PluginSettingsActivity::class.java).apply {
+                                        putExtra(PluginSettingsActivity.EXTRA_DEVICE_ID, targetDeviceId)
+                                    }
+                                )
+                            } else {
+                                (activity as? MainActivity)?.openSettings()
+                            }
                         }
                     )
                 }
@@ -325,6 +353,16 @@ class PairingFragment : BaseFragment<DevicesListBinding>() {
             isBluetoothEnabled = isBluetoothEnabled,
             isIgnoringBatteryOptimizations = isIgnoringBattery
         )
+
+        val prefs = PreferenceManager.getDefaultSharedPreferences(requireContext())
+        val lanEnabled = prefs.getBoolean(SettingsFragment.KEY_LAN_ENABLED, true)
+        val btEnabled = prefs.getBoolean(SettingsFragment.KEY_BLUETOOTH_ENABLED, false)
+        val mode = when {
+            lanEnabled && btEnabled -> "auto"
+            btEnabled -> "bt"
+            else -> "lan"
+        }
+        viewModel.updateProtocolMode(mode)
     }
 
     private fun requestIgnoreBatteryOptimizations() {

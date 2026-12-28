@@ -47,6 +47,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -101,6 +103,7 @@ fun PairingScreen(
     onScanQrClick: () -> Unit = {},
     onBluetoothSettingsClick: () -> Unit = {},
     onBatterySettingsClick: () -> Unit = {},
+    onProtocolModeChange: (String) -> Unit = {},
     onRefresh: () -> Unit = {},
     onSettingsClick: () -> Unit = {}
 ) {
@@ -119,6 +122,7 @@ fun PairingScreen(
         onScanQrClick = onScanQrClick,
         onBluetoothSettingsClick = onBluetoothSettingsClick,
         onBatterySettingsClick = onBatterySettingsClick,
+        onProtocolModeChange = onProtocolModeChange,
         onRefresh = onRefresh,
         onSettingsClick = onSettingsClick
     )
@@ -137,6 +141,7 @@ private fun PairingScreenContent(
     onScanQrClick: () -> Unit = {},
     onBluetoothSettingsClick: () -> Unit = {},
     onBatterySettingsClick: () -> Unit = {},
+    onProtocolModeChange: (String) -> Unit = {},
     onRefresh: () -> Unit = {},
     onSettingsClick: () -> Unit = {}
 ) {
@@ -246,30 +251,26 @@ private fun PairingScreenContent(
                 }
             }
 
-            // Material 3 Bottom Pill Navigation Bar (Live readiness + Pair QR + Scan)
+            // Material 3 Bottom Pill Navigation Bar (Protocol Switcher + Pair QR + Settings)
             SyncBottomPillBar(
                 modifier = Modifier.align(Alignment.BottomCenter),
                 bottomInset = bottomInset,
-                selectedIndex = if (uiState.isRefreshing) 2 else 0,
+                selectedIndex = selectedTab,
+                protocolMode = uiState.protocolMode,
                 isBluetoothEnabled = uiState.isBluetoothEnabled,
                 isIgnoringBatteryOptimizations = uiState.isIgnoringBatteryOptimizations,
+                onProtocolModeChange = onProtocolModeChange,
+                onBluetoothSettingsClick = onBluetoothSettingsClick,
+                onBatterySettingsClick = onBatterySettingsClick,
                 onSelect = { idx ->
                     when (idx) {
-                        0 -> {
-                            selectedTab = 0
-                            if (!uiState.isIgnoringBatteryOptimizations) {
-                                onBatterySettingsClick()
-                            } else {
-                                onBluetoothSettingsClick()
-                            }
-                        }
                         1 -> {
                             selectedTab = 0
                             onScanQrClick()
                         }
                         2 -> {
                             selectedTab = 0
-                            onRefresh()
+                            onSettingsClick()
                         }
                     }
                 }
@@ -644,23 +645,28 @@ private fun SyncBottomPillBar(
     modifier: Modifier = Modifier,
     bottomInset: Dp,
     selectedIndex: Int,
+    protocolMode: String = "auto",
     isBluetoothEnabled: Boolean = true,
     isIgnoringBatteryOptimizations: Boolean = true,
+    onProtocolModeChange: (String) -> Unit = {},
+    onBluetoothSettingsClick: () -> Unit = {},
+    onBatterySettingsClick: () -> Unit = {},
     onSelect: (Int) -> Unit
 ) {
     val needsBatteryFix = !isIgnoringBatteryOptimizations
-    val tabs = remember(isBluetoothEnabled, needsBatteryFix) {
+    val needsBtOffWarning = protocolMode != "lan" && !isBluetoothEnabled
+    var protocolMenuExpanded by remember { mutableStateOf(false) }
+
+    val protocolLabel = when (protocolMode) {
+        "bt" -> "Bluetooth"
+        "lan" -> "LAN / Wi-Fi"
+        else -> "Auto"
+    }
+    val tabs = remember(protocolLabel) {
         listOf(
-            BottomPillTab(
-                when {
-                    needsBatteryFix -> "Fix Battery"
-                    isBluetoothEnabled -> "BT On"
-                    else -> "BT Off"
-                },
-                R.drawable.ic_nearby_beam_24dp
-            ),
+            BottomPillTab(protocolLabel, R.drawable.ic_nearby_beam_24dp),
             BottomPillTab("Pair QR", R.drawable.ic_qr_code_scanner_24dp),
-            BottomPillTab("Scan", R.drawable.ic_action_refresh_24dp)
+            BottomPillTab("Settings", R.drawable.ic_settings_24dp)
         )
     }
 
@@ -688,13 +694,13 @@ private fun SyncBottomPillBar(
                     .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Left tab: Live BT / Battery readiness shortcut
+                // Left tab: Protocol switcher popup (Auto / Bluetooth / LAN)
                 val leftTab = tabs[0]
                 val leftInteraction = remember { MutableInteractionSource() }
                 val leftAccent = when {
                     needsBatteryFix -> Color(0xFFFF6B6B)
-                    isBluetoothEnabled -> MaterialTheme.colorScheme.primary
-                    else -> Color(0xFFE5A93C)
+                    needsBtOffWarning -> Color(0xFFE5A93C)
+                    else -> MaterialTheme.colorScheme.primary
                 }
                 Box(
                     modifier = Modifier
@@ -703,13 +709,13 @@ private fun SyncBottomPillBar(
                         .clip(RoundedCornerShape(24.dp))
                         .background(
                             if (needsBatteryFix) Color(0x28FF6B6B)
-                            else if (!isBluetoothEnabled) Color(0x28E5A93C)
+                            else if (needsBtOffWarning) Color(0x28E5A93C)
                             else MaterialTheme.colorScheme.primaryContainer
                         )
                         .clickable(
                             interactionSource = leftInteraction,
                             indication = null,
-                            onClick = { onSelect(0) }
+                            onClick = { protocolMenuExpanded = true }
                         ),
                     contentAlignment = Alignment.Center
                 ) {
@@ -729,15 +735,75 @@ private fun SyncBottomPillBar(
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = leftAccent,
-                            maxLines = 1
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
+                    }
+
+                    DropdownMenu(
+                        expanded = protocolMenuExpanded,
+                        onDismissRequest = { protocolMenuExpanded = false }
+                    ) {
+                        listOf(
+                            "auto" to "Auto (LAN > BT)",
+                            "bt" to "Bluetooth Only",
+                            "lan" to "LAN / Wi-Fi Only"
+                        ).forEach { (mode, label) ->
+                            val isActive = protocolMode == mode
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = if (isActive) "✓  $label" else "     $label",
+                                        fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
+                                        color = if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                    )
+                                },
+                                onClick = {
+                                    protocolMenuExpanded = false
+                                    onProtocolModeChange(mode)
+                                }
+                            )
+                        }
+                        if (needsBatteryFix || needsBtOffWarning) {
+                            HorizontalDivider()
+                        }
+                        if (needsBatteryFix) {
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = "Fix Battery Optimization",
+                                        color = Color(0xFFFF6B6B),
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                },
+                                onClick = {
+                                    protocolMenuExpanded = false
+                                    onBatterySettingsClick()
+                                }
+                            )
+                        }
+                        if (needsBtOffWarning) {
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = "Turn On Bluetooth",
+                                        color = Color(0xFFE5A93C),
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                },
+                                onClick = {
+                                    protocolMenuExpanded = false
+                                    onBluetoothSettingsClick()
+                                }
+                            )
+                        }
                     }
                 }
 
                 // Spacer reserving room for the central circular button
                 Spacer(modifier = Modifier.width(80.dp))
 
-                // Right tab: Scan
+                // Right tab: Plugin Settings
                 val rightTab = tabs[2]
                 val rightSelected = selectedIndex == 2
                 val rightInteraction = remember { MutableInteractionSource() }

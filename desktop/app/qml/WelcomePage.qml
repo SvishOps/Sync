@@ -478,7 +478,33 @@ Kirigami.Page {
 
     // Floating Material 3 Pill Bar with attached central circular Pair QR button
     footer: Item {
+        id: footerItem
         height: 82
+
+        DBusProperty {
+            id: linkProvidersProp
+            object: DaemonDbusInterface
+            read: "linkProviders"
+            defaultValue: []
+        }
+
+        function isProviderEnabled(providerId) {
+            const list = linkProvidersProp.value || [];
+            for (let i = 0; i < list.length; ++i) {
+                const parts = String(list[i]).split("|");
+                if (parts.length >= 3 && parts[1] === providerId) {
+                    return parts[2] === "enabled";
+                }
+            }
+            return providerId === "lan";
+        }
+
+        readonly property bool lanEnabled: isProviderEnabled("lan")
+        readonly property bool btEnabled: isProviderEnabled("bluetooth")
+        readonly property string protocolMode: (lanEnabled && btEnabled) ? "auto" : (btEnabled ? "bt" : "lan")
+        readonly property string protocolLabel: protocolMode === "bt"
+                                                ? i18nc("@info", "Bluetooth")
+                                                : (protocolMode === "lan" ? i18nc("@info", "LAN / Wi-Fi") : i18nc("@info", "Auto"))
 
         Rectangle {
             id: pillBarBg
@@ -498,8 +524,9 @@ Kirigami.Page {
                 anchors.rightMargin: 8
                 spacing: 0
 
-                // Left tab: Live Transport Status (LAN + BT + Firewall check)
+                // Left tab: Protocol switcher popup (Auto / Bluetooth / LAN)
                 Item {
+                    id: protocolTab
                     Layout.fillWidth: true
                     Layout.fillHeight: true
 
@@ -507,26 +534,27 @@ Kirigami.Page {
                     readonly property bool allReady: qrPairingHelper.lanIp.length > 0 && qrPairingHelper.btAvailable && !needsFix
 
                     MouseArea {
-                        id: beamMa
+                        id: protocolMa
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            qrPairingHelper.refresh()
-                            if (parent.needsFix) {
-                                mainScroll.contentY = Math.max(0, qrCard.y - 16)
-                            }
+                            qrPairingHelper.refresh();
+                            protocolMenu.y = -protocolMenu.implicitHeight - 10;
+                            protocolMenu.open();
                         }
                     }
 
                     Rectangle {
                         anchors.centerIn: parent
-                        width: Math.min(parent.width - 8, 132)
+                        width: Math.min(parent.width - 8, 136)
                         height: 40
                         radius: 20
                         color: parent.needsFix
                                ? Qt.rgba(0.90, 0.22, 0.27, 0.16)
-                               : (beamMa.containsMouse ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.06) : "transparent")
+                               : (protocolMa.containsMouse || protocolMenu.opened
+                                  ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.08)
+                                  : root.emeraldContainer)
 
                         RowLayout {
                             anchors.centerIn: parent
@@ -538,13 +566,54 @@ Kirigami.Page {
                                 color: parent.parent.needsFix ? "#E63946" : (parent.parent.allReady ? root.emeraldAccent : "#E5A93C")
                             }
                             Controls.Label {
-                                text: parent.parent.needsFix
-                                      ? i18nc("@action:button", "Fix Access")
-                                      : (qrPairingHelper.btAvailable ? i18nc("@info", "LAN · BT") : i18nc("@info", "LAN Only"))
+                                text: footerItem.protocolLabel
                                 font.pixelSize: 12
                                 font.weight: Font.SemiBold
-                                color: parent.parent.needsFix ? "#E63946" : Kirigami.Theme.textColor
-                                opacity: parent.parent.needsFix ? 1.0 : 0.85
+                                color: parent.parent.needsFix ? "#E63946" : root.emeraldAccent
+                                elide: Text.ElideRight
+                            }
+                        }
+                    }
+
+                    Controls.Menu {
+                        id: protocolMenu
+                        x: 0
+                        width: Math.max(196, protocolTab.width)
+
+                        Controls.MenuItem {
+                            text: (footerItem.protocolMode === "auto" ? "✓  " : "     ") + i18nc("@item:inmenu", "Auto (LAN > BT)")
+                            onTriggered: {
+                                DaemonDbusInterface.setLinkProviderState("lan", true);
+                                DaemonDbusInterface.setLinkProviderState("bluetooth", true);
+                                DaemonDbusInterface.forceOnNetworkChange();
+                            }
+                        }
+                        Controls.MenuItem {
+                            text: (footerItem.protocolMode === "bt" ? "✓  " : "     ") + i18nc("@item:inmenu", "Bluetooth Only")
+                            onTriggered: {
+                                DaemonDbusInterface.setLinkProviderState("lan", false);
+                                DaemonDbusInterface.setLinkProviderState("bluetooth", true);
+                                DaemonDbusInterface.forceOnNetworkChange();
+                            }
+                        }
+                        Controls.MenuItem {
+                            text: (footerItem.protocolMode === "lan" ? "✓  " : "     ") + i18nc("@item:inmenu", "LAN / Wi-Fi Only")
+                            onTriggered: {
+                                DaemonDbusInterface.setLinkProviderState("lan", true);
+                                DaemonDbusInterface.setLinkProviderState("bluetooth", false);
+                                DaemonDbusInterface.forceOnNetworkChange();
+                            }
+                        }
+                        Controls.MenuSeparator {
+                            visible: protocolTab.needsFix
+                            height: visible ? implicitHeight : 0
+                        }
+                        Controls.MenuItem {
+                            visible: protocolTab.needsFix
+                            height: visible ? implicitHeight : 0
+                            text: i18nc("@item:inmenu", "Fix Windows Access")
+                            onTriggered: {
+                                mainScroll.contentY = Math.max(0, qrCard.y - 16);
                             }
                         }
                     }
@@ -555,47 +624,65 @@ Kirigami.Page {
                     Layout.preferredWidth: 76
                 }
 
-                // Right tab: Scan
+                // Right tab: Plugin Settings
                 Item {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
 
                     MouseArea {
-                        id: scanMa
+                        id: settingsMa
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            root.activeTab = 2
-                            DaemonDbusInterface.forceOnNetworkChange()
+                            let targetId = "";
+                            for (let i = 0; i < devicesModel.count; ++i) {
+                                const dev = devicesModel.getDevice(i);
+                                if (!dev) {
+                                    continue;
+                                }
+                                if (dev.isPaired && dev.isReachable) {
+                                    targetId = dev.id();
+                                    break;
+                                }
+                                if (dev.isPaired && targetId === "") {
+                                    targetId = dev.id();
+                                }
+                            }
+                            if (targetId.length > 0) {
+                                pageStack.push(Qt.resolvedUrl("PluginSettings.qml"), {device: targetId});
+                            } else {
+                                applicationWindow().openSettings();
+                            }
                         }
                     }
 
                     Rectangle {
                         anchors.centerIn: parent
-                        width: Math.min(parent.width - 8, 120)
+                        width: Math.min(parent.width - 8, 128)
                         height: 40
                         radius: 20
-                        color: root.activeTab === 2
-                               ? root.emeraldContainer
-                               : (scanMa.containsMouse ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.06) : "transparent")
+                        color: settingsMa.containsMouse
+                               ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.08)
+                               : "transparent"
 
                         RowLayout {
                             anchors.centerIn: parent
                             spacing: 6
                             Kirigami.Icon {
-                                source: "qrc:/icons/kdeconnect/ui/refresh.svg"
+                                source: "qrc:/icons/kdeconnect/ui/settings.svg"
                                 isMask: true
-                                color: root.activeTab === 2 ? root.emeraldAccent : Kirigami.Theme.textColor
-                                opacity: root.activeTab === 2 ? 1.0 : 0.72
+                                color: settingsMa.containsMouse ? root.emeraldAccent : Kirigami.Theme.textColor
+                                opacity: settingsMa.containsMouse ? 1.0 : 0.78
                                 implicitWidth: 18
                                 implicitHeight: 18
                             }
                             Controls.Label {
-                                text: i18nc("@action:button", "Scan")
+                                text: i18nc("@action:button", "Settings")
                                 font.pixelSize: 12
-                                font.weight: root.activeTab === 2 ? Font.Bold : Font.Medium
-                                opacity: root.activeTab === 2 ? 1.0 : 0.72
+                                font.weight: Font.Medium
+                                color: settingsMa.containsMouse ? root.emeraldAccent : Kirigami.Theme.textColor
+                                opacity: settingsMa.containsMouse ? 1.0 : 0.78
                             }
                         }
                     }

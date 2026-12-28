@@ -335,6 +335,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
 
     companion object {
         const val KEY_BLUETOOTH_ENABLED: String = "bluetooth_enabled"
+        const val KEY_LAN_ENABLED: String = "lan_enabled"
         const val KEY_CLOUD_ENABLED: String = "cloud_enabled"
         const val KEY_CLOUD_SERVER_URL: String = "cloud_server_url"
         const val KEY_CLOUD_ROOM_TOKEN: String = "cloud_room_token"
