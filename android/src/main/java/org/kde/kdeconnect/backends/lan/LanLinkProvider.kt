@@ -40,6 +40,7 @@ import org.kde.kdeconnect.helpers.isPrivateAddress
 import org.kde.kdeconnect.helpers.readLineBounded
 import org.kde.kdeconnect.helpers.security.SslHelper
 import org.kde.kdeconnect.ui.CustomDevicesActivity
+import org.kde.kdeconnect.ui.SettingsFragment
 import java.io.IOException
 import java.net.DatagramPacket
 import java.net.DatagramSocket
