@@ -21,13 +21,21 @@ import android.content.pm.PackageManager
 import android.net.Network
 import android.os.Build
 import android.os.Parcelable
+import android.os.SystemClock
 import android.util.Base64
 import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import org.kde.kdeconnect.Device
 import org.kde.kdeconnect.DeviceInfo
+import org.kde.kdeconnect.KdeConnect
 import org.kde.kdeconnect.NetworkPacket
 import org.kde.kdeconnect.backends.BaseLinkProvider
 import org.kde.kdeconnect.extensions.closeSafe
@@ -46,6 +54,8 @@ import java.io.Reader
 import java.security.cert.CertificateException
 import java.security.cert.X509Certificate
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.text.Charsets.UTF_8
 
 class BluetoothLinkProvider(private val context: Context) : BaseLinkProvider() {
@@ -54,6 +64,12 @@ class BluetoothLinkProvider(private val context: Context) : BaseLinkProvider() {
     private val bluetoothAdapter: BluetoothAdapter? = BluetoothAdapter.getDefaultAdapter()
     private var serverRunnable: ServerRunnable? = null
     private var clientRunnable: ClientRunnable? = null
+    private val clientRunning = AtomicBoolean(false)
+    private val reconnectScope = CoroutineScope(Dispatchers.IO)
+    private var reconnectJob: Job? = null
+    private val lastConnectAttemptByMac = ConcurrentHashMap<String, Long>()
+    @Volatile
+    private var isStarted = false
 
     @Throws(CertificateException::class)
     private fun addLink(identityPacket: NetworkPacket, link: BluetoothLink) {
@@ -65,6 +81,11 @@ class BluetoothLinkProvider(private val context: Context) : BaseLinkProvider() {
             return
         }
         synchronized(visibleDevices) { visibleDevices.put(deviceId, link) }
+        if (TrustedDevices.isTrustedDevice(context, deviceId)) {
+            link.bluetoothAddress?.let { mac ->
+                TrustedDevices.saveLastBluetoothAddress(context, deviceId, mac)
+            }
+        }
         onConnectionReceived(link)
         link.startListening()
         link.packetReceived(identityPacket)
@@ -72,6 +93,10 @@ class BluetoothLinkProvider(private val context: Context) : BaseLinkProvider() {
         if (oldLink != null) {
             Log.i("BluetoothLinkProvider", "Removing old connection to same device")
             oldLink.disconnect()
+        }
+        if (!hasOfflineTrustedDevices()) {
+            reconnectJob?.cancel()
+            reconnectJob = null
         }
     }
 
@@ -91,57 +116,193 @@ class BluetoothLinkProvider(private val context: Context) : BaseLinkProvider() {
             ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_SCAN) == PackageManager.PERMISSION_GRANTED
     }
 
-    @Synchronized
-    override fun onStart() {
-        if (clientRunnable != null || serverRunnable != null) {
-            return // Already started
-        }
-
+    private fun isBluetoothReady(): Boolean {
         val preferences = PreferenceManager.getDefaultSharedPreferences(context)
         if (!preferences.getBoolean(SettingsFragment.KEY_BLUETOOTH_ENABLED, false)) {
-            return
+            return false
         }
         if (!hasBluetoothConnectPermission()) {
             Log.w("BluetoothLinkProvider", "Missing BLUETOOTH_CONNECT permission; skipping BluetoothLinkProvider startup")
-            return
+            return false
         }
-        val enabled = try {
+        return try {
             bluetoothAdapter != null && bluetoothAdapter.isEnabled
         } catch (e: SecurityException) {
             Log.w("BluetoothLinkProvider", "SecurityException checking bluetoothAdapter.isEnabled", e)
             false
         }
-        if (!enabled) {
+    }
+
+    private fun hasOfflineTrustedDevices(): Boolean {
+        return TrustedDevices.getAllTrustedDevices(context).any { id ->
+            KdeConnect.getInstance().getDevice(id)?.isReachable != true
+        }
+    }
+
+    @Synchronized
+    override fun onStart() {
+        isStarted = true
+        if (!isBluetoothReady()) {
             return
         }
         Log.i("BluetoothLinkProvider", "onStart called")
 
-        // This handles the case when I'm the existing device in the network and receive a hello package
-        clientRunnable = ClientRunnable()
-        ThreadHelper.runOnNewThread(clientRunnable!!)
+        if (serverRunnable == null) {
+            serverRunnable = ServerRunnable()
+            ThreadHelper.runOnNewThread(serverRunnable!!)
+        }
 
-        // I'm on a new network, let's be polite and introduce myself
-        serverRunnable = ServerRunnable()
-        ThreadHelper.runOnNewThread(serverRunnable!!)
+        triggerReconnect(forceResetCooldown = false)
     }
 
     @Synchronized
     override fun onNetworkChange(network: Network?) {
         Log.i("BluetoothLinkProvider", "onNetworkChange called")
-        onStop()
-        onStart()
+        if (!isBluetoothReady()) {
+            stopTransportOnly()
+            return
+        }
+        if (!isStarted || serverRunnable == null) {
+            onStart()
+            return
+        }
+        triggerReconnect(forceResetCooldown = false)
     }
 
     @Synchronized
-    override fun onStop() {
-        if (clientRunnable == null && serverRunnable == null) {
+    fun onBluetoothStateChanged(enabled: Boolean) {
+        Log.i("BluetoothLinkProvider", "onBluetoothStateChanged: $enabled")
+        if (!enabled) {
+            lastConnectAttemptByMac.clear()
+            stopTransportOnly()
             return
         }
-        Log.i("BluetoothLinkProvider", "onStop called")
+        lastConnectAttemptByMac.clear()
+        if (!isBluetoothReady()) {
+            return
+        }
+        isStarted = true
+        if (serverRunnable == null) {
+            serverRunnable = ServerRunnable()
+            ThreadHelper.runOnNewThread(serverRunnable!!)
+        }
+        triggerReconnect(forceResetCooldown = true)
+    }
+
+    @Synchronized
+    fun onAclConnected(device: BluetoothDevice) {
+        if (!isBluetoothReady()) {
+            return
+        }
+        val mac = device.address ?: return
+        val isRememberedTrusted = TrustedDevices.getAllTrustedDevices(context).any { id ->
+            val savedMac = TrustedDevices.getLastBluetoothAddress(context, id)
+            savedMac != null && savedMac.equals(mac, ignoreCase = true)
+        }
+        if (!isRememberedTrusted) {
+            return
+        }
+        Log.i("BluetoothLinkProvider", "ACL connected to remembered trusted device $mac, triggering reconnect")
+        lastConnectAttemptByMac.remove(mac.lowercase())
+        if (serverRunnable == null) {
+            serverRunnable = ServerRunnable()
+            ThreadHelper.runOnNewThread(serverRunnable!!)
+        }
+        attemptConnectToMacWithCooldown(mac, force = true)
+    }
+
+    @Synchronized
+    private fun stopTransportOnly() {
+        reconnectJob?.cancel()
+        reconnectJob = null
         clientRunnable?.stopProcessing()
         serverRunnable?.stopProcessing()
         clientRunnable = null
         serverRunnable = null
+        clientRunning.set(false)
+    }
+
+    @Synchronized
+    override fun onStop() {
+        isStarted = false
+        if (clientRunnable == null && serverRunnable == null && reconnectJob == null) {
+            return
+        }
+        Log.i("BluetoothLinkProvider", "onStop called")
+        stopTransportOnly()
+    }
+
+    private fun attemptConnectToMacWithCooldown(macAddress: String, force: Boolean = false) {
+        val key = macAddress.lowercase()
+        val now = SystemClock.elapsedRealtime()
+        val last = lastConnectAttemptByMac[key]
+        if (!force && last != null && now - last < CONNECT_COOLDOWN_MS) {
+            return
+        }
+        lastConnectAttemptByMac[key] = now
+        connectToMac(macAddress)
+    }
+
+    private fun reconnectRememberedDevices(force: Boolean) {
+        if (!isBluetoothReady()) {
+            return
+        }
+        for (deviceId in TrustedDevices.getAllTrustedDevices(context)) {
+            if (synchronized(visibleDevices) { visibleDevices.containsKey(deviceId) }) continue
+            if (KdeConnect.getInstance().getDevice(deviceId)?.isReachable == true) continue
+            val savedMac = TrustedDevices.getLastBluetoothAddress(context, deviceId) ?: continue
+            attemptConnectToMacWithCooldown(savedMac, force = force)
+        }
+    }
+
+    private fun startClientDiscoveryIfIdle() {
+        if (!isBluetoothReady()) {
+            return
+        }
+        if (!clientRunning.compareAndSet(false, true)) {
+            return
+        }
+        val runnable = ClientRunnable()
+        clientRunnable = runnable
+        ThreadHelper.runOnNewThread(runnable)
+    }
+
+    @Synchronized
+    private fun triggerReconnect(forceResetCooldown: Boolean) {
+        if (!isBluetoothReady()) {
+            return
+        }
+        if (forceResetCooldown) {
+            lastConnectAttemptByMac.clear()
+        }
+        reconnectRememberedDevices(force = forceResetCooldown)
+        startClientDiscoveryIfIdle()
+        scheduleReconnectLoop(resetBackoff = forceResetCooldown)
+    }
+
+    @Synchronized
+    private fun scheduleReconnectLoop(resetBackoff: Boolean) {
+        if (!isStarted || !isBluetoothReady() || !hasOfflineTrustedDevices()) {
+            reconnectJob?.cancel()
+            reconnectJob = null
+            return
+        }
+        if (reconnectJob?.isActive == true && !resetBackoff) {
+            return
+        }
+        reconnectJob?.cancel()
+        reconnectJob = reconnectScope.launch {
+            var delayIndex = 0
+            while (isActive && isStarted && isBluetoothReady() && hasOfflineTrustedDevices()) {
+                val delayMs = RECONNECT_BACKOFF_MS[delayIndex.coerceAtMost(RECONNECT_BACKOFF_MS.lastIndex)]
+                delay(delayMs)
+                if (!isStarted || !isBluetoothReady() || !hasOfflineTrustedDevices()) break
+                reconnectRememberedDevices(force = false)
+                if (delayIndex < RECONNECT_BACKOFF_MS.lastIndex) {
+                    delayIndex++
+                }
+            }
+        }
     }
 
     override val name: String = "BluetoothLinkProvider"
@@ -153,6 +314,9 @@ class BluetoothLinkProvider(private val context: Context) : BaseLinkProvider() {
         synchronized(sockets) { sockets.remove(remoteAddress) }
         synchronized(visibleDevices) { visibleDevices.remove(link.deviceId) }
         onConnectionLost(link)
+        if (isStarted && isBluetoothReady() && TrustedDevices.isTrustedDevice(context, link.deviceId)) {
+            scheduleReconnectLoop(resetBackoff = true)
+        }
     }
 
     fun connectToMac(macAddress: String): Boolean {
@@ -228,6 +392,13 @@ class BluetoothLinkProvider(private val context: Context) : BaseLinkProvider() {
                 }
             } catch (e: Exception) {
                 Log.d("BTLinkProvider/Server", "Bluetooth Server error", e)
+            } finally {
+                serverSocket?.closeSafe()
+                synchronized(this@BluetoothLinkProvider) {
+                    if (serverRunnable === this) {
+                        serverRunnable = null
+                    }
+                }
             }
         }
 
@@ -322,10 +493,12 @@ class BluetoothLinkProvider(private val context: Context) : BaseLinkProvider() {
         }
 
         override fun run() {
+            var receiverRegistered = false
             try {
                 Log.i("ClientRunnable", "run called")
                 val filter = IntentFilter(BluetoothDevice.ACTION_UUID)
-                context.registerReceiver(this, filter)
+                ContextCompat.registerReceiver(context, this, filter, ContextCompat.RECEIVER_EXPORTED)
+                receiverRegistered = true
                 Log.i("ClientRunnable", "receiver registered")
                 if (continueProcessing) {
                     Log.i("ClientRunnable", "before connectToDevices")
@@ -336,12 +509,24 @@ class BluetoothLinkProvider(private val context: Context) : BaseLinkProvider() {
                     } catch (_: InterruptedException) {
                     }
                 }
-                Log.i("ClientRunnable", "unregisteringReceiver")
-                context.unregisterReceiver(this)
             } catch (se: SecurityException) {
                 Log.w("BluetoothLinkProvider", se)
             } catch (ia: IllegalArgumentException) {
                 Log.w("BluetoothLinkProvider", ia) // Happens sometimes in unregisterReceiver
+            } finally {
+                if (receiverRegistered) {
+                    try {
+                        Log.i("ClientRunnable", "unregisteringReceiver")
+                        context.unregisterReceiver(this)
+                    } catch (_: IllegalArgumentException) {
+                    }
+                }
+                clientRunning.set(false)
+                synchronized(this@BluetoothLinkProvider) {
+                    if (clientRunnable === this) {
+                        clientRunnable = null
+                    }
+                }
             }
         }
 
@@ -579,5 +764,7 @@ class BluetoothLinkProvider(private val context: Context) : BaseLinkProvider() {
     companion object {
         private val SERVICE_UUID = UUID.fromString("185f3df4-3268-4e3f-9fca-d4d5059915bd")
         private val BYTE_REVERSED_SERVICE_UUID = UUID(java.lang.Long.reverseBytes(SERVICE_UUID.leastSignificantBits), java.lang.Long.reverseBytes(SERVICE_UUID.mostSignificantBits))
+        private const val CONNECT_COOLDOWN_MS = 15_000L
+        private val RECONNECT_BACKOFF_MS = longArrayOf(5_000L, 15_000L, 30_000L, 60_000L)
     }
 }

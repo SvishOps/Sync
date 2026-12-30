@@ -9,6 +9,9 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothDevice
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -32,6 +35,7 @@ import org.kde.kdeconnect.backends.BaseLinkProvider.ConnectionReceiver
 import org.kde.kdeconnect.backends.bluetooth.BluetoothLinkProvider
 import org.kde.kdeconnect.backends.cloud.CloudLinkProvider
 import org.kde.kdeconnect.backends.lan.LanLinkProvider
+import org.kde.kdeconnect.extensions.getParcelableExtraCompat
 import org.kde.kdeconnect.helpers.NotificationHelper
 import org.kde.kdeconnect.plugins.clipboard.ClipboardFloatingActivity
 import org.kde.kdeconnect.plugins.clipboard.ClipboardPlugin
@@ -54,6 +58,7 @@ class BackgroundService : Service() {
     private val linkProviders = mutableListOf<BaseLinkProvider>()
 
     private var screenOnReceiver: KdeConnectBroadcastReceiver? = null
+    private var bluetoothReceiver: BroadcastReceiver? = null
     private var networkCallback: NetworkCallback? = null
 
     /** Indicates whether device is connected over wifi / usb / bluetooth / (anything other than cellular) */
@@ -125,6 +130,35 @@ class BackgroundService : Service() {
         }
         screenOnReceiver = KdeConnectBroadcastReceiver().also {
             ContextCompat.registerReceiver(this, it, filter, ContextCompat.RECEIVER_EXPORTED)
+        }
+
+        // Watch for Bluetooth radio power changes and ACL device connections
+        val btFilter = IntentFilter().apply {
+            addAction(BluetoothAdapter.ACTION_STATE_CHANGED)
+            addAction(BluetoothDevice.ACTION_ACL_CONNECTED)
+        }
+        bluetoothReceiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                if (!initialized) return
+                val btProvider = getBluetoothLinkProvider() ?: return
+                when (intent.action) {
+                    BluetoothAdapter.ACTION_STATE_CHANGED -> {
+                        val state = intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR)
+                        when (state) {
+                            BluetoothAdapter.STATE_ON -> btProvider.onBluetoothStateChanged(true)
+                            BluetoothAdapter.STATE_TURNING_OFF, BluetoothAdapter.STATE_OFF -> btProvider.onBluetoothStateChanged(false)
+                        }
+                    }
+                    BluetoothDevice.ACTION_ACL_CONNECTED -> {
+                        val device = intent.getParcelableExtraCompat<BluetoothDevice>(BluetoothDevice.EXTRA_DEVICE)
+                        if (device != null) {
+                            btProvider.onAclConnected(device)
+                        }
+                    }
+                }
+            }
+        }.also {
+            ContextCompat.registerReceiver(this, it, btFilter, ContextCompat.RECEIVER_EXPORTED)
         }
 
         // Watch for changes on all network connections except cellular networks
@@ -267,6 +301,8 @@ class BackgroundService : Service() {
         KdeConnect.getInstance().removeDeviceListChangedCallback("BackgroundService")
         screenOnReceiver?.let { unregisterReceiver(it) }
         screenOnReceiver = null
+        bluetoothReceiver?.let { unregisterReceiver(it) }
+        bluetoothReceiver = null
         networkCallback?.let { getSystemService<ConnectivityManager>()?.unregisterNetworkCallback(it) }
         networkCallback = null
         instance = null

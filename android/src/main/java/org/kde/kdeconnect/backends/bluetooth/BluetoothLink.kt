@@ -38,6 +38,9 @@ class BluetoothLink(
 
     override val name = "BluetoothLink"
 
+    val bluetoothAddress: String?
+        get() = remoteAddress.address?.takeIf { it.isNotBlank() }
+
     private var continueAccepting = true
     private val receivingThread = Thread(object : Runnable {
         override fun run() {

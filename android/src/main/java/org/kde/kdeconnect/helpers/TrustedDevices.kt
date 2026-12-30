@@ -11,6 +11,10 @@ import java.security.cert.Certificate
 
 object TrustedDevices {
 
+    private const val KEY_LAST_IP_ADDRESS = "lastIpAddress"
+    private const val KEY_LAST_TCP_PORT = "lastTcpPort"
+    private const val KEY_LAST_BLUETOOTH_ADDRESS = "lastBluetoothAddress"
+
     fun isTrustedDevice(context: Context, deviceId: String): Boolean {
         val preferences: SharedPreferences = context.getSharedPreferences("trusted_devices", MODE_PRIVATE)
         return preferences.getBoolean(deviceId, false)
@@ -63,6 +67,54 @@ object TrustedDevices {
 
     fun getDeviceSettings(context: Context, deviceId: String): SharedPreferences {
         return context.getSharedPreferences(deviceId, MODE_PRIVATE)
+    }
+
+    fun saveLastIpAddress(context: Context, deviceId: String, ipAddress: String, tcpPort: Int? = null) {
+        if (!isTrustedDevice(context, deviceId) || ipAddress.isBlank()) {
+            return
+        }
+        getDeviceSettings(context, deviceId).edit {
+            putString(KEY_LAST_IP_ADDRESS, ipAddress.trim())
+            if (tcpPort != null && tcpPort in 1716..1764) {
+                putInt(KEY_LAST_TCP_PORT, tcpPort)
+            }
+        }
+    }
+
+    fun getLastIpAddress(context: Context, deviceId: String): String? {
+        if (!isTrustedDevice(context, deviceId)) {
+            return null
+        }
+        return getDeviceSettings(context, deviceId)
+            .getString(KEY_LAST_IP_ADDRESS, null)
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+    }
+
+    fun getLastTcpPort(context: Context, deviceId: String): Int {
+        if (!isTrustedDevice(context, deviceId)) {
+            return 0
+        }
+        return getDeviceSettings(context, deviceId).getInt(KEY_LAST_TCP_PORT, 0)
+    }
+
+    fun saveLastBluetoothAddress(context: Context, deviceId: String, macAddress: String) {
+        if (!isTrustedDevice(context, deviceId) || macAddress.isBlank()) {
+            return
+        }
+        getDeviceSettings(context, deviceId).edit {
+            putString(KEY_LAST_BLUETOOTH_ADDRESS, macAddress.trim())
+        }
+    }
+
+    fun getLastBluetoothAddress(context: Context, deviceId: String): String? {
+        if (!isTrustedDevice(context, deviceId)) {
+            return null
+        }
+        return getDeviceSettings(context, deviceId)
+            .getString(KEY_LAST_BLUETOOTH_ADDRESS, null)
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
     }
 
 }

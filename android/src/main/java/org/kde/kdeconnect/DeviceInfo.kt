@@ -65,6 +65,18 @@ data class DeviceInfo(
             np["outgoingCapabilities"] = outgoingCapabilities!!
         }
 
+    /**
+     * Minimal UDP discovery packet (~140 bytes) so packets do not IP-fragment
+     * and get dropped on LAN (1500 MTU) or WireGuard (1280/1420 MTU).
+     */
+    fun toUdpDiscoveryPacket(tcpPort: Int): NetworkPacket =
+        NetworkPacket(NetworkPacket.PACKET_TYPE_IDENTITY).also { np ->
+            np["deviceId"] = id
+            np["deviceName"] = name
+            np["protocolVersion"] = protocolVersion
+            np["tcpPort"] = tcpPort
+        }
+
     companion object {
 
         /**

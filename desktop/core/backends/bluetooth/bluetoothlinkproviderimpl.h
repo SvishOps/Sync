@@ -13,8 +13,10 @@
 #include <QBluetoothServiceDiscoveryAgent>
 #include <QBluetoothSocket>
 #include <QBluetoothUuid>
+#include <QMap>
 #include <QObject>
 #include <QPointer>
+#include <QSet>
 
 #include "../devicelink.h"
 
@@ -60,9 +62,15 @@ private:
     void addLink(BluetoothDeviceLink *deviceLink, const QString &deviceId);
     bool isCertificateValid(const DeviceInfo &deviceInfo);
     void tryToInitialise();
+    void stopServer();
+    void reconnectRememberedDevices();
+    void connectToAddress(const QBluetoothAddress &address, bool force = false);
     void handleIncomingSocket(QBluetoothSocket *socket);
+    void onHostModeStateChanged(QBluetoothLocalDevice::HostMode mode);
+    void onDeviceConnected(const QBluetoothAddress &address);
 
     QBluetoothUuid mServiceUuid;
+    QBluetoothLocalDevice *mLocalDevice = nullptr;
     QPointer<QBluetoothServer> mBluetoothServer;
     QBluetoothServiceInfo mKdeconnectService;
     QBluetoothServiceDiscoveryAgent *mServiceDiscoveryAgent;
@@ -71,5 +79,7 @@ private:
     QMap<QString, DeviceLink *> mLinks;
 
     QMap<QBluetoothAddress, ConnectionMultiplexer *> mSockets;
+    QSet<QString> mPendingConnections;
+    QMap<QBluetoothAddress, qint64> mLastConnectAttempt;
     BluetoothLinkProvider *mParent;
 };

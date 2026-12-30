@@ -35,6 +35,8 @@ import org.kde.kdeconnect.DeviceStats.countSent
 import org.kde.kdeconnect.PairingHandler.PairingCallback
 import org.kde.kdeconnect.backends.BaseLink
 import org.kde.kdeconnect.backends.BaseLink.PacketReceiver
+import org.kde.kdeconnect.backends.bluetooth.BluetoothLink
+import org.kde.kdeconnect.backends.lan.LanLink
 import org.kde.kdeconnect.helpers.DeviceHelper
 import org.kde.kdeconnect.helpers.NotificationHelper
 import org.kde.kdeconnect.helpers.TrustedDevices
@@ -221,6 +223,9 @@ class Device : PacketReceiver {
                 // Store as trusted device
                 TrustedDevices.addTrustedDevice(context, deviceInfo.id)
 
+                // Remember current connection endpoints for automatic reconnection
+                links.forEach { rememberLinkEndpoint(it) }
+
                 try {
                     reloadPluginsFromSettings()
 
@@ -360,6 +365,10 @@ class Device : PacketReceiver {
 
         link.addPacketReceiver(this)
 
+        if (isPaired) {
+            rememberLinkEndpoint(link)
+        }
+
         val hasChanges = updateDeviceInfo(link.deviceInfo)
 
         if (hasChanges || links.size == 1) {
@@ -401,6 +410,17 @@ class Device : PacketReceiver {
     private fun failUnsentPackets(unsent: List<NetworkPacketWithCallback>) {
         unsent.forEach { (np, callback) ->
             callback.onFailure(Exception("Device disconnected, packet ${np.type} not sent"))
+        }
+    }
+
+    private fun rememberLinkEndpoint(link: BaseLink) {
+        when (link) {
+            is LanLink -> link.remoteHostAddress?.let { ip ->
+                TrustedDevices.saveLastIpAddress(context, deviceId, ip)
+            }
+            is BluetoothLink -> link.bluetoothAddress?.let { mac ->
+                TrustedDevices.saveLastBluetoothAddress(context, deviceId, mac)
+            }
         }
     }
 

@@ -50,12 +50,28 @@ static const long MILLIS_DELAY_BETWEEN_CONNECTIONS_TO_SAME_DEVICE = 500;
 
 static const int MAX_TRACKED_CONNECTION_TIMES = 1024;
 
+static const int RECONNECT_BACKOFF_MS[] = {5000, 15000, 30000, 60000};
+static const int RECONNECT_BACKOFF_COUNT = 4;
+
+static QHostAddress normalizeIpv4(const QHostAddress &address)
+{
+    if (address.protocol() == QAbstractSocket::IPv6Protocol) {
+        bool ok = false;
+        const QHostAddress converted(address.toIPv4Address(&ok));
+        if (ok) {
+            return converted;
+        }
+    }
+    return address;
+}
+
 LanLinkProvider::LanLinkProvider(bool testMode, bool isDisabled)
     : m_server(new Server(this))
     , m_udpSocket(this)
     , m_tcpPort(0)
     , m_testMode(testMode)
     , m_combineNetworkChangeTimer(this)
+    , m_reconnectTimer(this)
     , m_disabled(isDisabled)
 {
 #if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
@@ -75,6 +91,9 @@ LanLinkProvider::LanLinkProvider(bool testMode, bool isDisabled)
     m_combineNetworkChangeTimer.setInterval(0); // increase this if waiting a single event-loop iteration is not enough
     m_combineNetworkChangeTimer.setSingleShot(true);
     connect(&m_combineNetworkChangeTimer, &QTimer::timeout, this, &LanLinkProvider::debouncedOnNetworkChange);
+
+    m_reconnectTimer.setSingleShot(true);
+    connect(&m_reconnectTimer, &QTimer::timeout, this, &LanLinkProvider::onReconnectTimeout);
 
     connect(&m_udpSocket, &QIODevice::readyRead, this, &LanLinkProvider::udpBroadcastReceived);
 
@@ -151,6 +170,7 @@ void LanLinkProvider::onStart()
     broadcastUdpDiscoveryPacket();
 
     m_mdnsDiscovery->onStart();
+    scheduleReconnect(true);
 
     qCDebug(KDECONNECT_CORE) << "LanLinkProvider started";
 }
@@ -160,6 +180,7 @@ void LanLinkProvider::onStop()
     if (m_disabled) {
         return;
     }
+    m_reconnectTimer.stop();
     m_mdnsDiscovery->onStop();
     m_udpSocket.close();
     m_server->close();
@@ -193,6 +214,50 @@ void LanLinkProvider::debouncedOnNetworkChange()
 
     broadcastUdpDiscoveryPacket();
     m_mdnsDiscovery->onNetworkChange();
+    scheduleReconnect(true);
+}
+
+bool LanLinkProvider::hasOfflineTrustedDevices() const
+{
+    if (m_testMode) {
+        return false;
+    }
+    const QStringList trusted = KdeConnectConfig::instance().trustedDevices();
+    for (const QString &deviceId : trusted) {
+        if (!m_links.contains(deviceId)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void LanLinkProvider::scheduleReconnect(bool resetBackoff)
+{
+    if (m_disabled || m_testMode || !hasOfflineTrustedDevices()) {
+        m_reconnectTimer.stop();
+        m_reconnectBackoffIndex = 0;
+        return;
+    }
+    if (resetBackoff) {
+        m_reconnectBackoffIndex = 0;
+    } else if (m_reconnectTimer.isActive()) {
+        return;
+    }
+    const int idx = qBound(0, m_reconnectBackoffIndex, RECONNECT_BACKOFF_COUNT - 1);
+    m_reconnectTimer.start(RECONNECT_BACKOFF_MS[idx]);
+}
+
+void LanLinkProvider::onReconnectTimeout()
+{
+    if (m_disabled || m_testMode || !m_server->isListening() || !hasOfflineTrustedDevices()) {
+        m_reconnectBackoffIndex = 0;
+        return;
+    }
+    broadcastUdpDiscoveryPacket();
+    if (m_reconnectBackoffIndex < RECONNECT_BACKOFF_COUNT - 1) {
+        m_reconnectBackoffIndex++;
+    }
+    m_reconnectTimer.start(RECONNECT_BACKOFF_MS[m_reconnectBackoffIndex]);
 }
 
 void LanLinkProvider::broadcastUdpDiscoveryPacket()
@@ -221,8 +286,27 @@ QList<QHostAddress> LanLinkProvider::getBroadcastAddresses()
         QHostAddress address(customDevice);
         if (address.isNull()) {
             qCWarning(KDECONNECT_CORE) << "Invalid custom device address" << customDevice;
-        } else {
+        } else if (!destinations.contains(address)) {
             destinations.append(address);
+        }
+    }
+
+    // Remembered last IP addresses for offline trusted devices
+    if (!m_testMode) {
+        const QStringList trusted = KdeConnectConfig::instance().trustedDevices();
+        for (const QString &deviceId : trusted) {
+            if (m_links.contains(deviceId)) {
+                continue;
+            }
+            const QString lastIp = KdeConnectConfig::instance().getDeviceProperty(deviceId, QStringLiteral("lastIpAddress"));
+            if (lastIp.isEmpty()) {
+                continue;
+            }
+            const QHostAddress address = normalizeIpv4(QHostAddress(lastIp));
+            if (!address.isNull() && !address.isLoopback() && address != QHostAddress::Any && address != QHostAddress::AnyIPv4
+                && address != QHostAddress::AnyIPv6 && !destinations.contains(address)) {
+                destinations.append(address);
+            }
         }
     }
 
@@ -625,6 +709,9 @@ void LanLinkProvider::onLinkDestroyed(const QString &deviceId, DeviceLink *oldPt
     qCDebug(KDECONNECT_CORE) << "LanLinkProvider deviceLinkDestroyed" << deviceId;
     DeviceLink *link = m_links.take(deviceId);
     Q_ASSERT(link == oldPtr);
+    if (!m_disabled && !m_testMode && KdeConnectConfig::instance().trustedDevices().contains(deviceId)) {
+        scheduleReconnect(true);
+    }
 }
 
 void LanLinkProvider::configureSslSocket(QSslSocket *socket, const QString &deviceId, bool isDeviceTrusted)
@@ -734,6 +821,18 @@ void LanLinkProvider::addLink(QSslSocket *socket, const DeviceInfo &deviceInfo)
         disconnect(socket, &QAbstractSocket::disconnected, socket, &QObject::deleteLater);
         m_links[deviceInfo.id] = deviceLink;
         Q_EMIT connectionReceived(deviceLink);
+    }
+
+    if (!m_testMode && KdeConnectConfig::instance().trustedDevices().contains(deviceInfo.id)) {
+        const QHostAddress peerIp = normalizeIpv4(socket->peerAddress());
+        if (!peerIp.isNull() && !peerIp.isLoopback() && peerIp != QHostAddress::Any && peerIp != QHostAddress::AnyIPv4
+            && peerIp != QHostAddress::AnyIPv6) {
+            KdeConnectConfig::instance().setDeviceProperty(deviceInfo.id, QStringLiteral("lastIpAddress"), peerIp.toString());
+        }
+    }
+    if (!hasOfflineTrustedDevices()) {
+        m_reconnectTimer.stop();
+        m_reconnectBackoffIndex = 0;
     }
 }
 

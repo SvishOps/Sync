@@ -46,6 +46,11 @@ class LanLink(
 
     override val name = "LanLink"
 
+    val remoteHostAddress: String?
+        get() = socket.inetAddress
+            ?.takeIf { !it.isLoopbackAddress && !it.isAnyLocalAddress }
+            ?.hostAddress
+
     override fun disconnect() {
         Log.i(TAG, "Disconnect socket: ${socket.hashCode()}")
         try {

@@ -99,6 +99,9 @@ private:
     void sendUdpDiscoveryPacket(const QList<QHostAddress> &addresses);
     void sendUdpDiscoveryPacket(QUdpSocket &socket, const QList<QHostAddress> &addresses);
     void broadcastUdpDiscoveryPacket();
+    bool hasOfflineTrustedDevices() const;
+    void scheduleReconnect(bool resetBackoff);
+    void onReconnectTimeout();
     bool isProtocolDowngrade(const QString &deviceId, int protocolVersion) const;
     bool rateLimitByIp(const QHostAddress &address);
     bool rateLimitByDeviceId(const QString &deviceId);
@@ -116,6 +119,8 @@ private:
     const bool m_testMode;
     QHostAddress m_testLoopbackAddress = QHostAddress::LocalHost;
     QTimer m_combineNetworkChangeTimer;
+    QTimer m_reconnectTimer;
+    int m_reconnectBackoffIndex = 0;
 
     bool m_disabled;
 

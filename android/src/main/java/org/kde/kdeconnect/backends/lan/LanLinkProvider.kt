@@ -24,9 +24,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerializationException
 import org.kde.kdeconnect.DeviceInfo
+import org.kde.kdeconnect.KdeConnect
 import org.kde.kdeconnect.NetworkPacket
 import org.kde.kdeconnect.backends.BaseLink
 import org.kde.kdeconnect.backends.BaseLinkProvider
@@ -94,6 +96,7 @@ class LanLinkProvider(private val context: Context) : BaseLinkProvider() {
 
     private val networkChangeScope = CoroutineScope(Dispatchers.IO)
     private var networkChangeJob: Job? = null
+    private var reconnectJob: Job? = null
     @Volatile
     private var isStopped = true
 
@@ -106,6 +109,9 @@ class LanLinkProvider(private val context: Context) : BaseLinkProvider() {
         // Do not let an old connection remove its replacement.
         if (visibleDevices.remove(deviceId, link)) {
             super.onConnectionLost(link)
+            if (!isStopped && TrustedDevices.isTrustedDevice(context, deviceId)) {
+                scheduleReconnectLoop(resetBackoff = true)
+            }
         }
     }
 
@@ -293,6 +299,12 @@ class LanLinkProvider(private val context: Context) : BaseLinkProvider() {
             return
         }
 
+        if (deviceTrusted && !address.isLoopbackAddress && !address.isAnyLocalAddress) {
+            address.hostAddress?.let { ip ->
+                TrustedDevices.saveLastIpAddress(context, identityPacket.getString("deviceId"), ip, tcpPort)
+            }
+        }
+
         var socket: Socket? = null
         try {
             socket = SocketFactory.getDefault().createSocket(address, tcpPort)
@@ -478,6 +490,73 @@ class LanLinkProvider(private val context: Context) : BaseLinkProvider() {
             link.reset(socket, deviceInfo)
             onDeviceInfoUpdated(deviceInfo)
         }
+
+        if (TrustedDevices.isTrustedDevice(context, deviceInfo.id)) {
+            link.remoteHostAddress?.let { ip ->
+                TrustedDevices.saveLastIpAddress(context, deviceInfo.id, ip)
+            }
+        }
+        if (!hasOfflineTrustedDevices()) {
+            reconnectJob?.cancel()
+            reconnectJob = null
+        }
+    }
+
+    private fun hasOfflineTrustedDevices(): Boolean {
+        return TrustedDevices.getAllTrustedDevices(context).any { id ->
+            !visibleDevices.containsKey(id)
+        }
+    }
+
+    private fun getRememberedOfflineAddresses(): List<InetAddress> {
+        val result = ArrayList<InetAddress>()
+        for (deviceId in TrustedDevices.getAllTrustedDevices(context)) {
+            if (visibleDevices.containsKey(deviceId)) continue
+            val lastIp = TrustedDevices.getLastIpAddress(context, deviceId) ?: continue
+            runCatching { InetAddress.getByName(lastIp) }
+                .getOrNull()
+                ?.takeIf { !it.isLoopbackAddress && !it.isAnyLocalAddress }
+                ?.let { result.add(it) }
+        }
+        return result
+    }
+
+    @Synchronized
+    private fun scheduleReconnectLoop(resetBackoff: Boolean) {
+        if (isStopped || !customDevicePreferences.getBoolean(SettingsFragment.KEY_LAN_ENABLED, true)) {
+            reconnectJob?.cancel()
+            reconnectJob = null
+            return
+        }
+        if (!hasOfflineTrustedDevices()) {
+            reconnectJob?.cancel()
+            reconnectJob = null
+            return
+        }
+        if (reconnectJob?.isActive == true && !resetBackoff) {
+            return
+        }
+        reconnectJob?.cancel()
+        reconnectJob = networkChangeScope.launch {
+            var delayIndex = 0
+            while (isActive && !isStopped && hasOfflineTrustedDevices()) {
+                val delayMs = RECONNECT_BACKOFF_MS[delayIndex.coerceAtMost(RECONNECT_BACKOFF_MS.lastIndex)]
+                delay(delayMs)
+                if (isStopped || !hasOfflineTrustedDevices()) break
+                if (!customDevicePreferences.getBoolean(SettingsFragment.KEY_LAN_ENABLED, true)) break
+                // Only probe over LAN if no link (e.g. LAN/BT) is already active for some offline trusted device
+                val needsProbe = TrustedDevices.getAllTrustedDevices(context).any { id ->
+                    !visibleDevices.containsKey(id) &&
+                        KdeConnect.getInstance().getDevice(id)?.isReachable != true
+                }
+                if (needsProbe) {
+                    broadcastUdpIdentityPacket(null)
+                }
+                if (delayIndex < RECONNECT_BACKOFF_MS.lastIndex) {
+                    delayIndex++
+                }
+            }
+        }
     }
 
     @Synchronized
@@ -567,16 +646,17 @@ class LanLinkProvider(private val context: Context) : BaseLinkProvider() {
             return
         }
         ThreadHelper.runOnNewThread {
-            val ipList = ArrayList<InetAddress>()
+            val ipSet = LinkedHashSet<InetAddress>()
             if (TrustedNetworkHelper.isTrustedNetwork(context)) {
-                ipList.add(InetAddress.getByName("255.255.255.255")) // Default: broadcast.
+                ipSet.add(InetAddress.getByName("255.255.255.255")) // Default: broadcast.
             } else {
                 Log.i("LanLinkProvider", "Current network isn't trusted, not broadcasting")
             }
             updateCustomDevicesList()
-            ipList.addAll(customDeviceAddresses)
-            if (ipList.isNotEmpty()) {
-                sendUdpIdentityPacket(ipList, network)
+            ipSet.addAll(customDeviceAddresses)
+            ipSet.addAll(getRememberedOfflineAddresses())
+            if (ipSet.isNotEmpty()) {
+                sendUdpIdentityPacket(ipSet.toList(), network)
             }
         }
     }
@@ -592,8 +672,7 @@ class LanLinkProvider(private val context: Context) : BaseLinkProvider() {
         // TODO: In protocol version 8 this packet doesn't need to contain identity info
         //       since it will be exchanged after the socket is encrypted.
         val myDeviceInfo = DeviceHelper.getDeviceInfo(context)
-        val identity = myDeviceInfo.toIdentityPacket()
-        identity["tcpPort"] = tcpServer.getLocalPort()
+        val identity = myDeviceInfo.toUdpDiscoveryPacket(tcpServer.getLocalPort())
 
         val bytes: ByteArray
         try {
@@ -656,6 +735,7 @@ class LanLinkProvider(private val context: Context) : BaseLinkProvider() {
         }
 
         broadcastUdpIdentityPacket(null)
+        scheduleReconnectLoop(resetBackoff = true)
     }
 
     @Synchronized
@@ -683,7 +763,10 @@ class LanLinkProvider(private val context: Context) : BaseLinkProvider() {
             onStop()
             return
         }
-        if (isStopped) return
+        if (isStopped) {
+            onStart()
+            return
+        }
         setupUdpListener()
         setupTcpListener()
 
@@ -697,11 +780,14 @@ class LanLinkProvider(private val context: Context) : BaseLinkProvider() {
             mdnsDiscovery.stopDiscovering()
             mdnsDiscovery.startDiscovering()
         }
+        scheduleReconnectLoop(resetBackoff = true)
     }
 
     override fun onStop() {
         //Log.i("KDE/LanLinkProvider", "onStop");
         isStopped = true
+        reconnectJob?.cancel()
+        reconnectJob = null
         customDevicePreferences.unregisterOnSharedPreferenceChangeListener(customDeviceListener)
         synchronized(mdnsDiscovery) {
             mdnsDiscovery.stopAnnouncing()
@@ -738,6 +824,7 @@ class LanLinkProvider(private val context: Context) : BaseLinkProvider() {
         private const val MAX_RATE_LIMIT_ENTRIES: Int = 255
         private const val MAX_UNPAIRED_CONNECTIONS: Int = 42
         private const val NETWORK_CHANGE_DEBOUNCE_MS: Long = 200
+        private val RECONNECT_BACKOFF_MS = longArrayOf(5_000L, 15_000L, 30_000L, 60_000L)
 
         // Linux values, not all of them are exposed in OsConstants
         private const val TCP_KEEPIDLE = 4

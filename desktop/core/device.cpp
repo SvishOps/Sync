@@ -276,10 +276,41 @@ void Device::pairingHandler_incomingPairRequest()
     notifyPairStateChanged();
 }
 
+namespace
+{
+void rememberLinkEndpoint(const QString &deviceId, const DeviceLink *link)
+{
+    if (!link) {
+        return;
+    }
+    if (link->provider() == QLatin1String("lan")) {
+        QHostAddress addr(link->address());
+        if (addr.protocol() == QAbstractSocket::IPv6Protocol) {
+            bool ok = false;
+            const QHostAddress ipv4(addr.toIPv4Address(&ok));
+            if (ok) {
+                addr = ipv4;
+            }
+        }
+        if (!addr.isNull() && !addr.isLoopback() && addr != QHostAddress::Any && addr != QHostAddress::AnyIPv4 && addr != QHostAddress::AnyIPv6) {
+            KdeConnectConfig::instance().setDeviceProperty(deviceId, QStringLiteral("lastIpAddress"), addr.toString());
+        }
+    } else if (link->provider() == QLatin1String("bluetooth")) {
+        const QString btAddr = link->address().trimmed();
+        if (!btAddr.isEmpty()) {
+            KdeConnectConfig::instance().setDeviceProperty(deviceId, QStringLiteral("lastBluetoothAddress"), btAddr);
+        }
+    }
+}
+}
+
 void Device::pairingHandler_pairingSuccessful()
 {
     Q_ASSERT(d->m_pairingHandler->pairState() == PairState::Paired);
     KdeConnectConfig::instance().addTrustedDevice(d->m_deviceInfo);
+    for (const DeviceLink *link : std::as_const(d->m_deviceLinks)) {
+        rememberLinkEndpoint(id(), link);
+    }
     reloadPlugins(); // Will load/unload plugins
     notifyPairStateChanged();
 }
@@ -315,6 +346,10 @@ void Device::addLink(DeviceLink *link)
 
     connect(link, &QObject::destroyed, this, &Device::linkDestroyed);
     connect(link, &DeviceLink::receivedPacket, this, &Device::privateReceivedPacket);
+
+    if (isPaired()) {
+        rememberLinkEndpoint(id(), link);
+    }
 
     bool hasChanges = updateDeviceInfo(link->deviceInfo());
 
