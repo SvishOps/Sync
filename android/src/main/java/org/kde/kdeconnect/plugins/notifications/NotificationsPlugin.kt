@@ -6,6 +6,7 @@
 package org.kde.kdeconnect.plugins.notifications
 
 import android.app.Activity
+import android.app.ActivityOptions
 import android.app.KeyguardManager
 import android.app.Notification
 import android.app.PendingIntent
@@ -519,14 +520,27 @@ class NotificationsPlugin : Plugin(), NotificationReceiver.NotificationListener 
         if (np.type == PACKET_TYPE_NOTIFICATION_ACTION) {
             val key = np.getString("key")
             val title = np.getString("action")
-            val intent = pendingActions[key]?.firstOrNull { it.title?.contentEquals(title) == true }?.actionIntent
+            val intent = pendingActions[key]?.firstOrNull {
+                it.title?.contentEquals(title) == true || it.title?.toString()?.trim() == title.trim()
+            }?.actionIntent
 
             if (intent != null) {
                 try {
-                    intent.send()
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                        val options = ActivityOptions.makeBasic()
+                            .setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
+                            .toBundle()
+                        intent.send(context, 0, null, null, null, null, options)
+                    } else {
+                        intent.send()
+                    }
                 } catch (e: PendingIntent.CanceledException) {
                     Log.e(TAG, "Triggering action failed", e)
+                } catch (e: Exception) {
+                    Log.e(TAG, "Triggering action failed unexpectedly", e)
                 }
+            } else {
+                Log.w(TAG, "No matching pending action for key=$key action=$title")
             }
         } else if (np.getBoolean("request")) {
             // Set the flag first so that either this or onListenerConnected sends, never neither

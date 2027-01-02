@@ -603,12 +603,16 @@ void TrayFlyout::toggleAtTray(const QRect &trayGeometry)
     applyThemeStyle();
     rebuild();
 
-    QScreen *screen = nullptr;
-    if (trayGeometry.isValid() && !trayGeometry.isEmpty()) {
-        screen = QGuiApplication::screenAt(trayGeometry.center());
-    }
+    const QPoint cursor = QCursor::pos();
+    const bool trayRectValid = trayGeometry.isValid() && !trayGeometry.isEmpty();
+    // On Windows with MyDockFinder or custom top bars, QSystemTrayIcon::geometry() can still report
+    // the hidden bottom taskbar rect while the user clicked the top bar. Fall back to cursor if far away.
+    const bool useTrayRect = trayRectValid && (trayGeometry.center() - cursor).manhattanLength() <= 180;
+    const QPoint anchor = useTrayRect ? trayGeometry.center() : cursor;
+
+    QScreen *screen = QGuiApplication::screenAt(anchor);
     if (!screen) {
-        screen = QGuiApplication::screenAt(QCursor::pos());
+        screen = QGuiApplication::screenAt(cursor);
     }
     if (!screen) {
         screen = QGuiApplication::primaryScreen();
@@ -616,12 +620,9 @@ void TrayFlyout::toggleAtTray(const QRect &trayGeometry)
     const QRect full = screen ? screen->geometry() : QRect(0, 0, 1920, 1080);
     const QRect avail = screen ? screen->availableGeometry() : full;
 
-    const QPoint cursor = QCursor::pos();
-    const bool hasTrayRect = trayGeometry.isValid() && !trayGeometry.isEmpty();
-    const QPoint anchor = hasTrayRect ? trayGeometry.center() : cursor;
-
     // Decide drop-down (top bar / MyDockFinder / Linux top panel) vs pop-up (bottom taskbar)
-    const bool anchorInTopHalf = anchor.y() < full.center().y();
+    const bool hasTopPanel = avail.top() > full.top();
+    const bool anchorInTopHalf = anchor.y() < full.center().y() || (hasTopPanel && anchor.y() <= avail.top() + 48);
 
     int x = anchor.x() - width() / 2;
     x = qBound(avail.left() + 8, x, avail.right() - width() - 8);
@@ -629,7 +630,7 @@ void TrayFlyout::toggleAtTray(const QRect &trayGeometry)
     int y;
     if (anchorInTopHalf) {
         // Drop down cleanly right below the top bar or tray icon
-        const int topEdge = hasTrayRect ? trayGeometry.bottom() + 6 : qMax(avail.top() + 6, cursor.y() + 10);
+        const int topEdge = useTrayRect ? qMax(avail.top() + 6, trayGeometry.bottom() + 6) : qMax(avail.top() + 6, cursor.y() + 10);
         y = qBound(full.top() + 6, topEdge, avail.bottom() - height() - 8);
     } else if (avail.left() > full.left() && anchor.x() < full.left() + 120) {
         // Left vertical panel
@@ -641,7 +642,7 @@ void TrayFlyout::toggleAtTray(const QRect &trayGeometry)
         y = qBound(avail.top() + 8, anchor.y() - height() / 2, avail.bottom() - height() - 8);
     } else {
         // Bottom taskbar: pop up right above the tray icon
-        const int bottomEdge = hasTrayRect ? trayGeometry.top() - height() - 6 : avail.bottom() - height() - 8;
+        const int bottomEdge = useTrayRect ? trayGeometry.top() - height() - 6 : avail.bottom() - height() - 8;
         y = qBound(avail.top() + 8, bottomEdge, avail.bottom() - height() - 8);
     }
 

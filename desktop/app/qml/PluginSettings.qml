@@ -18,7 +18,17 @@ Kirigami.ScrollablePage {
     property string filterString
     readonly property bool isPluginSettingsPage: true
 
+    readonly property bool isDark: Kirigami.Theme.backgroundColor.r < 0.5
+    readonly property color pageBg: isDark ? "#161618" : "#ECE7DD"
+    readonly property color cardBg: isDark ? "#242427" : "#F7F4EC"
+    readonly property color borderSubtle: isDark ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(0, 0, 0, 0.08)
+    readonly property color emeraldAccent: isDark ? "#3EC499" : "#2E9B77"
+
     title: i18n("Plugin Settings")
+
+    background: Rectangle {
+        color: root.pageBg
+    }
 
     function openConfiguration(pluginName) {
         let source = pluginModel.pluginSource(pluginName);
@@ -35,9 +45,7 @@ Kirigami.ScrollablePage {
         rightPadding: Kirigami.Units.smallSpacing
 
         background: Rectangle {
-            Kirigami.Theme.colorSet: Kirigami.Theme.Window
-            Kirigami.Theme.inherit: false
-            color: Kirigami.Theme.backgroundColor
+            color: root.pageBg
 
             Kirigami.Separator {
                 anchors {
@@ -45,6 +53,7 @@ Kirigami.ScrollablePage {
                     bottom: parent.bottom
                     right: parent.right
                 }
+                color: root.borderSubtle
             }
         }
 

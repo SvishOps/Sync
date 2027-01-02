@@ -45,9 +45,20 @@ void TelephonyPlugin::createNotification(const NetworkPacket &np)
 
     qCDebug(KDECONNECT_PLUGIN_TELEPHONY) << "Creating notification with type:" << type;
 
-    if (!m_currentCallNotification) {
-        m_currentCallNotification = new KNotification(type, KNotification::Persistent);
+    if (m_currentCallNotification) {
+        m_currentCallNotification->close();
+        m_currentCallNotification->deleteLater();
+        m_currentCallNotification = nullptr;
     }
+
+    const auto flags = (event == QLatin1String("ringing")) ? KNotification::Persistent : KNotification::CloseOnTimeout;
+    m_currentCallNotification = new KNotification(type, flags, this);
+    connect(m_currentCallNotification, &KNotification::closed, this, [this]() {
+        if (m_currentCallNotification == sender()) {
+            m_currentCallNotification->deleteLater();
+            m_currentCallNotification = nullptr;
+        }
+    });
 
     if (!phoneThumbnail.isEmpty()) {
         QPixmap photo;
@@ -61,7 +72,6 @@ void TelephonyPlugin::createNotification(const NetworkPacket &np)
     m_currentCallNotification->setText(content);
 
     if (event == QLatin1String("ringing")) {
-        m_currentCallNotification->clearActions();
         KNotificationAction *muteAction = m_currentCallNotification->addAction(i18n("Mute Call"));
         connect(muteAction, &KNotificationAction::activated, this, &TelephonyPlugin::sendMutePacket);
     }

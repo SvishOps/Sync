@@ -77,7 +77,7 @@ Sync/
 ├── scripts/                  # Release helper (push-release.ps1)
 ├── .github/workflows/        # Automated CI builds & releases (build.yml)
 ├── dist/                     # Local build/staging output
-├── CHANGELOG.md              # Release history (v1.0.0 - v1.0.16)
+├── CHANGELOG.md              # Release history (v1.0.0 - v1.0.17)
 └── LICENSE                   # GNU GPL license
 ```
 
@@ -108,7 +108,7 @@ Sync/
 | [docs/CONNECTIVITY.md](docs/CONNECTIVITY.md) | Protocol v8 handshake, firewall/Portmaster, WireGuard MTU fixes, Bluetooth notes, D-Bus recovery & verification commands |
 | [android/README.md](android/README.md) | Android module overview, package IDs, SDK targets & build notes |
 | [desktop/README.md](desktop/README.md) | Desktop binaries, Windows installer integration, Linux build & tests |
-| [CHANGELOG.md](CHANGELOG.md) | Release notes from `v1.0.0` to `v1.0.16` |
+| [CHANGELOG.md](CHANGELOG.md) | Release notes from `v1.0.0` to `v1.0.17` |
 
 ---
 

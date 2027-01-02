@@ -89,32 +89,37 @@ void Notification::updateKNotification()
     QString title = m_contents.title;
     QString text = isConversation() ? getConversationMessages(supportsMarkup) : m_contents.text;
 
+    QString appName = m_contents.appName;
     if (supportsMarkup) {
         ticker = ticker.toHtmlEscaped();
         title = title.toHtmlEscaped();
+        appName = appName.toHtmlEscaped();
         if (!isConversation()) {
             // getConversationMessages() already produces escaped text for conversations
             text = text.toHtmlEscaped();
         }
     }
 
+    // Use the source device name as the notification title, and include app + content in the body.
+    m_notification->setTitle(m_device->name());
     if (NotificationServerInfo::instance().supportedHints().testFlag(NotificationServerInfo::X_KDE_DISPLAY_APPNAME)) {
-        m_notification->setTitle(m_contents.title);
-        m_notification->setText(text);
         m_notification->setHint(QStringLiteral("x-kde-display-appname"), m_contents.appName);
-    } else {
-        m_notification->setTitle(m_contents.appName);
-
-        if (title.isEmpty() && text.isEmpty()) {
-            m_notification->setText(ticker);
-        } else if (m_contents.appName == m_contents.title || title.isEmpty()) {
-            m_notification->setText(text);
-        } else if (text.isEmpty()) {
-            m_notification->setText(title);
-        } else {
-            m_notification->setText(title + QStringLiteral(": ") + text);
-        }
     }
+
+    QString body;
+    if (title.isEmpty() && text.isEmpty()) {
+        body = ticker;
+    } else if (m_contents.appName == m_contents.title || title.isEmpty()) {
+        body = text;
+    } else if (text.isEmpty()) {
+        body = title;
+    } else {
+        body = title + QStringLiteral(": ") + text;
+    }
+    if (!appName.isEmpty() && !body.startsWith(appName)) {
+        body = appName + (body.isEmpty() ? QString() : QStringLiteral(" — ") + body);
+    }
+    m_notification->setText(body);
 
     m_notification->setHint(QStringLiteral("x-kde-origin-name"), m_device->name());
     // Mark this notification so sendnotifications can filter it out and not echo it back to the device
@@ -138,6 +143,19 @@ void Notification::updateKNotification()
     }
 
     m_notification->clearActions();
+    if (!m_contents.requestReplyId.isEmpty()) {
+        KNotificationAction *defaultAction = m_notification->addDefaultAction(i18nc("@action", "Reply"));
+        connect(defaultAction, &KNotificationAction::activated, this, &Notification::reply);
+    } else if (!m_contents.actions.isEmpty()) {
+        const QString firstAction = m_contents.actions.first();
+        KNotificationAction *defaultAction = m_notification->addDefaultAction(firstAction);
+        connect(defaultAction, &KNotificationAction::activated, this, [this, firstAction] {
+            Q_EMIT actionTriggered(m_internalId, firstAction);
+        });
+    } else if (m_contents.dismissable) {
+        KNotificationAction *defaultAction = m_notification->addDefaultAction(i18nc("@action", "Dismiss"));
+        connect(defaultAction, &KNotificationAction::activated, this, &Notification::dismiss);
+    }
     for (const QString &actionId : std::as_const(m_contents.actions)) {
         KNotificationAction *action = m_notification->addAction(actionId);
 

@@ -29,27 +29,39 @@ import java.util.TimerTask
 @LoadablePlugin
 class TelephonyPlugin : Plugin() {
     private var lastState = TelephonyManager.CALL_STATE_IDLE
+    private var lastPhoneNumber: String? = null
     private var lastPacket: NetworkPacket? = null
     private var isMuted = false
+    private var unmuteTimer: Timer? = null
 
     private val receiver: BroadcastReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent) {
-            //Log.e("TelephonyPlugin", "Telephony event: $action")
             if (TelephonyManager.ACTION_PHONE_STATE_CHANGED == intent.action) {
                 val state = intent.getStringExtra(TelephonyManager.EXTRA_STATE)
                 val intState = when (state) {
                     TelephonyManager.EXTRA_STATE_RINGING -> TelephonyManager.CALL_STATE_RINGING
                     TelephonyManager.EXTRA_STATE_OFFHOOK -> TelephonyManager.CALL_STATE_OFFHOOK
-                    else -> TelephonyManager.CALL_STATE_IDLE
+                    TelephonyManager.EXTRA_STATE_IDLE -> TelephonyManager.CALL_STATE_IDLE
+                    else -> return
                 }
 
-                // We will get a second broadcast with the phone number https://developer.android.com/reference/android/telephony/TelephonyManager#ACTION_PHONE_STATE_CHANGED
-                if (!intent.hasExtra(TelephonyManager.EXTRA_INCOMING_NUMBER)) return
-                val number = intent.getStringExtra(TelephonyManager.EXTRA_INCOMING_NUMBER)
+                val hasNumberExtra = intent.hasExtra(TelephonyManager.EXTRA_INCOMING_NUMBER)
+                val incomingNumber = if (hasNumberExtra) intent.getStringExtra(TelephonyManager.EXTRA_INCOMING_NUMBER) else null
+                if (!incomingNumber.isNullOrBlank()) {
+                    lastPhoneNumber = incomingNumber
+                }
 
+                // On Android 9+, OFFHOOK/IDLE (and restricted RINGING) often omit EXTRA_INCOMING_NUMBER.
+                // Never drop state transitions; only update ringing if a follow-up broadcast adds the number.
+                val number = incomingNumber?.takeIf { it.isNotBlank() } ?: lastPhoneNumber
                 if (intState != lastState) {
                     lastState = intState
                     callBroadcastReceived(intState, number)
+                    if (intState == TelephonyManager.CALL_STATE_IDLE) {
+                        lastPhoneNumber = null
+                    }
+                } else if (intState == TelephonyManager.CALL_STATE_RINGING && !incomingNumber.isNullOrBlank() && lastPacket?.getStringOrNull("phoneNumber") == null) {
+                    callBroadcastReceived(intState, incomingNumber)
                 }
             }
         }
@@ -104,16 +116,18 @@ class TelephonyPlugin : Plugin() {
             TelephonyManager.CALL_STATE_IDLE -> {
                 val lastPacket = lastPacket ?: return
                 // Resend a cancel of the last event (can either be "ringing" or "talking")
-                lastPacket["isCancel"] = "true"
+                lastPacket["isCancel"] = true
                 device.sendPacket(lastPacket)
 
                 if (isMuted) {
-                    val timer = Timer()
-                    timer.schedule(object : TimerTask() {
-                        override fun run() {
-                            unmuteRinger()
-                        }
-                    }, 500)
+                    unmuteTimer?.cancel()
+                    unmuteTimer = Timer().also {
+                        it.schedule(object : TimerTask() {
+                            override fun run() {
+                                unmuteRinger()
+                            }
+                        }, 500)
+                    }
                 }
 
                 // Emit a missed call notification if needed
@@ -160,11 +174,16 @@ class TelephonyPlugin : Plugin() {
     override fun onCreate() {
         val filter = IntentFilter(TelephonyManager.ACTION_PHONE_STATE_CHANGED)
         filter.priority = 500
-        context.registerReceiver(receiver, filter)
+        ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_EXPORTED)
     }
 
     override fun onDestroy() {
-        context.unregisterReceiver(receiver)
+        unmuteTimer?.cancel()
+        unmuteTimer = null
+        try {
+            context.unregisterReceiver(receiver)
+        } catch (_: IllegalArgumentException) {
+        }
         unmuteRinger()
     }
 

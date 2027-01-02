@@ -72,7 +72,16 @@ Kirigami.ScrollablePage
                     rightPadding: 12
                     topPadding: 8
                     bottomPadding: 8
-                    onAccepted: DaemonDbusInterface.setAnnouncedName(text)
+                    onAccepted: {
+                        if (text.trim().length > 0) {
+                            DaemonDbusInterface.setAnnouncedName(text.trim());
+                        }
+                    }
+                    onEditingFinished: {
+                        if (text.trim().length > 0) {
+                            DaemonDbusInterface.setAnnouncedName(text.trim());
+                        }
+                    }
 
                     background: Rectangle {
                         radius: 12
@@ -146,6 +155,133 @@ Kirigami.ScrollablePage
                             color: hovered ? Qt.rgba(page.emeraldAccent.r, page.emeraldAccent.g, page.emeraldAccent.b, 0.08) : "transparent"
                         }
                         onToggled: DaemonDbusInterface.setLinkProviderState(internalName, checked)
+                    }
+                }
+            }
+        }
+
+        // Custom / Static IP Devices Card (LAN / WireGuard)
+        Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: customIpCol.implicitHeight + 28
+            radius: 18
+            color: page.cardBg
+            border.width: 1
+            border.color: page.borderSubtle
+
+            DBusProperty {
+                id: customDevicesProperty
+                object: DaemonDbusInterface
+                read: "customDevices"
+                defaultValue: []
+            }
+
+            ColumnLayout {
+                id: customIpCol
+                anchors {
+                    left: parent.left
+                    right: parent.right
+                    top: parent.top
+                    margins: 14
+                }
+                spacing: 8
+
+                QQC2.Label {
+                    text: i18n("STATIC IP DEVICES (LAN / WIREGUARD)")
+                    font.pixelSize: 10
+                    font.bold: true
+                    font.letterSpacing: 0.9
+                    opacity: 0.6
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    QQC2.TextField {
+                        id: customIpField
+                        Layout.fillWidth: true
+                        placeholderText: i18n("Add IP (e.g. 192.168.1.50 or 10.8.0.3)")
+                        font.pixelSize: 12
+                        leftPadding: 12
+                        rightPadding: 12
+                        topPadding: 7
+                        bottomPadding: 7
+                        onAccepted: addCustomIpBtn.clicked()
+
+                        background: Rectangle {
+                            radius: 11
+                            color: page.isDark ? "#1C1C1F" : "#FFFFFF"
+                            border.width: customIpField.activeFocus ? 1.5 : 1
+                            border.color: customIpField.activeFocus ? page.emeraldAccent : page.borderSubtle
+                        }
+                    }
+
+                    QQC2.Button {
+                        id: addCustomIpBtn
+                        text: i18n("Add")
+                        implicitHeight: 34
+                        implicitWidth: 64
+                        enabled: customIpField.text.trim().length > 0
+                        onClicked: {
+                            const ip = customIpField.text.trim();
+                            if (ip.length === 0) return;
+                            const list = (customDevicesProperty.value || []).slice();
+                            if (list.indexOf(ip) === -1) {
+                                list.push(ip);
+                                DaemonDbusInterface.setCustomDevices(list);
+                            }
+                            customIpField.text = "";
+                        }
+                        background: Rectangle {
+                            radius: 11
+                            color: addCustomIpBtn.enabled ? page.emeraldAccent : (page.isDark ? "#2D2D31" : "#D9D3C5")
+                        }
+                        contentItem: QQC2.Label {
+                            text: addCustomIpBtn.text
+                            color: "#FFFFFF"
+                            font.pixelSize: 12
+                            font.bold: true
+                            horizontalAlignment: Text.AlignHCenter
+                            verticalAlignment: Text.AlignVCenter
+                        }
+                    }
+                }
+
+                Repeater {
+                    model: customDevicesProperty.value
+
+                    Rectangle {
+                        required property string modelData
+                        Layout.fillWidth: true
+                        implicitHeight: 34
+                        radius: 10
+                        color: page.isDark ? "#1C1C1F" : "#FFFFFF"
+                        border.width: 1
+                        border.color: page.borderSubtle
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 12
+                            anchors.rightMargin: 8
+
+                            QQC2.Label {
+                                Layout.fillWidth: true
+                                text: modelData
+                                font.pixelSize: 12
+                                elide: Text.ElideRight
+                            }
+
+                            QQC2.ToolButton {
+                                text: "×"
+                                implicitWidth: 26
+                                implicitHeight: 26
+                                onClicked: {
+                                    const list = (customDevicesProperty.value || []).filter(item => item !== modelData);
+                                    DaemonDbusInterface.setCustomDevices(list);
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -238,16 +374,13 @@ Kirigami.ScrollablePage
                                     const tag = data.tag_name || "";
                                     if (data.html_url) releaseUrl = data.html_url;
                                     updateStatus = tag.length > 0
-                                        ? i18n("Latest release: %1 — Click to open download page", tag)
-                                        : i18n("Click to open Sync Releases");
-                                    Qt.openUrlExternally(releaseUrl);
+                                        ? i18n("Latest release: %1 — Click again to open download page", tag)
+                                        : i18n("Click again to open Sync Releases");
                                 } catch (e) {
-                                    updateStatus = i18n("Could not parse release info — click to open Releases");
-                                    Qt.openUrlExternally(releaseUrl);
+                                    updateStatus = i18n("Could not parse release info — click again to open Releases");
                                 }
                             } else {
-                                updateStatus = i18n("Unable to check right now — click to open Releases");
-                                Qt.openUrlExternally(releaseUrl);
+                                updateStatus = i18n("Unable to check right now — click again to open Releases");
                             }
                         };
                         xhr.send();

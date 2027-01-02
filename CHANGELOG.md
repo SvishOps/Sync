@@ -2,6 +2,15 @@
 
 All notable changes to **Sync** are documented in this file.
 
+## [1.0.17] - 2027-01-02
+### Fixed
+- **Desktop Tray Flyout Topbar Positioning (`trayflyout.cpp`):** Ignored stale bottom-taskbar `QSystemTrayIcon::geometry()` rects when the cursor is far away (e.g. clicking a MyDockFinder or Linux top panel), so the flyout reliably drops down from the top bar.
+- **Notification Title & Click Actions (`notification.cpp`, `NotificationsPlugin.kt`):** Set mirrored notification titles to the source device name (with app/title/body in the text), added a default click action (`Reply` / first action / `Dismiss`), and passed `MODE_BACKGROUND_ACTIVITY_START_ALLOWED` on Android 14+ so desktop notification clicks execute on mobile.
+- **Telephony Reliability (`TelephonyPlugin.kt`, `telephonyplugin.cpp`):** Fixed Android 9+ broadcasts without `EXTRA_INCOMING_NUMBER` being dropped (preserving `lastPhoneNumber` across call states), sent boolean `isCancel`, and recreated desktop call notifications per event so missed calls don't keep stale `Mute Call` actions.
+
+### Changed
+- **Desktop Settings & Plugin Settings (`Settings.qml`, `PluginSettings.qml`):** Added Static IP Devices (LAN / WireGuard) management inside Settings, saved device name on `editingFinished`, made Update check non-intrusive on first click, and matched `PluginSettings.qml` to Sync's warm-cream/charcoal + emerald palette.
+
 ## [1.0.16] - 2027-01-02
 ### Fixed
 - **Android Auto-Wake on Bluetooth (No Need to Open App):** Registered `BluetoothAdapter.ACTION_STATE_CHANGED` and `BluetoothDevice.ACTION_ACL_CONNECTED` in `AndroidManifest.xml` and `KdeConnectBroadcastReceiver.kt` so turning Bluetooth on or connecting a paired device wakes `BackgroundService` automatically.
