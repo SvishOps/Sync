@@ -2,6 +2,17 @@
 
 All notable changes to **Sync** are documented in this file.
 
+## [1.0.15] - 2027-01-02
+### Added
+- **Direct TCP Reconnect Fallback (Desktop & Android):** Offline paired devices now also attempt direct TCP connections to remembered `lastIpAddress` / `lastTcpPort` (and Desktop `customDevices`) with a fast `2.5–3s` timeout, so devices reconnect over LAN even when UDP `1716` is dropped or blocked.
+- **Desktop `lastTcpPort` Persistence:** Saves the peer's listening `tcpPort` from UDP discovery for direct TCP reconnection.
+
+### Fixed
+- **Android Stuck-on-Bluetooth Fix:** `LanLinkProvider`'s reconnect loop now probes LAN whenever a paired device lacks a LAN link (even while connected via Bluetooth), so Sync automatically upgrades back to fast Wi-Fi/LAN.
+- **Multi-IP Rate-Limit Lockout Fix:** Cleared the per-`deviceId` rate-limit entry when a TCP connect attempt fails on both Desktop and Android, so a dead/stale interface (e.g. offline WireGuard or VPN IP) no longer blocks a working LAN IP arriving immediately after.
+- **Desktop Connect Timeouts & Link-Local Filter:** Added a `3s` TCP connect timeout in `deviceDiscovered()`, bounded `waitForBytesWritten(3000)` in `tcpSocketConnected()`, and skipped link-local (`169.254.x.x`) source addresses during UDP discovery bursts.
+- **Android Protocol v8 Field Type:** Sent `targetProtocolVersion` as an integer in `udpPacketReceived()`.
+
 ## [1.0.14] - 2026-12-30
 ### Added
 - **Remembered Endpoint Auto-Reconnect (Android & Desktop):** Paired devices now persist their last known LAN IP/port and Bluetooth MAC address and automatically reconnect whenever Wi-Fi/LAN or Bluetooth is turned on on both devices.

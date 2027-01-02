@@ -11,6 +11,7 @@
 
 #include <QNetworkInformation>
 #include <QObject>
+#include <QSet>
 #include <QSslSocket>
 #include <QTcpServer>
 #include <QTimer>
@@ -100,6 +101,8 @@ private:
     void sendUdpDiscoveryPacket(QUdpSocket &socket, const QList<QHostAddress> &addresses);
     void broadcastUdpDiscoveryPacket();
     bool hasOfflineTrustedDevices() const;
+    void tryDirectTcpReconnect();
+    void connectDirectToTrusted(const QHostAddress &address, int port, const QString &deviceId, int protocolVersion);
     void scheduleReconnect(bool resetBackoff);
     void onReconnectTimeout();
     bool isProtocolDowngrade(const QString &deviceId, int protocolVersion) const;
@@ -111,6 +114,7 @@ private:
     quint16 m_tcpPort;
 
     QMap<QString, LanDeviceLink *> m_links;
+    QSet<QString> m_pendingDirectConnects;
 
     QMap<QString, qint64> m_lastConnectionTimeByDeviceId;
     qint64 m_lastConnectionTimeByDeviceIdCleanup = 0;

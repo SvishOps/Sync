@@ -89,7 +89,7 @@ Sync/
 ├── .github/workflows/
 │   └── build.yml                # CI: Android APK, Linux tar.gz + tests, Windows Craft + NSIS exe
 ├── dist/                        # Local build/staging output (untracked/local artifacts)
-├── CHANGELOG.md                 # Release notes (v1.0.0 - v1.0.14)
+├── CHANGELOG.md                 # Release notes (v1.0.0 - v1.0.15)
 ├── LICENSE                      # GNU GPL license text
 └── README.md                    # Top-level overview, downloads, quick start
 ```

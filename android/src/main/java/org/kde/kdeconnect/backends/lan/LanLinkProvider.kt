@@ -97,6 +97,7 @@ class LanLinkProvider(private val context: Context) : BaseLinkProvider() {
     private val networkChangeScope = CoroutineScope(Dispatchers.IO)
     private var networkChangeJob: Job? = null
     private var reconnectJob: Job? = null
+    private val directConnectInFlight: MutableSet<String> = ConcurrentHashMap.newKeySet()
     @Volatile
     private var isStopped = true
 
@@ -293,6 +294,7 @@ class LanLinkProvider(private val context: Context) : BaseLinkProvider() {
 
         Log.i("KDE/LanLinkProvider", "Broadcast identity packet received from ${identityPacket.getString("deviceName")}")
 
+        val deviceId = identityPacket.getString("deviceId")
         val tcpPort = identityPacket.getInt("tcpPort", MIN_PORT)
         if (tcpPort !in MIN_PORT..MAX_PORT) {
             Log.e("LanLinkProvider", "TCP port outside of kdeconnect's range")
@@ -301,19 +303,20 @@ class LanLinkProvider(private val context: Context) : BaseLinkProvider() {
 
         if (deviceTrusted && !address.isLoopbackAddress && !address.isAnyLocalAddress) {
             address.hostAddress?.let { ip ->
-                TrustedDevices.saveLastIpAddress(context, identityPacket.getString("deviceId"), ip, tcpPort)
+                TrustedDevices.saveLastIpAddress(context, deviceId, ip, tcpPort)
             }
         }
 
         var socket: Socket? = null
         try {
-            socket = SocketFactory.getDefault().createSocket(address, tcpPort)
+            socket = Socket()
+            socket.connect(InetSocketAddress(address, tcpPort), DIRECT_TCP_TIMEOUT_MS)
             configureSocket(socket)
 
             val myDeviceInfo = DeviceHelper.getDeviceInfo(context)
             val myIdentity = myDeviceInfo.toIdentityPacket()
-            myIdentity["targetDeviceId"] = identityPacket.getString("deviceId")
-            myIdentity["targetProtocolVersion"] = identityPacket.getString("protocolVersion")
+            myIdentity["targetDeviceId"] = deviceId
+            myIdentity["targetProtocolVersion"] = identityPacket.getInt("protocolVersion", DeviceHelper.PROTOCOL_VERSION)
 
             val out = socket.getOutputStream()
             out.write(myIdentity.serialize().toByteArray())
@@ -322,8 +325,10 @@ class LanLinkProvider(private val context: Context) : BaseLinkProvider() {
             identityPacketReceived(identityPacket, socket, ConnectionStarted.Remotely, deviceTrusted)
             socket = null // The SSL socket now owns the underlying socket, or it was rejected and closed.
         } catch (e: IOException) {
+            lastConnectionTimeByDeviceId.remove(deviceId)
             Log.e("LanLinkProvider", "Exception receiving incoming UDP connection", e)
         } catch (e: CertificateException) {
+            lastConnectionTimeByDeviceId.remove(deviceId)
             Log.e("LanLinkProvider", "Exception receiving incoming UDP connection", e)
         } catch (e: SerializationException) {
             Log.e("LanLinkProvider", "Exception receiving incoming UDP connection", e)
@@ -544,16 +549,39 @@ class LanLinkProvider(private val context: Context) : BaseLinkProvider() {
                 delay(delayMs)
                 if (isStopped || !hasOfflineTrustedDevices()) break
                 if (!customDevicePreferences.getBoolean(SettingsFragment.KEY_LAN_ENABLED, true)) break
-                // Only probe over LAN if no link (e.g. LAN/BT) is already active for some offline trusted device
-                val needsProbe = TrustedDevices.getAllTrustedDevices(context).any { id ->
-                    !visibleDevices.containsKey(id) &&
-                        KdeConnect.getInstance().getDevice(id)?.isReachable != true
+                // Probe LAN whenever any trusted device lacks a LAN link (even if connected over Bluetooth)
+                val offlineTrustedIds = TrustedDevices.getAllTrustedDevices(context).filter { id ->
+                    !visibleDevices.containsKey(id)
                 }
-                if (needsProbe) {
+                if (offlineTrustedIds.isNotEmpty()) {
                     broadcastUdpIdentityPacket(null)
+                    tryDirectTcpReconnect(offlineTrustedIds)
                 }
                 if (delayIndex < RECONNECT_BACKOFF_MS.lastIndex) {
                     delayIndex++
+                }
+            }
+        }
+    }
+
+    private fun tryDirectTcpReconnect(offlineTrustedIds: List<String>) {
+        if (isStopped || !customDevicePreferences.getBoolean(SettingsFragment.KEY_LAN_ENABLED, true)) {
+            return
+        }
+        for (deviceId in offlineTrustedIds) {
+            if (visibleDevices.containsKey(deviceId)) continue
+            val lastIp = TrustedDevices.getLastIpAddress(context, deviceId) ?: continue
+            val lastPort = TrustedDevices.getLastTcpPort(context, deviceId).takeIf { it in MIN_PORT..MAX_PORT } ?: MIN_PORT
+            val key = "$deviceId|$lastIp|$lastPort"
+            if (!directConnectInFlight.add(key)) continue
+            networkChangeScope.launch {
+                try {
+                    val addr = runCatching { InetAddress.getByName(lastIp) }.getOrNull()
+                    if (addr != null && !addr.isLoopbackAddress && !addr.isAnyLocalAddress && isAllowedAddress(addr) && !visibleDevices.containsKey(deviceId)) {
+                        connectDirect(lastIp, lastPort, deviceId, DIRECT_TCP_TIMEOUT_MS)
+                    }
+                } finally {
+                    directConnectInFlight.remove(key)
                 }
             }
         }
@@ -771,6 +799,12 @@ class LanLinkProvider(private val context: Context) : BaseLinkProvider() {
         setupTcpListener()
 
         broadcastUdpIdentityPacket(network)
+        val offlineTrustedIds = TrustedDevices.getAllTrustedDevices(context).filter { id ->
+            !visibleDevices.containsKey(id)
+        }
+        if (offlineTrustedIds.isNotEmpty()) {
+            tryDirectTcpReconnect(offlineTrustedIds)
+        }
         synchronized(mdnsDiscovery) {
             if (TrustedNetworkHelper.isTrustedNetwork(context)) {
                 mdnsDiscovery.startAnnouncing() // noop if already announcing
@@ -824,6 +858,7 @@ class LanLinkProvider(private val context: Context) : BaseLinkProvider() {
         private const val MAX_RATE_LIMIT_ENTRIES: Int = 255
         private const val MAX_UNPAIRED_CONNECTIONS: Int = 42
         private const val NETWORK_CHANGE_DEBOUNCE_MS: Long = 200
+        private const val DIRECT_TCP_TIMEOUT_MS: Int = 2500
         private val RECONNECT_BACKOFF_MS = longArrayOf(5_000L, 15_000L, 30_000L, 60_000L)
 
         // Linux values, not all of them are exposed in OsConstants

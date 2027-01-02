@@ -181,6 +181,7 @@ void LanLinkProvider::onStop()
         return;
     }
     m_reconnectTimer.stop();
+    m_pendingDirectConnects.clear();
     m_mdnsDiscovery->onStop();
     m_udpSocket.close();
     m_server->close();
@@ -214,7 +215,98 @@ void LanLinkProvider::debouncedOnNetworkChange()
 
     broadcastUdpDiscoveryPacket();
     m_mdnsDiscovery->onNetworkChange();
+    tryDirectTcpReconnect();
     scheduleReconnect(true);
+}
+
+void LanLinkProvider::tryDirectTcpReconnect()
+{
+    if (m_disabled || m_testMode || !m_server->isListening()) {
+        return;
+    }
+    const QStringList trusted = KdeConnectConfig::instance().trustedDevices();
+    const QStringList customDevices = KdeConnectConfig::instance().customDevices();
+
+    for (const QString &deviceId : trusted) {
+        if (m_links.contains(deviceId)) {
+            continue;
+        }
+        int protocolVersion = KdeConnectConfig::instance().getTrustedDeviceProtocolVersion(deviceId);
+        if (protocolVersion < 8) {
+            protocolVersion = NetworkPacket::s_protocolVersion;
+        }
+
+        const QString lastIp = KdeConnectConfig::instance().getDeviceProperty(deviceId, QStringLiteral("lastIpAddress"));
+        const int lastPort = KdeConnectConfig::instance().getDeviceProperty(deviceId, QStringLiteral("lastTcpPort")).toInt();
+        const int targetPort = (lastPort >= MIN_TCP_PORT && lastPort <= MAX_TCP_PORT) ? lastPort : MIN_TCP_PORT;
+
+        QList<QHostAddress> candidates;
+        if (!lastIp.isEmpty()) {
+            const QHostAddress addr = normalizeIpv4(QHostAddress(lastIp));
+            if (!addr.isNull() && !addr.isLoopback() && addr != QHostAddress::Any && addr != QHostAddress::AnyIPv4 && addr != QHostAddress::AnyIPv6) {
+                candidates.append(addr);
+            }
+        }
+        for (const QString &customIp : customDevices) {
+            const QHostAddress addr = normalizeIpv4(QHostAddress(customIp.trimmed()));
+            if (!addr.isNull() && !addr.isLoopback() && addr != QHostAddress::Any && addr != QHostAddress::AnyIPv4 && addr != QHostAddress::AnyIPv6
+                && !candidates.contains(addr)) {
+                candidates.append(addr);
+            }
+        }
+
+        for (const QHostAddress &addr : candidates) {
+            connectDirectToTrusted(addr, targetPort, deviceId, protocolVersion);
+        }
+    }
+}
+
+void LanLinkProvider::connectDirectToTrusted(const QHostAddress &address, int port, const QString &deviceId, int protocolVersion)
+{
+    if (m_disabled || m_testMode || m_links.contains(deviceId) || port < MIN_TCP_PORT || port > MAX_TCP_PORT) {
+        return;
+    }
+    const QString key = QStringLiteral("%1|%2|%3").arg(deviceId, address.toString()).arg(port);
+    if (m_pendingDirectConnects.contains(key)) {
+        return;
+    }
+    m_pendingDirectConnects.insert(key);
+
+    qCDebug(KDECONNECT_CORE) << "Attempting direct TCP reconnect to trusted device" << deviceId << "at" << address << port;
+
+    QSslSocket *socket = new QSslSocket(this);
+    socket->setProxy(QNetworkProxy::NoProxy);
+
+    QTimer *connectTimer = new QTimer(socket);
+    connectTimer->setSingleShot(true);
+    connectTimer->setInterval(3000);
+    connect(connectTimer, &QTimer::timeout, socket, [this, socket, key]() {
+        m_pendingDirectConnects.remove(key);
+        if (socket->state() != QAbstractSocket::ConnectedState) {
+            qCDebug(KDECONNECT_CORE) << "Direct TCP reconnect timed out:" << key;
+            socket->abort();
+            socket->deleteLater();
+        }
+    });
+
+    connect(socket, &QAbstractSocket::errorOccurred, this, [this, socket, key](QAbstractSocket::SocketError socketError) {
+        m_pendingDirectConnects.remove(key);
+        qCDebug(KDECONNECT_CORE) << "Direct TCP reconnect failed:" << key << socket->errorString() << socketError;
+        socket->deleteLater();
+    });
+    connect(socket, &QAbstractSocket::connected, this, [this, socket, connectTimer, key, deviceId, protocolVersion]() {
+        connectTimer->stop();
+        m_pendingDirectConnects.remove(key);
+        if (m_links.contains(deviceId)) {
+            socket->abort();
+            socket->deleteLater();
+            return;
+        }
+        tcpSocketConnected(socket, deviceId, protocolVersion);
+    });
+
+    connectTimer->start();
+    socket->connectToHost(address, port);
 }
 
 bool LanLinkProvider::hasOfflineTrustedDevices() const
@@ -254,6 +346,7 @@ void LanLinkProvider::onReconnectTimeout()
         return;
     }
     broadcastUdpDiscoveryPacket();
+    tryDirectTcpReconnect();
     if (m_reconnectBackoffIndex < RECONNECT_BACKOFF_COUNT - 1) {
         m_reconnectBackoffIndex++;
     }
@@ -315,14 +408,14 @@ QList<QHostAddress> LanLinkProvider::getBroadcastAddresses()
 
 void LanLinkProvider::sendUdpDiscoveryPacket(const QList<QHostAddress> &addresses)
 {
-    // Broadcast from every local IP address to reach all networks
+    // Broadcast from every local non-link-local IPv4 address to reach all networks
     QUdpSocket sendSocket;
     sendSocket.setProxy(QNetworkProxy::NoProxy);
     for (const QNetworkInterface &iface : QNetworkInterface::allInterfaces()) {
         if ((iface.flags() & QNetworkInterface::IsUp) && (iface.flags() & QNetworkInterface::IsRunning)) {
             for (const QNetworkAddressEntry &ifaceAddress : iface.addressEntries()) {
                 QHostAddress sourceAddress = ifaceAddress.ip();
-                if (sourceAddress.protocol() == QAbstractSocket::IPv4Protocol && sourceAddress != QHostAddress::LocalHost) {
+                if (sourceAddress.protocol() == QAbstractSocket::IPv4Protocol && sourceAddress != QHostAddress::LocalHost && !sourceAddress.isLinkLocal()) {
                     qCDebug(KDECONNECT_CORE) << "Broadcasting as" << sourceAddress;
                     sendSocket.bind(sourceAddress);
                     sendUdpDiscoveryPacket(sendSocket, addresses);
@@ -378,6 +471,15 @@ void LanLinkProvider::udpBroadcastReceived()
         int protocolVersion = receivedPacket.get<int>(QStringLiteral("protocolVersion"), 0);
         int tcpPort = receivedPacket.get<int>(QStringLiteral("tcpPort"));
 
+        if (!m_testMode && tcpPort >= MIN_TCP_PORT && tcpPort <= MAX_TCP_PORT && KdeConnectConfig::instance().trustedDevices().contains(deviceId)) {
+            const QHostAddress normalizedSender = normalizeIpv4(sender);
+            if (!normalizedSender.isNull() && !normalizedSender.isLoopback() && normalizedSender != QHostAddress::Any
+                && normalizedSender != QHostAddress::AnyIPv4 && normalizedSender != QHostAddress::AnyIPv6) {
+                KdeConnectConfig::instance().setDeviceProperty(deviceId, QStringLiteral("lastIpAddress"), normalizedSender.toString());
+                KdeConnectConfig::instance().setDeviceProperty(deviceId, QStringLiteral("lastTcpPort"), QString::number(tcpPort));
+            }
+        }
+
         deviceDiscovered(sender, tcpPort, deviceId, protocolVersion);
     }
 }
@@ -420,14 +522,31 @@ void LanLinkProvider::deviceDiscovered(const QHostAddress &address, int port, co
 
     QSslSocket *socket = new QSslSocket(this);
     socket->setProxy(QNetworkProxy::NoProxy);
-    connect(socket, &QAbstractSocket::errorOccurred, this, [this, socket, connectAddress](QAbstractSocket::SocketError socketError) {
+
+    QTimer *connectTimer = new QTimer(socket);
+    connectTimer->setSingleShot(true);
+    connectTimer->setInterval(3000);
+    connect(connectTimer, &QTimer::timeout, socket, [this, socket, connectAddress, deviceId]() {
+        if (socket->state() != QAbstractSocket::ConnectedState) {
+            qCDebug(KDECONNECT_CORE) << "TCP connect timed out:" << connectAddress << deviceId;
+            m_lastConnectionTimeByDeviceId.remove(deviceId);
+            recoverConnectionError(connectAddress);
+            socket->abort();
+            socket->deleteLater();
+        }
+    });
+
+    connect(socket, &QAbstractSocket::errorOccurred, this, [this, socket, connectAddress, deviceId](QAbstractSocket::SocketError socketError) {
         qCWarning(KDECONNECT_CORE) << socket->errorString() << socketError;
+        m_lastConnectionTimeByDeviceId.remove(deviceId);
         recoverConnectionError(connectAddress);
         socket->deleteLater();
     });
-    connect(socket, &QAbstractSocket::connected, this, [this, socket, deviceId, protocolVersion]() {
+    connect(socket, &QAbstractSocket::connected, this, [this, socket, connectTimer, deviceId, protocolVersion]() {
+        connectTimer->stop();
         tcpSocketConnected(socket, deviceId, protocolVersion);
     });
+    connectTimer->start();
     socket->connectToHost(connectAddress, port);
 }
 
@@ -450,7 +569,7 @@ void LanLinkProvider::tcpSocketConnected(QSslSocket *socket, const QString &devi
 
     NetworkPacket response = KdeConnectConfig::instance().deviceInfo().toConnectionPacket(deviceId, protocolVersion);
     socket->write(response.serialize());
-    bool success = socket->waitForBytesWritten();
+    bool success = socket->waitForBytesWritten(3000);
     if (!success) {
         recoverConnectionError(socket->peerAddress());
         socket->abort(); // Triggers deleteLater
