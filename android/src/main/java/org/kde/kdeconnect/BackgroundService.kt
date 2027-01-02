@@ -311,6 +311,15 @@ class BackgroundService : Service() {
 
     override fun onBind(intent: Intent): IBinder? = null
 
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        Log.d(TAG, "onTaskRemoved - keeping Sync service alive for auto-reconnect")
+        val restartIntent = Intent(applicationContext, BackgroundService::class.java).apply {
+            putExtra("refresh", true)
+        }
+        startService(applicationContext, restartIntent)
+        super.onTaskRemoved(rootIntent)
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         Log.d(TAG, "onStartCommand")
         if (NotificationHelper.isPersistentNotificationEnabled(this)) {

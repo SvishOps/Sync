@@ -2,6 +2,12 @@
 
 All notable changes to **Sync** are documented in this file.
 
+## [1.0.16] - 2027-01-02
+### Fixed
+- **Android Auto-Wake on Bluetooth (No Need to Open App):** Registered `BluetoothAdapter.ACTION_STATE_CHANGED` and `BluetoothDevice.ACTION_ACL_CONNECTED` in `AndroidManifest.xml` and `KdeConnectBroadcastReceiver.kt` so turning Bluetooth on or connecting a paired device wakes `BackgroundService` automatically.
+- **Keep Sync Alive After Swiping Away:** Overrode `BackgroundService.onTaskRemoved()` to restart the service with a connection refresh instead of staying dead until the app is opened again.
+- **Battery Whitelist Permission:** Added `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` to `AndroidManifest.xml` so Android's direct whitelist dialog from **Fix Battery** works properly.
+
 ## [1.0.15] - 2027-01-02
 ### Added
 - **Direct TCP Reconnect Fallback (Desktop & Android):** Offline paired devices now also attempt direct TCP connections to remembered `lastIpAddress` / `lastTcpPort` (and Desktop `customDevices`) with a fast `2.5–3s` timeout, so devices reconnect over LAN even when UDP `1716` is dropped or blocked.
